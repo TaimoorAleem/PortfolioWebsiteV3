@@ -1,3 +1,4 @@
+import { pic, pics, slides } from './media';
 // Portfolio content. Ported from the Claude Design project (Portfolio.dc.html)
 // so the mobile site and the desktop design share one source of truth.
 
@@ -44,7 +45,7 @@ export interface Project {
   links: { github?: string; devpost?: string; article?: string; demo?: string; video?: string; report?: string };
   /** Placeholder caption, and alt text for the images. */
   media: string;
-  /** Slideshow images, e.g. ['/media/projects/ember-1.jpg', '/media/projects/ember-2.jpg']. Landscape, 16:9 works best. */
+  /** Slideshow images, read from media/projects/<id>/. Landscape, 16:9 works best. */
   images?: string[];
 }
 
@@ -54,18 +55,17 @@ export const EMAIL = 'taimooraleem01@gmail.com';
 const RESUME_DRIVE_ID = '1ih7eesc2ERyomhJ1jvsg87G3FWbXinxY'; // also in api/resume-source.js
 
 /**
- * Site-wide images. Drop files in /public/media and set the path here ('' = show the placeholder).
- * Paths are from the site root, e.g. '/media/portrait.jpg'.
+ * Site-wide images: the first photo in each folder (see media/README.md). Empty folder = placeholder.
  */
 export const MEDIA = {
   /** Profile portrait. */
-  portrait: '/media/portrait/avatar.jpg',
+  portrait: pic('profile/portrait'),
   /** Desktop home "LATEST" card (Ember team photo). */
-  latest: '/media/projects/ember/google-office-group.jpg',
+  latest: pic('home/latest'),
   /** Desktop home tile: BearHacks 2026. */
-  bearhacks: '/media/linkedin/bearhacks/2026-recap-02-ceremony-crowd.jpg',
+  bearhacks: pic('home/bearhacks'),
   /** Desktop home tile: AI Cricket Coach. */
-  cricket: '/media/projects/cricket/title-slide.jpg',
+  cricket: pic('home/cricket'),
 };
 
 export const CODE: Record<string, string> = {
@@ -104,7 +104,7 @@ export const PROJECTS: Project[] = [
     ],
     stack: ['Next.js', 'TypeScript', 'FastAPI', 'WebRTC', 'Three.js', 'Kotlin', 'Wear OS', 'Coral'],
     links: { github: `${GH}/Ember`, devpost: 'https://devpost.com/software/ember-xwdyzl' },
-    media: 'Ember', groups: ['hackathons'], images: ['/media/projects/ember/gsc-nyc-helmet.jpg', '/media/projects/ember/gsc-nyc-demo.jpg', '/media/projects/ember/google-office-group.jpg', '/media/projects/ember/helmet-rig.jpg', '/media/projects/ember/hud-lidar.jpg', '/media/projects/ember/hud-thermal.jpg', '/media/projects/ember/demo-headset.jpg', '/media/projects/ember/demo-laptop.jpg', '/media/projects/ember/wearos-biometrics.jpg', '/media/projects/ember/command-dashboard.jpg', '/media/linkedin/hackathons/hack-canada/01-helmet-prototype.jpg', '/media/linkedin/hackathons/hack-canada/03-testing.jpg', '/media/linkedin/gsc/top3-03-helmet.jpg', '/media/linkedin/gsc/win-07-hud.jpg', '/media/linkedin/ember/fire-station-01-team.jpg', '/media/linkedin/ember/fire-station-10-trying-prototype.jpg'],
+    media: 'Ember', groups: ['hackathons'], images: pics('projects/ember'),
   },
   {
     id: 'proprio', name: 'Proprio', short: 'Proprio', isNew: true, featured: true,
@@ -125,7 +125,7 @@ export const PROJECTS: Project[] = [
     ],
     stack: ['Python', 'PyTorch', 'scikit learn', 'MLflow', 'DVC', 'Kotlin', 'Wear OS', 'Spring Boot', 'RabbitMQ', 'PostgreSQL'],
     links: { github: `${GH}/Proprio`, article: 'https://dev.to/taimooraleem/building-proprio-bbb' },
-    media: 'Proprio', groups: ['personal'], images: ['/media/projects/proprio/exercises.jpg', '/media/projects/proprio/rotation-sensitivity.png'],
+    media: 'Proprio', groups: ['personal'], images: pics('projects/proprio'),
   },
   {
     id: 'mercato', name: 'Mercato', short: 'Mercato',
@@ -144,7 +144,7 @@ export const PROJECTS: Project[] = [
     ],
     stack: ['Java', 'Spring Boot', 'Kafka', 'Keycloak', 'Angular', 'MySQL', 'MongoDB', 'Docker'],
     links: { github: `${GH}/Mercato` },
-    media: 'Mercato', groups: ['personal'], images: ['/media/projects/mercato/architecture.png'],
+    media: 'Mercato', groups: ['personal'], images: pics('projects/mercato'),
   },
   {
     id: 'rocky', name: 'Rocky', short: 'Rocky',
@@ -163,7 +163,7 @@ export const PROJECTS: Project[] = [
     ],
     stack: ['Next.js', 'TypeScript', 'Supabase', 'ElevenLabs', 'Ollama', 'Vultr', 'Gemini API'],
     links: { github: `${GH}/Rocky`, devpost: 'https://devpost.com/software/lumo-2hd6ka' },
-    media: 'Rocky', groups: ['hackathons'], images: ['/media/linkedin/hackathons/deerhacks/01-rocky-device.jpg', '/media/linkedin/hackathons/deerhacks/03-wear-os-app.jpg', '/media/projects/rocky/dashboard.jpg', '/media/projects/rocky/watch-home.jpg', '/media/projects/rocky/watch-vitals.jpg', '/media/projects/rocky/alerts.jpg', '/media/projects/rocky/analytics.jpg', '/media/projects/rocky/simulation-studio.jpg', '/media/projects/rocky/landing.jpg', '/media/projects/rocky/wearable-concept.jpg'],
+    media: 'Rocky', groups: ['hackathons'], images: pics('projects/rocky'),
   },
   {
     id: 'prismarine', name: 'Prismarine', short: 'Prismarine',
@@ -181,7 +181,7 @@ export const PROJECTS: Project[] = [
     ],
     stack: ['Python', 'FastAPI', 'Next.js', 'Three.js', 'Gemini API', 'Snowflake', 'ElevenLabs', 'MongoDB'],
     links: { github: `${GH}/Prismarine`, devpost: 'https://devpost.com/software/prismarine', demo: 'https://prismarine.yvesdonato.com/' },
-    media: 'Prismarine', groups: ['hackathons'], images: ['/media/projects/prismarine/graph-3d.png', '/media/projects/prismarine/graph-2d.png', '/media/projects/prismarine/expanding.png', '/media/projects/prismarine/after-expansion.png', '/media/projects/prismarine/pdf-viewer.png', '/media/projects/prismarine/landing.png'],
+    media: 'Prismarine', groups: ['hackathons'], images: pics('projects/prismarine'),
   },
   {
     id: 'voxel', name: 'Voxel', short: 'Voxel',
@@ -199,7 +199,7 @@ export const PROJECTS: Project[] = [
     ],
     stack: ['Flutter', 'Dart', 'ARCore', 'ARKit', 'Meshy API'],
     links: { github: `${GH}/Voxel`, devpost: 'https://devpost.com/software/voxel-pnxmlc' },
-    media: 'Voxel', groups: ['hackathons'], images: ['/media/linkedin/hackathons/genai-genesis/11-voxel-award.jpg', '/media/projects/voxel/saturn-v-labels.jpg', '/media/projects/voxel/saturn-v-diagram.jpg', '/media/projects/voxel/plane-detection.jpg', '/media/projects/voxel/rocket-launch.jpg', '/media/projects/voxel/rocket-launch-2.jpg', '/media/projects/voxel/landing.png'],
+    media: 'Voxel', groups: ['hackathons'], images: pics('projects/voxel'),
   },
   {
     id: 'cricket', name: 'AI Cricket Coach', short: 'AI Cricket Coach', featured: true,
@@ -223,7 +223,7 @@ export const PROJECTS: Project[] = [
       video: 'https://www.youtube.com/watch?v=KgE6Eg26K0g',
       report: 'https://drive.google.com/file/d/16nV_F1458UqtXBYLwEqJtoV6RG1xtwq-/view?usp=sharing',
     },
-    media: 'AI Cricket Coach', groups: ['academic'], images: ['/media/projects/cricket/title-slide.jpg', '/media/projects/cricket/delivery-details.jpg', '/media/projects/cricket/session-details.jpg', '/media/projects/cricket/performance-analytics.jpg', '/media/projects/cricket/upload-video.jpg', '/media/projects/cricket/user-profile.jpg', '/media/projects/cricket/trajectory-mapping.png', '/media/projects/cricket/yolo-training-batch.jpg'],
+    media: 'AI Cricket Coach', groups: ['academic'], images: pics('projects/cricket'),
   },
 ];
 
@@ -276,7 +276,7 @@ export interface Chapter {
   cards: [string, string][];
   extra?: string;
   btn?: ActionLink;
-  /** Gallery photos, e.g. ['/media/experience/dayforce-1.jpg']. Placeholders show until set. */
+  /** Gallery photos, read from media/experience|leadership/<id>/. Placeholders show until set. */
   images?: string[];
   /** Square logo shown left of the name; a monogram shows when unset. */
   logo?: string;
@@ -292,7 +292,8 @@ export const chapterSlides = (c: Chapter): SlideData[] =>
 
 export const EXPERIENCE: Chapter[] = [
   {
-    logo: '/media/logos/ignisxr.png',
+    logo: pic('experience/ignisxr', 'logo'),
+    images: pics('experience/ignisxr'),
     name: 'Chapter 3 · IgnisXR', num: '03', company: 'IGNISXR', section: 'MISSION LOG',
     meta: 'Founding Engineer · Mar 2026 to Present · Toronto, ON',
     cards: [
@@ -301,10 +302,10 @@ export const EXPERIENCE: Chapter[] = [
       ['VISION AND THERMAL', 'MobileNet SSD detections validated against live depth, plus thermal victim detection on an MLX90640 array.'],
       ['SENSOR FUSION', 'Multi threaded sensor fusion on Linux.'],
     ],
-    images: ['/media/linkedin/ignisxr/may-recap-01-demo.jpg', '/media/linkedin/ignisxr/may-recap-05-hardware.jpg', '/media/linkedin/ignisxr/may-recap-03-cutc-booth.jpg', '/media/linkedin/ignisxr/stan-demo-03-ignisxr-pitch.jpg', '/media/linkedin/ignisxr/stan-demo-04-ignisxr.jpg', '/media/linkedin/gsc/top3-12-winning-3-slide.jpg', '/media/linkedin/gsc/nyc-11-ember-demo.jpg', '/media/linkedin/ember/fire-station-10-trying-prototype.jpg'],
   },
   {
-    logo: '/media/logos/dayforce.png',
+    logo: pic('experience/dayforce', 'logo'),
+    images: pics('experience/dayforce'),
     name: 'Chapter 2 · Dayforce', num: '02', company: 'DAYFORCE', section: 'MISSION LOG',
     meta: 'Software Developer Intern · Jan 2025 to Dec 2025 · Toronto, ON',
     cards: [
@@ -315,19 +316,20 @@ export const EXPERIENCE: Chapter[] = [
     ],
     extra: 'Demoed features to 50+ senior engineers and managers; ran Agile ceremonies in Jira and Confluence.',
     btn: { label: 'LETTER OF RECOMMENDATION' },
-    images: ['/media/linkedin/dayforce/dayforce-logo.jpg', '/media/linkedin/gdg/dayforce-tech-interview-workshop-01.jpg', '/media/linkedin/datathon/2025-media-04-dayforce-workshop.jpg', '/media/linkedin/datathon/article-19-dayforce-booth.jpg'],
   },
   {
-    logo: '/media/logos/skillsquirrel.png',
+    logo: pic('experience/skill-squirrel', 'logo'),
+    images: pics('experience/skill-squirrel'),
     name: 'Chapter 1 · Skill Squirrel', num: '01', company: 'SKILL SQUIRREL', section: 'MISSION LOG',
     meta: 'Jr. Software Developer · May 2024 to Nov 2024 · Mississauga, ON',
     cards: [
       ['GENAI PIPELINE', 'Python GenAI pipeline with Azure AI Vision and Azure OpenAI for badge enhancement via OCR and image generation.'],
       ['BADGE MAKER UI', 'React and TypeScript Badge Maker UI with live previews and state driven customization.'],
     ],
-    images: ['/media/linkedin/skillsquirrel/skill-squirrel-logo.jpg'],
   },
   {
+    logo: pic('experience/sheridan-college', 'logo'),
+    images: pics('experience/sheridan-college'),
     name: 'Prologue · Sheridan College', num: '00', company: 'SHERIDAN COLLEGE', section: 'PROLOGUE',
     meta: 'Honours Bachelor of Computer Science, Data Analytics · Sep 2021 to Apr 2026 · Oakville, ON',
     cards: [
@@ -335,7 +337,6 @@ export const EXPERIENCE: Chapter[] = [
       ['HONOURS', "Valedictorian Nominee, Batch of '26."],
       ['LEADERSHIP AWARDS', '2026 Student Leadership Award and Bruno Team Leadership Award nominee.'],
     ],
-    images: ['/media/linkedin/profile/profile-photo.jpg', '/media/linkedin/capstone/capstone-poster-abstract.jpg', '/media/linkedin/bearhacks/2026-bruno-award-nominees-poster.jpg'],
   },
 ];
 
@@ -350,7 +351,7 @@ export interface Award {
   project?: string;
   /** Show the award title in gold (top results). */
   highlight?: boolean;
-  /** Photos, e.g. ['/media/awards/capstone-1.jpg']. Click to view them in an overlay. Placeholder until set. */
+  /** Photos, read from media/awards/<id>/. Click to view them in an overlay. Placeholder until set. */
   images?: string[];
 }
 
@@ -359,47 +360,47 @@ export const AWARDS: Award[] = [
   {
     event: 'CS Capstone, Sheridan', result: 'First Place', team: 'Capstone team', year: '2025', project: 'cricket', highlight: true,
     details: 'AI Cricket Coach ranked first among all 2025 CS capstones at Sheridan, across Data Analytics, Cloud Computing and Game Engineering, by student votes and faculty evaluation.',
-    images: ['/media/linkedin/capstone/capstone-poster-abstract.jpg', '/media/projects/cricket/title-slide.jpg', '/media/projects/cricket/delivery-details.jpg'],
+    images: pics('awards/capstone-first-place'),
   },
   {
     event: 'Google Solution Challenge', result: 'Top 3, North America', team: 'IgnisXR team', year: '2026', project: 'ember', highlight: true,
     details: 'Ember, our XR firefighter helmet, placed in the top 3 in North America: the only Canadian team and the only hardware project in the top three. Google flew us out to New York City where we presented it to Google Engineers.',
-    images: ['/media/linkedin/gsc/top3-12-winning-3-slide.jpg', '/media/linkedin/gsc/win-01-welcoming-top3.jpg', '/media/projects/ember/google-office-group.jpg', '/media/projects/ember/gsc-nyc-demo.jpg', '/media/projects/ember/gsc-nyc-helmet.jpg', '/media/projects/ember/gsc-nyc-presentation.jpg', '/media/projects/ember/google-nyc-team.jpg', '/media/projects/ember/gsc-nyc-photobooth.jpg', '/media/projects/ember/nyc-trip-airport.jpg', '/media/linkedin/gsc/top10-04-finalist-email.jpg', '/media/linkedin/gsc/top10-05-cutc-demo-booth.jpg'],
+    images: pics('awards/gsc-top-3-north-america'),
   },
   {
     event: 'Hack Canada', result: 'Google Build With AI track', team: 'IgnisXR team', year: '2026', project: 'ember',
     details: "Ember won Google's Build With AI prize track.",
-    images: ['/media/linkedin/hackathons/hack-canada/07-winners.jpg', '/media/linkedin/hackathons/hack-canada/01-helmet-prototype.jpg', '/media/linkedin/hackathons/hack-canada/04-laptop-detection.jpg', '/media/projects/ember/demo-headset.jpg', '/media/projects/ember/demo-laptop.jpg', '/media/projects/ember/helmet-rig.jpg'],
+    images: pics('awards/hack-canada-google-build-with-ai'),
   },
   {
     event: 'Hack Canada', result: 'SPUR startup track', team: 'IgnisXR team', year: '2026', project: 'ember',
     details: 'Ember also won the Build a Real Canadian Startup track, sponsored by the SPUR Innovation Center, out of 600+ hackers.',
-    images: ['/media/linkedin/hackathons/hack-canada/07-winners.jpg', '/media/projects/ember/demo-laptop.jpg', '/media/projects/ember/hud-thermal.jpg'],
+    images: pics('awards/hack-canada-spur-startup'),
   },
   {
     event: 'DeerHacks, UofT', result: '2nd Place', team: 'Rocky team', year: '2026', project: 'rocky',
     details: 'Rocky, a real time child safety monitor, took 2nd place overall.',
-    images: ['/media/linkedin/hackathons/deerhacks/02-team-prizes.jpg', '/media/awards/deerhacks-2026-team.jpg', '/media/projects/rocky/dashboard.jpg'],
+    images: pics('awards/deerhacks-2nd-place'),
   },
   {
     event: 'DeerHacks, UofT', result: 'Best Use of Vultr', team: 'Rocky team', year: '2026', project: 'rocky',
     details: "Rocky's private AI review runs Mixtral 8x22B on our own Vultr server, which won Best Use of Vultr.",
-    images: ['/media/linkedin/hackathons/deerhacks/02-team-prizes.jpg', '/media/awards/deerhacks-2026-team.jpg', '/media/projects/rocky/simulation-studio.jpg'],
+    images: pics('awards/deerhacks-best-use-of-vultr'),
   },
   {
     event: 'GenAI Genesis, UofT', result: 'Best AI Hack using IBM Tech', team: 'Voxel team', year: '2026', project: 'voxel',
     details: 'Voxel, an AR learning headset concept with generative 3D models, won Best AI Hack using IBM Tech. The prize was a tour of IBM’s Markham office.',
-    images: ['/media/linkedin/hackathons/genai-genesis/11-voxel-award.jpg', '/media/linkedin/hackathons/genai-genesis/02-ibm-prize.jpg', '/media/linkedin/hackathons/genai-genesis/12-team-ibm-box.jpg', '/media/linkedin/hackathons/genai-genesis/ibm-tour-07-group.jpg', '/media/projects/voxel/saturn-v-labels.jpg', '/media/projects/voxel/plane-detection.jpg'],
+    images: pics('awards/genai-genesis-ibm'),
   },
   {
     event: 'CTRL+HACK+DEL 2.0, YorkU', result: '5th of 60', team: 'Prismarine team', year: '2026', project: 'prismarine',
     details: 'Prismarine, a 3D visual search engine for research papers, placed 5th of 60 teams.',
-    images: ['/media/linkedin/hackathons/ctrl-hack-del/02-hall.jpg', '/media/projects/prismarine/graph-3d.png', '/media/projects/prismarine/graph-2d.png'],
+    images: pics('awards/ctrl-hack-del-5th'),
   },
   {
     event: 'Hackville', result: 'Best UI Design', team: 'BuddyFinder team', year: '2024',
     details: 'Won Best UI Design (valued at $400, sponsored by Tempo Labs) with BuddyFinder, as the team\'s only front-end developer.',
-    images: ['/media/linkedin/hackville/2024-best-ui-team.jpg', '/media/linkedin/hackville/2024-closing-ceremony.jpg', '/media/awards/hackville-2024-team.jpg', '/media/projects/buddyfinder/welcome.jpg', '/media/projects/buddyfinder/home.jpg', '/media/projects/buddyfinder/edit-profile.jpg'],
+    images: pics('awards/hackville-best-ui'),
   },
 ];
 
@@ -416,7 +417,8 @@ export const leadershipIndex = (name: string) => Math.max(0, LEADERSHIP.findInde
 
 export const LEADERSHIP: Chapter[] = [
   {
-    logo: '/media/logos/gdg.png',
+    logo: pic('leadership/gdg-sheridan', 'logo'),
+    images: pics('leadership/gdg-sheridan'),
     name: 'GDG Sheridan', num: '', company: 'GOOGLE DEVELOPER GROUP SHERIDAN', section: 'COMMAND LOG',
     meta: 'Vice President',
     cards: [],
@@ -444,16 +446,18 @@ export const LEADERSHIP: Chapter[] = [
       { name: 'November Monthly Meetup: Google Cloud Lab', date: 'Nov 2024', note: 'Google Cloud lab and Launchpad insights.', href: 'https://gdg.community.dev/events/details/google-gdg-on-campus-sheridan-college-trafalgar-road-campus-oakville-canada-presents-gdg-on-campus-sheridan-college-monthly-meetup/' },
       { name: 'DevFest 2024', date: 'Nov 2024', note: 'Partnered with GDG Mississauga', href: 'https://gdg.community.dev/events/details/google-gdg-mississauga-presents-gdg-mississauga-x-gdg-sheridan-devfest-2024/cohost-gdg-on-campus-sheridan-college-trafalgar-road-campus-oakville-canada/' },
     ],
-    images: ['/media/linkedin/gdg/system-design-workshop-01-group.jpg', '/media/linkedin/gdg/system-design-workshop-02-room.jpg', '/media/linkedin/gdg/system-design-workshop-04-speaker.jpg', '/media/linkedin/gdg/system-design-workshop-05-audience.jpg', '/media/linkedin/gdg/dayforce-tech-interview-workshop-01.jpg', '/media/linkedin/gdg/dayforce-tech-interview-workshop-02.jpg', '/media/linkedin/gdg/devfest-2024-talk.jpg', '/media/linkedin/misc/google-io-2026-06-gdg.jpg'],
   },
   {
+    logo: pic('leadership/visionhacks', 'logo'),
+    images: pics('leadership/visionhacks'),
     name: 'VisionHacks', num: '05', company: 'VISIONHACKS', section: 'COMMAND LOG',
     meta: 'Coming soon',
     cards: [],
     extra: 'Coming soon.',
   },
   {
-    logo: '/media/logos/bearhacks.png',
+    logo: pic('leadership/bearhacks-2026', 'logo'),
+    images: pics('leadership/bearhacks-2026'),
     name: 'BearHacks 2026', num: '04', company: 'BEARHACKS 2026', section: 'COMMAND LOG',
     meta: 'Co-Director',
     cards: [
@@ -463,10 +467,10 @@ export const LEADERSHIP: Chapter[] = [
       ['RECOGNITION', 'Nominated for the Bruno Team Leadership Award; covered by INSAUGA. No post-event survey rated it below 4 out of 5.'],
     ],
     extra: 'Built the event site in React and TypeScript; it reached 12.49k monthly visits across 84 countries.',
-    images: ['/media/linkedin/bearhacks/2026-recap-02-ceremony-crowd.jpg', '/media/linkedin/bearhacks/2026-recap-06-organizer-team.jpg', '/media/linkedin/bearhacks/2026-recap-07-co-directors.jpg', '/media/linkedin/bearhacks/2026-recap-03-atrium-hacking.jpg', '/media/linkedin/bearhacks/2026-recap-05-hacking-room.jpg', '/media/linkedin/bearhacks/2026-recap-04-hardware-hack.jpg', '/media/linkedin/bearhacks/2026-team-01-leadership.jpg', '/media/linkedin/bearhacks/2026-insauga-article.jpg', '/media/linkedin/bearhacks/2026-bruno-award-nomination-certificate.jpg', '/media/linkedin/bearhacks/2026-website.jpg', '/media/linkedin/bearhacks/2026-3d-printed-medal.jpg', '/media/linkedin/bearhacks/2026-recap-01-sunset-window.jpg'],
   },
   {
-    logo: '/media/logos/datathon.png',
+    logo: pic('leadership/sheridan-datathon-2025', 'logo'),
+    images: pics('leadership/sheridan-datathon-2025'),
     name: 'Sheridan Datathon 2025', num: '03', company: 'SHERIDAN DATATHON 2025', section: 'COMMAND LOG',
     meta: 'Founder',
     cards: [
@@ -477,10 +481,10 @@ export const LEADERSHIP: Chapter[] = [
     ],
     extra: '',
     btn: { label: 'READ THE BEHIND THE SCENES', href: 'https://www.linkedin.com/pulse/organizing-sheridan-datathon-2025-behind-the-scenes-aleem-dcdwe/' },
-    images: ['/media/linkedin/datathon/2025-media-01-opening-ceremony.jpg', '/media/linkedin/datathon/2025-01-founder-badge.jpg', '/media/linkedin/datathon/2025-06-full-room.jpg', '/media/linkedin/datathon/2025-05-co-leads-presenting.jpg', '/media/linkedin/datathon/2025-media-06-judges-briefing.jpg', '/media/linkedin/datathon/2025-media-07-project-demos.jpg', '/media/linkedin/datathon/2025-media-04-dayforce-workshop.jpg', '/media/linkedin/datathon/article-26-google-cloud-prizes.jpg', '/media/linkedin/datathon/2025-02-organizers.jpg', '/media/linkedin/datathon/article-03-official-poster.jpg'],
   },
   {
-    logo: '/media/logos/bearhacks.png',
+    logo: pic('leadership/bearhacks-2025', 'logo'),
+    images: pics('leadership/bearhacks-2025'),
     name: 'BearHacks 2025', num: '02', company: 'BEARHACKS 2025', section: 'COMMAND LOG',
     meta: 'Co-organizer and mentor · GDG Sheridan Outreach Lead · Apr 2025',
     cards: [
@@ -489,10 +493,10 @@ export const LEADERSHIP: Chapter[] = [
       ['MENTORING', 'Mentored teams on ASP.NET Core and React.'],
     ],
     extra: 'Co-organized by GDG Sheridan, the Sheridan Computer Science Club and the Pixel Perfect Club, and prepared in a month.',
-    images: ['/media/linkedin/bearhacks/2025-07-group-photo.jpg', '/media/linkedin/bearhacks/2025-01-organizer-badges.jpg', '/media/linkedin/bearhacks/2025-03-hall.jpg', '/media/linkedin/bearhacks/2025-04-opening-slide.jpg', '/media/linkedin/bearhacks/2025-05-260-participants-slide.jpg', '/media/linkedin/bearhacks/2025-recap-02-stats.jpg', '/media/linkedin/bearhacks/2025-08-group-photo-2.jpg'],
   },
   {
-    logo: '/media/logos/hackville.png',
+    logo: pic('leadership/hackville-2025', 'logo'),
+    images: pics('leadership/hackville-2025'),
     name: 'Hackville 2025', num: '01', company: 'HACKVILLE 2025', section: 'COMMAND LOG',
     meta: 'VP of Technology · Sheridan Hackademics Club · Mar 2024 to Jan 2025',
     cards: [
@@ -502,7 +506,6 @@ export const LEADERSHIP: Chapter[] = [
       ['CHECK-IN', 'Checked in participants: 15% more than the year before.'],
     ],
     extra: 'Hackville 2023 participant, 2024 winner, 2025 organizer.',
-    images: ['/media/linkedin/hackville/2025-07-team.jpg', '/media/linkedin/hackville/2025-01-organizer-lanyard.jpg', '/media/linkedin/hackville/2025-03-check-in.jpg', '/media/linkedin/hackville/2025-05-hackers.jpg', '/media/linkedin/hackville/2025-06-organizers.jpg', '/media/linkedin/hackville/2025-04-google-cloud-prize-slide.jpg', '/media/linkedin/hackville/2025-vp-technology-banner.jpg'],
   },
 ];
 
@@ -531,8 +534,8 @@ export interface Blog {
   project?: string;
 }
 
-/** Blog posts, newest first. Medium images are loaded from Medium's CDN; drop your own in
- *  public/media/blogs/ and point `cover` / `images` at '/media/blogs/<file>' to host them here. */
+/** Blog posts, newest first. Images come from media/blogs/<id>/: `cover.*` is the cover, every other
+ *  image is a figure (captions from file names). */
 export const BLOGS: Blog[] = [
   {
     id: 'building-proprio',
@@ -551,12 +554,9 @@ export const BLOGS: Blog[] = [
       'Where This Started', 'The Original Work', 'How the Original Pipeline Works', 'From Study to Product',
       'Who Actually Needs This', 'Meet Proprio', 'The Roadmap', 'Limitations', "What's Next",
     ],
-    cover: '/media/projects/proprio/exercises.jpg',
+    cover: pic('blogs/building-proprio', 'cover'),
     coverFit: 'contain',
-    images: [
-      { src: '/media/blogs/proprio/original-pipeline.png', label: 'The original pipeline, from raw files to a predicted exercise' },
-      { src: '/media/blogs/proprio/diary-vs-sensor.png', label: 'Exercises recorded: diaries vs a hidden accelerometer' },
-    ],
+    images: slides('blogs/building-proprio'),
     project: 'proprio',
   },
   {
@@ -576,8 +576,8 @@ export const BLOGS: Blog[] = [
       'Team Formation', 'Ideation', 'Design', 'Outreach', 'Sponsorships', 'Catering',
       'Marketing', 'Day 1: Saturday', 'Day 2: Sunday', 'Demos and Judging', 'Epilogue',
     ],
-    cover: '/media/linkedin/datathon/article-01-cover.jpg',
-    images: [{ src: '/media/linkedin/datathon/article-02-logo.jpg', label: 'The SD card logo' }, { src: '/media/linkedin/datathon/article-03-official-poster.jpg', label: 'Official event poster' }, { src: '/media/linkedin/datathon/article-08-judging-criteria.jpg', label: 'Judging criteria' }, { src: '/media/linkedin/datathon/article-10-opening-ceremony.jpg', label: 'Opening ceremony at max capacity' }, { src: '/media/linkedin/datathon/article-11-announcing-theme.jpg', label: 'Announcing the theme' }, { src: '/media/linkedin/datathon/article-23-dayforce-booth.jpg', label: 'Dayforce booth' }, { src: '/media/linkedin/datathon/article-30-demos.jpg', label: 'Project demos' }, { src: '/media/linkedin/datathon/article-34-lead-organizers.jpg', label: 'Lead organizers' }],
+    cover: pic('blogs/datathon-behind-the-scenes', 'cover'),
+    images: slides('blogs/datathon-behind-the-scenes'),
   },
   {
     id: 'capstone-journey',
@@ -597,14 +597,8 @@ export const BLOGS: Blog[] = [
       'Expression of Interest', 'Ideation', 'Domain Research', 'Software Design',
       'Development', 'Testing', 'Challenges and Areas of Improvement', 'Final Remarks',
     ],
-    cover: '/media/projects/cricket/trajectory-mapping.png',
-    images: [
-      { src: 'https://cdn-images-1.medium.com/max/1024/1*RQnvEcqm2fz9YJa0Qf2EWA.png', label: 'Brainstorming mind map' },
-      { src: 'https://cdn-images-1.medium.com/max/960/1*Oca6dm0OQziUvGY69Gf8UQ.gif', label: 'Speed estimation example' },
-      { src: 'https://cdn-images-1.medium.com/max/796/1*Yt9QYGFaLh2eKyN7piY0pw.png', label: 'Trajectory mapped onto the pitch' },
-      { src: 'https://cdn-images-1.medium.com/max/1024/1*HkrQha-8aOx9ze2uiV8uzA.png', label: 'Ideal shot logic' },
-      { src: 'https://cdn-images-1.medium.com/max/1024/1*MaXlrorzw0CK7haIH4Q0MA.gif', label: 'Testing at the nets' },
-    ],
+    cover: pic('blogs/capstone-journey', 'cover'),
+    images: slides('blogs/capstone-journey'),
     project: 'cricket',
   },
 ];
@@ -755,7 +749,7 @@ export const HOBBIES: Hobby[] = [
     ],
   },
   { label: 'Sports', items: [{ name: 'Cricket' }, { name: 'Squash' }] },
-  { label: 'Piano', images: [] },
+  { label: 'Piano', images: pics('hobbies/piano') },
   { label: 'Cooking', images: [] }
 ];
 

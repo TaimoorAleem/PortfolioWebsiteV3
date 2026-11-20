@@ -9,3 +9,6 @@ ds-lib/
 .design-sync/.cache/
 .design-sync/learnings/
 .design-sync/node_modules
+
+# Images no page uses (kept locally, not in git)
+media-unused/
