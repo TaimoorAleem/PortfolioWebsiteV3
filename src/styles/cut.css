@@ -58,3 +58,7 @@
 /* Read-only settings rows (e.g. the profile Summary) aren't clickable. */
 .settings-row.is-static { cursor: default; clip-path: none; }
 .settings-row.is-static:hover { background: transparent; }
+
+/* Links inside project descriptions (e.g. IgnisXR, Hack Canada). */
+.seg-link { text-decoration: underline; text-underline-offset: 2px; text-decoration-thickness: 1px; }
+.seg-link:hover, .seg-link:focus-visible { color: var(--c-amber); }

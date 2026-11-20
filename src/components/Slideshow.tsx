@@ -5,7 +5,16 @@ export interface Slide {
   /** Image URL; without one the slide shows a hatched placeholder with `label`. */
   src?: string;
   label: string;
+  /** YouTube video id: the slide embeds the video player instead of an image. */
+  video?: string;
 }
+
+/** YouTube embed for the slide on screen (privacy-enhanced domain). */
+const youTubeSrc = (id: string, autoplay: boolean) =>
+  `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?rel=0&modestbranding=1${autoplay ? '&autoplay=1' : ''}`;
+
+/** Poster image YouTube serves for a video. */
+export const youTubeThumb = (id: string) => `https://i.ytimg.com/vi/${encodeURIComponent(id)}/hqdefault.jpg`;
 
 interface SlideshowProps {
   slides: Slide[];
@@ -56,12 +65,16 @@ export function Slideshow({ slides, index, onIndex, ratio = '16 / 9', contain, f
         <div className="ss__track" style={{ transform: `translateX(${-cur * 100}%)` }}>
           {slides.map((s, i) => (
             <div key={i} className="ss__slide" aria-hidden={i !== cur}>
-              {s.src ? <img src={s.src} alt={s.label} loading="lazy" /> : <span className="ss__label">{s.label}</span>}
+              {s.video
+                ? (i === cur
+                  ? <iframe className="ss__video" src={youTubeSrc(s.video, !onOpen)} title={s.label} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen />
+                  : <img src={youTubeThumb(s.video)} alt={s.label} loading="lazy" />)
+                : s.src ? <img src={s.src} alt={s.label} loading="lazy" /> : <span className="ss__label">{s.label}</span>}
             </div>
           ))}
         </div>
       )}
-      {onOpen && (
+      {onOpen && !slides[cur]?.video && (
         <button type="button" className="btn-reset ss__open" aria-label={`View ${slides[cur]?.label ?? 'image'} full screen`} onClick={() => onOpen(cur)}>
           <span className="ss__open-tag">⤢ VIEW</span>
         </button>
@@ -70,12 +83,16 @@ export function Slideshow({ slides, index, onIndex, ratio = '16 / 9', contain, f
         <>
           <button type="button" className="btn-reset ss__arrow ss__arrow--prev" aria-label="Previous image" onClick={() => go(cur - 1)}>◀</button>
           <button type="button" className="btn-reset ss__arrow ss__arrow--next" aria-label="Next image" onClick={() => go(cur + 1)}>▶</button>
-          <span className="ss__count">{String(cur + 1).padStart(2, '0')} / {String(n).padStart(2, '0')}</span>
-          <div className="ss__dots">
-            {slides.map((_, i) => (
-              <button key={i} type="button" className={cls('btn-reset ss__dot', i === cur && 'is-on')} aria-label={`Image ${i + 1}`} onClick={() => go(i)} />
-            ))}
-          </div>
+          {!slides[cur]?.video && (
+            <>
+            <span className="ss__count">{String(cur + 1).padStart(2, '0')} / {String(n).padStart(2, '0')}</span>
+            <div className="ss__dots">
+              {slides.map((_, i) => (
+                <button key={i} type="button" className={cls('btn-reset ss__dot', i === cur && 'is-on')} aria-label={`Image ${i + 1}`} onClick={() => go(i)} />
+              ))}
+            </div>
+            </>
+          )}
         </>
       )}
     </div>

@@ -6,6 +6,8 @@ export interface Seg {
   t: string;
   /** Highlighted in link blue (prize tracks, orgs). */
   hl?: boolean;
+  /** Makes the segment a link (opens in a new tab). */
+  href?: string;
 }
 
 export interface Stat {
@@ -22,7 +24,12 @@ export interface ActionLink {
 }
 
 /** One image in a slideshow or gallery; without `src` it renders as a labelled placeholder. */
-export interface SlideData { src?: string; label: string }
+export interface SlideData {
+  src?: string;
+  label: string;
+  /** YouTube video id: the slide plays the video instead of showing an image. */
+  video?: string;
+}
 
 export type ProjectGroup = 'personal' | 'academic' | 'hackathons';
 
@@ -49,6 +56,7 @@ export interface Project {
   images?: string[];
 }
 
+export const IGNISXR_SITE = 'https://www.ignisxr.com/';
 export const GH = 'https://github.com/TaimoorAleem';
 export const EMAIL = 'taimooraleem01@gmail.com';
 /** Google Drive file id of the résumé. The site always shows the file's current version. */
@@ -88,8 +96,10 @@ export const PROJECTS: Project[] = [
     gold: 'XR FIREFIGHTER HELMET', blue: 'Edge ML and sensor fusion',
     desc: [
       { t: 'A helmet system that lets firefighters see through smoke, and lets their commander see what they see. Built with the ' },
-      { t: 'IgnisXR', hl: true },
-      { t: ' team at Hack Canada; we now run detection on a Coral Edge TPU at 70 FPS.' },
+      { t: 'IgnisXR', hl: true, href: IGNISXR_SITE },
+      { t: ' team at ' },
+      { t: 'Hack Canada', hl: true, href: 'https://hackcanada.org/#last-year' },
+      { t: '; we now run detection on a Coral Edge TPU at 70 FPS.' },
     ],
     cards: [
       ['LIVE HELMET FEED', "A phone on the helmet streams video to the commander's HUD over WebRTC, with stream health on screen."],
@@ -280,15 +290,19 @@ export interface Chapter {
   images?: string[];
   /** Square logo shown left of the name; a monogram shows when unset. */
   logo?: string;
+  /** YouTube video shown first in the gallery; it plays in the photo viewer. */
+  video?: { id: string; label: string };
   /** Second column: events organized, newest first. */
   events?: { name: string; date: string; note?: string; href?: string }[];
 }
 
 /** Gallery slides for a chapter (four placeholders until images are added). */
-export const chapterSlides = (c: Chapter): SlideData[] =>
-  c.images?.length
+export const chapterSlides = (c: Chapter): SlideData[] => {
+  const photos = c.images?.length
     ? c.images.map((src, i) => ({ src, label: `${c.name} ${i + 1}` }))
-    : [1, 2, 3, 4].map((n) => ({ label: `${c.company.toLowerCase()} photo ${n}` }));
+    : c.video ? [] : [1, 2, 3, 4].map((n) => ({ label: `${c.company.toLowerCase()} photo ${n}` }));
+  return c.video ? [{ label: c.video.label, video: c.video.id }, ...photos] : photos;
+};
 
 export const EXPERIENCE: Chapter[] = [
   {
@@ -302,6 +316,8 @@ export const EXPERIENCE: Chapter[] = [
       ['VISION AND THERMAL', 'MobileNet SSD detections validated against live depth, plus thermal victim detection on an MLX90640 array.'],
       ['SENSOR FUSION', 'Multi threaded sensor fusion on Linux.'],
     ],
+    btn: { label: 'IGNISXR WEBSITE', href: IGNISXR_SITE },
+    video: { id: 'XF6IxtTOes8', label: 'IgnisXR demo' },
   },
   {
     logo: pic('experience/dayforce', 'logo'),
@@ -451,9 +467,14 @@ export const LEADERSHIP: Chapter[] = [
     logo: pic('leadership/visionhacks', 'logo'),
     images: pics('leadership/visionhacks'),
     name: 'VisionHacks', num: '05', company: 'VISIONHACKS', section: 'COMMAND LOG',
-    meta: 'Coming soon',
-    cards: [],
-    extra: 'Coming soon.',
+    meta: 'Dec 5, 2026 · Sheridan College, Oakville',
+    cards: [
+      ['EVENT', "Canada's largest computer vision hackathon."],
+      ['ROLE', 'Coming soon.'],
+      ['CHALLENGES', 'Coming soon.'],
+      ['PARTNERS', 'Coming soon.'],
+    ],
+    btn: { label: 'VISIONHACKS WEBSITE', href: 'https://www.visionhacks.com/' },
   },
   {
     logo: pic('leadership/bearhacks-2026', 'logo'),
@@ -597,8 +618,15 @@ export const BLOGS: Blog[] = [
       'Expression of Interest', 'Ideation', 'Domain Research', 'Software Design',
       'Development', 'Testing', 'Challenges and Areas of Improvement', 'Final Remarks',
     ],
-    cover: pic('blogs/capstone-journey', 'cover'),
-    images: slides('blogs/capstone-journey'),
+    // Hosted on Medium: the cover and figures load from Medium's servers.
+    cover: 'https://cdn-images-1.medium.com/max/796/1*Yt9QYGFaLh2eKyN7piY0pw.png',
+    images: [
+      { src: 'https://cdn-images-1.medium.com/max/1024/1*RQnvEcqm2fz9YJa0Qf2EWA.png', label: 'Brainstorming mind map' },
+      { src: 'https://cdn-images-1.medium.com/max/960/1*Oca6dm0OQziUvGY69Gf8UQ.gif', label: 'Speed estimation example' },
+      { src: 'https://cdn-images-1.medium.com/max/796/1*Yt9QYGFaLh2eKyN7piY0pw.png', label: 'Trajectory mapped onto the pitch' },
+      { src: 'https://cdn-images-1.medium.com/max/1024/1*HkrQha-8aOx9ze2uiV8uzA.png', label: 'Ideal shot logic' },
+      { src: 'https://cdn-images-1.medium.com/max/1024/1*MaXlrorzw0CK7haIH4Q0MA.gif', label: 'Testing at the nets' },
+    ],
     project: 'cricket',
   },
 ];

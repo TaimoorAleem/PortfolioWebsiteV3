@@ -533,3 +533,11 @@
 .hobby__items { display: flex; flex-direction: column; font-size: 12px; line-height: 16px; color: var(--c-blue); }
 .hobby__items a { color: var(--c-amber); text-decoration: none; }
 .hobby__items a:hover, .hobby__items a:focus-visible { text-decoration: underline; text-underline-offset: 2px; }
+
+/* ---------- Video slides ---------- */
+.ss__video { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #000; }
+.gallery__thumb .gallery__play {
+  position: absolute; z-index: 1; width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  background: rgba(0, 0, 0, 0.6); color: #fff; font-size: 14px; padding-left: 3px; text-shadow: none; border: 1px solid rgba(255, 255, 255, 0.7);
+}
+.gallery__thumb:hover .gallery__play { background: var(--c-amber); color: var(--c-on-selected); border-color: var(--c-amber); }

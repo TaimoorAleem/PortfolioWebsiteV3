@@ -226,7 +226,9 @@ export function DProjects({ s, set, go }: DCtx) {
               <span className="d-gold d-gold--24">{p.gold}</span>
               <span className="d-blue">{p.blue}</span>
               <p className="d-para">
-                {p.desc.map((d, k) => (d.hl ? <span key={k} className="d-hl">{d.t}</span> : d.t))}
+                {p.desc.map((d, k) => (d.href
+                ? <a key={k} className="d-hl seg-link" href={d.href} target="_blank" rel="noreferrer">{d.t}</a>
+                : d.hl ? <span key={k} className="d-hl">{d.t}</span> : d.t))}
               </p>
               <div className="d-stack-tags">
                 {p.stack.map((t) => <span key={t}>{t}</span>)}

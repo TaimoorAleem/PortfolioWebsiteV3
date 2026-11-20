@@ -1,5 +1,6 @@
 import { HOBBIES, HOBBY_PHOTOS, hobbySlides } from '../data';
 import { useLightbox } from './Lightbox';
+import { youTubeThumb } from '../components';
 
 /** Hobby tiles. Photo hobbies open a slideshow overlay; link hobbies open the site in a new tab. */
 export function Hobbies({ className = 'hobbies' }: { className?: string }) {
@@ -45,14 +46,16 @@ export function Hobbies({ className = 'hobbies' }: { className?: string }) {
 }
 
 /** A row of photo thumbnails; each opens the full-screen viewer at that photo. */
-export function Gallery({ title, slides, className = 'gallery' }: { title: string; slides: { src?: string; label: string }[]; className?: string }) {
+export function Gallery({ title, slides, className = 'gallery' }: { title: string; slides: { src?: string; label: string; video?: string }[]; className?: string }) {
   const lightbox = useLightbox();
   return (
     <>
       <div className={className}>
         {slides.map((s, i) => (
           <button key={i} type="button" className="btn-reset gallery__thumb" aria-label={`View ${s.label}`} onClick={() => lightbox.open(title, slides, i)}>
-            {s.src ? <img src={s.src} alt={s.label} loading="lazy" /> : <span>{s.label}</span>}
+            {s.video
+              ? <><img src={youTubeThumb(s.video)} alt={s.label} loading="lazy" /><span className="gallery__play" aria-hidden>▶</span></>
+              : s.src ? <img src={s.src} alt={s.label} loading="lazy" /> : <span>{s.label}</span>}
           </button>
         ))}
       </div>

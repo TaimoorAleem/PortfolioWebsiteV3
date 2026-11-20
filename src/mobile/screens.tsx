@@ -172,7 +172,9 @@ export function ProjectsScreen({ s, set, go }: Ctx) {
             <span className="m-gold m-gold--lg">{p.gold}</span>
             <span className="m-blue">{p.blue}</span>
             <p className="m-para m-para--first">
-              {p.desc.map((d, k) => (d.hl ? <span key={k} className="m-hl">{d.t}</span> : d.t))}
+              {p.desc.map((d, k) => (d.href
+                ? <a key={k} className="m-hl seg-link" href={d.href} target="_blank" rel="noreferrer">{d.t}</a>
+                : d.hl ? <span key={k} className="m-hl">{d.t}</span> : d.t))}
             </p>
           </div>
           <div className="m-chips">
