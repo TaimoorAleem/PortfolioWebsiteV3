@@ -467,7 +467,7 @@ export const LEADERSHIP: Chapter[] = [
     logo: pic('leadership/visionhacks', 'logo'),
     images: pics('leadership/visionhacks'),
     name: 'VisionHacks', num: '05', company: 'VISIONHACKS', section: 'COMMAND LOG',
-    meta: 'Dec 5, 2026 · Sheridan College, Oakville',
+    meta: 'Jan 30, 2027 · Sheridan College, Oakville',
     cards: [
       ['EVENT', "Canada's largest computer vision hackathon."],
       ['ROLE', 'Coming soon.'],
