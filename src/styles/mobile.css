@@ -123,10 +123,11 @@
 .m-hero { display: flex; flex-direction: column; gap: 12px; }
 .m-hero__name {
   margin: 0;
-  font-size: 44px;
-  line-height: 46px;
+  font-family: var(--f-script);
+  font-size: 64px;
+  line-height: 62px;
   font-weight: 400;
-  letter-spacing: 0.1em;
+  letter-spacing: 0;
   color: var(--c-title);
 }
 .m-hero__roles { display: flex; align-items: center; gap: 12px; }

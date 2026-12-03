@@ -106,12 +106,12 @@ export function DHome({ s, set, activate, go }: DCtx) {
       </div>
 
       <div className="d-hero">
-        <h1 className="d-hero__name">TAIMOOR ALEEM</h1>
+        <h1 className="d-hero__name">Taimoor Aleem</h1>
         <div className="d-hero__divider">
           <div className="d-hero__rule" />
           <span className="d-build">v2026.11</span>
         </div>
-        <div className="d-hero__roles"><span>AI ENGINEER</span><span>SOFTWARE DEVELOPER</span><span>COMMUNITY BUILDER</span></div>
+        <div className="d-hero__roles"><span>SOFTWARE ENGINEER</span><span>COMMUNITY BUILDER</span></div>
       </div>
 
       <nav className="d-menu" aria-label="Main">

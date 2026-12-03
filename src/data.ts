@@ -376,8 +376,7 @@ export const AWARDS: Award[] = [
   {
     event: 'CS Capstone, Sheridan', result: 'First Place', team: 'Capstone team', year: '2025', project: 'cricket', highlight: true,
     details: 'AI Cricket Coach ranked first among all 2025 CS capstones at Sheridan, across Data Analytics, Cloud Computing and Game Engineering, by student votes and faculty evaluation.',
-    // The testing GIF loads from the Medium post (it's 18 MB).
-    images: [...pics('awards/capstone-first-place'), 'https://cdn-images-1.medium.com/max/1024/1*MaXlrorzw0CK7haIH4Q0MA.gif'],
+    images: pics('awards/capstone-first-place'),
   },
   {
     event: 'Google Solution Challenge', result: 'Top 3, North America', team: 'IgnisXR team', year: '2026', project: 'ember', highlight: true,
@@ -483,7 +482,7 @@ export const LEADERSHIP: Chapter[] = [
     name: 'BearHacks 2026', num: '04', company: 'BEARHACKS 2026', section: 'COMMAND LOG',
     meta: 'Co-Director',
     cards: [
-      ['EVENT', "Co-directed Mississauga's largest hackathon; leading 7 teams of 41 organizers, 300+ participants and 65+ projects over 36 hours."],
+      ['EVENT', "Co-directed Mississauga's largest hackathons; leading 7 teams of 41 organizers, 300+ participants and 65+ projects over 36 hours."],
       ['RECORD TURNOUT', '700+ applications, and 100+ RSVPs within an hour of sending acceptances, a record for hackathons at Sheridan.'],
       ['SPONSORS', '22 sponsors, including the City of Mississauga, Scotiabank, Tangerine, ElevenLabs, siberX and Red Bull, and $10,000 in prizes.'],
       ['RECOGNITION', 'Nominated for the Bruno Team Leadership Award; covered by INSAUGA. No post-event survey rated it below 4 out of 5.'],

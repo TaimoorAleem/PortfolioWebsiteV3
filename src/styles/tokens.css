@@ -150,6 +150,8 @@
   --f-ui: 'Saira', system-ui, sans-serif;
   --f-display: 'Saira', system-ui, sans-serif;
   --f-mono: 'Saira', system-ui, sans-serif;
+  /* Elegant script for the name on the home screen. */
+  --f-script: 'Great Vibes', 'Saira', cursive;
   --ts: 0 1px 3px rgba(0, 0, 0, 0.45);
 
   /* hatch used by media placeholders */

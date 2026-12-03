@@ -127,7 +127,7 @@
 .d-news__lines button:hover { color: var(--c-amber); }
 
 .d-hero { position: absolute; left: 80px; top: 236px; display: flex; align-items: center; }
-.d-hero__name { margin: 0; font-size: 88px; line-height: 88px; font-weight: 400; letter-spacing: 0.12em; color: var(--c-title); white-space: nowrap; }
+.d-hero__name { margin: 0; font-family: var(--f-script); font-size: 112px; line-height: 112px; font-weight: 400; letter-spacing: 0; color: var(--c-title); white-space: nowrap; padding-right: 12px; }
 .d-hero__divider { position: relative; margin-left: 24px; }
 .d-hero__rule { width: 2px; height: 96px; background: var(--c-hero-rule); opacity: 0.8; }
 .d-hero__roles { display: flex; flex-direction: column; margin-left: 20px; font-size: 22px; line-height: 28px; font-weight: 600; letter-spacing: 0.02em; }

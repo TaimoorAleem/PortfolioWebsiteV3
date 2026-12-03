@@ -81,7 +81,7 @@ export function HomeScreen(ctx: Ctx) {
   return (
     <div className="m-home">
       <div className="m-hero">
-        <h1 className="m-hero__name">TAIMOOR<br />ALEEM</h1>
+        <h1 className="m-hero__name">Taimoor<br />Aleem</h1>
         <div className="m-hero__roles">
           <div className="m-hero__rule" />
           <div className="m-hero__role"><span>AI ENGINEER</span><span>SOFTWARE DEVELOPER</span></div>
