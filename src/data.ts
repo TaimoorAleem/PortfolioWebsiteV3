@@ -290,6 +290,8 @@ export interface Chapter {
   images?: string[];
   /** Square logo shown left of the name; a monogram shows when unset. */
   logo?: string;
+  /** Which bullet card is gold (0-based). Default: the first in a Command Log (Leadership), the fourth in a Mission Log. */
+  goldCard?: number;
   /** YouTube video shown first in the gallery; it plays in the photo viewer. */
   video?: { id: string; label: string };
   /** Second column: events organized, newest first. */
@@ -297,6 +299,9 @@ export interface Chapter {
 }
 
 /** Gallery slides for a chapter (four placeholders until images are added). */
+/** Index of the bullet card shown in gold for a chapter. */
+export const goldCard = (c: Chapter) => c.goldCard ?? (c.section === 'COMMAND LOG' ? 0 : 3);
+
 export const chapterSlides = (c: Chapter): SlideData[] => {
   const photos = c.images?.length
     ? c.images.map((src, i) => ({ src, label: `${c.name} ${i + 1}` }))
