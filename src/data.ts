@@ -376,7 +376,8 @@ export const AWARDS: Award[] = [
   {
     event: 'CS Capstone, Sheridan', result: 'First Place', team: 'Capstone team', year: '2025', project: 'cricket', highlight: true,
     details: 'AI Cricket Coach ranked first among all 2025 CS capstones at Sheridan, across Data Analytics, Cloud Computing and Game Engineering, by student votes and faculty evaluation.',
-    images: pics('awards/capstone-first-place'),
+    // AI Cricket Coach's first project image leads, so it shows on the award row; then this award's own photos.
+    images: [pic('projects/cricket'), ...pics('awards/capstone-first-place')].filter((x): x is string => !!x),
   },
   {
     event: 'Google Solution Challenge', result: 'Top 3, North America', team: 'IgnisXR team', year: '2026', project: 'ember', highlight: true,

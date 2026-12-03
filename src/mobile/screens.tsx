@@ -84,7 +84,7 @@ export function HomeScreen(ctx: Ctx) {
         <h1 className="m-hero__name">Taimoor<br />Aleem</h1>
         <div className="m-hero__roles">
           <div className="m-hero__rule" />
-          <div className="m-hero__role"><span>AI ENGINEER</span><span>SOFTWARE DEVELOPER</span></div>
+          <div className="m-hero__role"><span>SOFTWARE ENGINEER</span><span>COMMUNITY BUILDER</span></div>
         </div>
       </div>
       <nav className="m-menu" aria-label="Main">
