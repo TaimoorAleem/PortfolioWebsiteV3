@@ -5,7 +5,7 @@ import {
 } from '../components';
 import {
   AWARDS, BLOGS, PROFILE_LINKS, EMAIL, EXPERIENCE, LEADERSHIP, LINKS, MEDIA, NOW_WORKING, PROFILE, PROJECT_TABS, RESUME, SKILLS,
-  awardSlides, goldCard, blogCover, blogDate, blogSlides, chapterSlides, projectAwards, projectById, projectLinks, projectSlides, skillUse, tabIds, techCode,
+  awardSlides, blogCover, blogDate, blogSlides, chapterSlides, projectAwards, projectById, projectLinks, projectSlides, skillUse, tabIds, techCode,
 } from '../data';
 import { Gallery, Hobbies } from '../shared/Hobbies';
 import { EventRow } from '../shared/EventRow';
@@ -230,7 +230,7 @@ export function ExperienceScreen({ s, set }: Ctx) {
       <div className="m-body m-body--tight" key={`${s.expTab}-${idx}`}>
         <ChapterCard compact logo={e.logo ?? ''} num={e.num} company={e.company} meta={e.meta} />
         {e.cards.length > 0 && <SectionHeader style={{ marginTop: 6 }}>{e.section}</SectionHeader>}
-        {e.cards.map(([t, d], k) => <AbilityCard key={t} index={k + 1} title={t} desc={d} core={k === goldCard(e)} />)}
+        {e.cards.map(([t, d], k) => <AbilityCard key={t} index={k + 1} title={t} desc={d} core={k === 0} />)}
         {e.extra && <p className="m-para">{e.extra}</p>}
         {e.btn && (
           <div className="m-btns">
