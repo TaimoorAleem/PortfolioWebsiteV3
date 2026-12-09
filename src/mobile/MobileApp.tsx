@@ -147,12 +147,13 @@ export function MobileApp({ routing = true, boot = routing, initial }: MobileApp
   const Screen = SCREENS[s.screen];
 
   return (
-    <div className="m-app" style={mobileGlows(s.screen)}>
+    <div className="m-app" style={mobileGlows(s.screen)} data-inner={s.screen !== 'home' || undefined}>
       {(['home', 'haze', 'dark', 'comms'] as const).map((k) => (
         <div key={k} className={`scene scene--${k}`} style={{ opacity: scene === k ? 1 : 0 }} aria-hidden />
       ))}
       <FluidBackdrop />
       <AsciiBackdrop />
+      <div className="bg-dim" aria-hidden />
       <div className="m-screen" ref={screenRef}>
         <main className="m-stage" data-phase={phase} key={s.screen}>
           <Screen {...ctx} />

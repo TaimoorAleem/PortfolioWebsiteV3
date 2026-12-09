@@ -273,3 +273,13 @@
 .m-latest__tile span { padding: 6px 8px 8px; font-size: 11px; line-height: 15px; color: var(--c-text); }
 .m-latest__hero:active, .m-latest__tile:active { outline: 1px solid var(--c-hair); }
 .m-home__news { margin-top: 0; }
+
+/* ---------------------------------------------- darker inside a page */
+/* Home keeps the full background; any page opened from it dims the scene and the animated
+   layers, so the content sits on a quieter field. Fades between the two. */
+.bg-dim { position: absolute; inset: 0; z-index: 0; pointer-events: none; background: #000; opacity: 0; transition: opacity 400ms ease; }
+[data-inner] .bg-dim { opacity: 0.45; }
+.fluid-bg, .ascii-bg { transition: opacity 400ms ease; }
+[data-inner] .fluid-bg { opacity: 0.55; }
+[data-inner] .ascii-bg { opacity: 0.6; }
+@media (prefers-reduced-motion: reduce) { .bg-dim, .fluid-bg, .ascii-bg { transition: none; } }

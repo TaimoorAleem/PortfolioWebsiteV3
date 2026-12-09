@@ -240,13 +240,14 @@ export function DesktopApp({ grain = true, bootScreen = true }: { grain?: boolea
 
   return (
     <div className="d-root">
-      <div className="d-stage" style={stageStyle} data-phase={phase}>
+      <div className="d-stage" style={stageStyle} data-phase={phase} data-inner={s.screen !== 'home' || undefined}>
         <div className="d-scene d-scene--a" style={{ opacity: scene === 'A' ? 1 : 0 }} />
         <div className="d-scene d-scene--b" style={{ opacity: scene === 'B' ? 1 : 0 }} />
         <div className="d-scene d-scene--c" style={{ opacity: scene === 'C' ? 1 : 0 }} />
         <FluidBackdrop />
         <AsciiBackdrop />
         <div className="d-vignette" />
+        <div className="bg-dim" aria-hidden />
         {grain && <div className="d-grain" />}
 
         <div className="d-frame" style={frameStyle}>
