@@ -248,3 +248,14 @@
 .d-prof .settings-row__value { font-size: 13px; white-space: nowrap; }
 /* Liquid swirl under the ASCII rain: drawn small, scaled up soft. */
 .fluid-bg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; image-rendering: auto; }
+
+/* ------------------------------------------- mobile: one scrolling page */
+/* The page scrolls as a whole and the footer is its last row, not a bar pinned to the screen.
+   The group tabs + picker stick to the top while you read. */
+.m-screen { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.m-screen::-webkit-scrollbar { display: none; }
+.m-stage { flex: 1 0 auto; min-height: auto; }
+.m-body { flex: none; min-height: 0; overflow: visible; }
+.m-home { flex: 1 0 auto; min-height: 0; overflow: visible; }
+.m-fixed { position: sticky; top: 0; z-index: 3; background: var(--c-page); padding-top: 10px; }
+.m-footer { flex: none; }

@@ -139,6 +139,10 @@ export function MobileApp({ routing = true, boot = routing, initial }: MobileApp
     return () => window.removeEventListener('keydown', onKey);
   }, [routing, back]);
 
+  // The whole screen scrolls now (footer included), so each new page starts at the top.
+  const screenRef = useRef<HTMLDivElement>(null);
+  useEffect(() => { screenRef.current?.scrollTo({ top: 0 }); }, [s.screen]);
+
   const scene = sceneFor(s);
   const Screen = SCREENS[s.screen];
 
@@ -149,7 +153,7 @@ export function MobileApp({ routing = true, boot = routing, initial }: MobileApp
       ))}
       <FluidBackdrop />
       <AsciiBackdrop />
-      <div className="m-screen">
+      <div className="m-screen" ref={screenRef}>
         <main className="m-stage" data-phase={phase} key={s.screen}>
           <Screen {...ctx} />
         </main>
