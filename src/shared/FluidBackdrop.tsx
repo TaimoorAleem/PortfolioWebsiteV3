@@ -50,7 +50,7 @@ export function FluidBackdrop() {
     const ink = css(canvas, '--a-ink-dim', '#9aab97');
     const font = `13px ${css(canvas, '--f-ui', 'monospace')}`;
 
-    let w = 0, h = 0, cols = 0, rows = 0, ex = 0, ey = 0, unit = 1, lines = LINES;
+    let w = 0, h = 0, cols = 0, rows = 0, ex = 0, ey = 0, unit = 1, lines = LINES, wide = true;
     let grid = new Float32Array(0);
 
     const resize = () => {
@@ -61,18 +61,26 @@ export function FluidBackdrop() {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       cols = Math.ceil(w / CW) + 1; rows = Math.ceil(h / CH) + 1;
       grid = new Float32Array(cols * rows);
-      const wide = w > h;
-      // Eye right of centre on wide screens; near the bottom right corner on phones.
-      ex = w * (wide ? 0.66 : 0.88); ey = h * (wide ? 0.5 : 0.86);
-      // Phones get a larger field and fewer lines, so the arms don't crowd a narrow screen.
+      wide = w > h;
+      // Wide screens: a spiral eye right of centre. Phones: curving streams that fan out from
+      // just past the bottom right corner toward the top, the top left and the left.
+      ex = wide ? w * 0.66 : w * 1.04; ey = wide ? h * 0.5 : h * 1.02;
       unit = wide ? Math.min(w, h) * 0.55 : h * 0.62;
-      lines = wide ? LINES : 5;
+      lines = wide ? LINES : 9;
     };
 
     // Field value at a pixel: logarithmic spiral arms around the eye (the swirl), roughened by
     // twisted, warped noise (the liquid), so the isolines wind inward but never look machined.
     const field = (px: number, py: number, t: number) => {
       const dx = (px - ex) / unit, dy = (py - ey) / unit;
+      if (!wide) {
+        // Streams: the angle around the corner (0 = left, 1 = straight up) bent by noise and a
+        // slow wave along each stream, so they curve as they travel up and to the left.
+        const r = Math.hypot(dx, dy);
+        const a = Math.atan2(-dy, -dx) / (Math.PI / 2);
+        const bend = 0.09 * Math.sin(r * 3.2 - t * 4 + a * 2) + 0.18 * (fbm(dx * 1.4 + t, dy * 1.4 - t, 3) - 0.5);
+        return a + bend;
+      }
       const r = Math.hypot(dx, dy) + 0.02;
       const th = Math.atan2(dy, dx);
       const spiral = 0.5 + 0.5 * Math.sin(2 * th + 4.2 * Math.log(r) - t * 3);
@@ -110,7 +118,7 @@ export function FluidBackdrop() {
           // Lines fade toward the screen edges and brighten a little near the eye.
           const cx = i * CW, cy = j * CH;
           const er = Math.hypot((cx - ex) / unit, (cy - ey) / unit);
-          const fade = Math.max(0, 1 - er * 0.55);
+          const fade = Math.max(0, 1 - er * (wide ? 0.55 : 0.4));
           const close = 1 - dist / (CW * 0.7);
           ctx.globalAlpha = (major ? 0.42 : 0.2) * (0.4 + 0.6 * close) * (0.35 + 0.65 * fade);
           ctx.fillStyle = major ? amber : ink;
