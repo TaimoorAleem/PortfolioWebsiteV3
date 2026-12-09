@@ -29,12 +29,15 @@ interface SlideshowProps {
   fitWidth?: boolean;
   /** Clicking the current slide calls this (e.g. to open a full-screen view). */
   onOpen?: (i: number) => void;
+  /** Put the arrows, counter and VIEW control in a bar under the frame instead of over the image
+      (keeps narrow images, e.g. phone screenshots, uncovered). */
+  barBelow?: boolean;
   className?: string;
   style?: CSSProperties;
 }
 
 /** Image carousel: arrows, dots, counter and swipe. Arrows and dots hide with one slide. */
-export function Slideshow({ slides, index, onIndex, ratio = '16 / 9', contain, fitWidth, onOpen, className, style }: SlideshowProps) {
+export function Slideshow({ slides, index, onIndex, ratio = '16 / 9', contain, fitWidth, onOpen, barBelow, className, style }: SlideshowProps) {
   const [own, setOwn] = useState(0);
   const n = slides.length;
   const cur = Math.min(index ?? own, n - 1);
@@ -46,9 +49,10 @@ export function Slideshow({ slides, index, onIndex, ratio = '16 / 9', contain, f
   const touch = useRef<number | null>(null);
   const fit = fitWidth && !!slides[cur]?.src;
 
-  return (
+  const pad = (v: number) => String(v).padStart(2, '0');
+  const frame = (
     <div
-      className={cls('ss', contain && 'ss--contain', fit && 'ss--fit', className)}
+      className={cls('ss', contain && 'ss--contain', fit && 'ss--fit', !barBelow && className)}
       style={{ aspectRatio: fit ? undefined : ratio, ...style }}
       onTouchStart={(e) => { touch.current = e.touches[0].clientX; }}
       onTouchEnd={(e) => {
@@ -74,12 +78,15 @@ export function Slideshow({ slides, index, onIndex, ratio = '16 / 9', contain, f
           ))}
         </div>
       )}
-      {onOpen && !slides[cur]?.video && (
+      {barBelow && onOpen && !slides[cur]?.video && (
+        <button type="button" className="btn-reset ss__open ss__open--bare" aria-label={`View ${slides[cur]?.label ?? 'image'} full screen`} onClick={() => onOpen(cur)} />
+      )}
+      {!barBelow && onOpen && !slides[cur]?.video && (
         <button type="button" className="btn-reset ss__open" aria-label={`View ${slides[cur]?.label ?? 'image'} full screen`} onClick={() => onOpen(cur)}>
           <span className="ss__open-tag">[+] VIEW</span>
         </button>
       )}
-      {n > 1 && (
+      {!barBelow && n > 1 && (
         <>
           <button type="button" className="btn-reset ss__arrow ss__arrow--prev" aria-label="Previous image" onClick={() => go(cur - 1)}>{'<'}</button>
           <button type="button" className="btn-reset ss__arrow ss__arrow--next" aria-label="Next image" onClick={() => go(cur + 1)}>{'>'}</button>
@@ -94,6 +101,22 @@ export function Slideshow({ slides, index, onIndex, ratio = '16 / 9', contain, f
             </>
           )}
         </>
+      )}
+    </div>
+  );
+  if (!barBelow) return frame;
+  return (
+    <div className={cls('ss-wrap', className)} style={style}>
+      {frame}
+      {(n > 1 || (onOpen && !slides[cur]?.video)) && (
+        <div className="ss-bar">
+          {n > 1 && <button type="button" className="btn-reset ss-bar__btn" aria-label="Previous image" onClick={() => go(cur - 1)}>{'<'}</button>}
+          {onOpen && !slides[cur]?.video
+            ? <button type="button" className="btn-reset ss-bar__btn ss-bar__view" onClick={() => onOpen(cur)}>[+] VIEW</button>
+            : <span className="ss-bar__view" />}
+          {n > 1 && <span className="ss-bar__count">{pad(cur + 1)} / {pad(n)}</span>}
+          {n > 1 && <button type="button" className="btn-reset ss-bar__btn" aria-label="Next image" onClick={() => go(cur + 1)}>{'>'}</button>}
+        </div>
       )}
     </div>
   );

@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import {
-  AbilityCard, ChapterCard, CutCornerButton, InfoBox, ListBar, Meter, SocialIcons, Trophy, TrophyCount, MenuItem,
+  AbilityCard, ChapterCard, CutCornerButton, InfoBox, Meter, SocialIcons, Trophy, TrophyCount, MenuItem,
   SectionHeader, SettingsRow, Slideshow, SubOptionRow,
 } from '../components';
 import {
@@ -29,20 +29,31 @@ function Head({ title }: { title: string }) {
   );
 }
 
-/** Horizontal strip that keeps the selected child scrolled into view. */
-function Strip({ selected, children, className }: { selected: number; children: ReactNode; className?: string }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const strip = ref.current;
-    const el = strip?.children[selected] as HTMLElement | undefined;
-    if (!strip || !el) return;
-    const left = el.offsetLeft;
-    const right = left + el.offsetWidth;
-    if (left < strip.scrollLeft || right > strip.scrollLeft + strip.clientWidth) {
-      strip.scrollTo({ left: Math.max(0, left - 20), behavior: 'smooth' });
-    }
-  }, [selected]);
-  return <div ref={ref} className={className ? `m-strip ${className}` : 'm-strip'}>{children}</div>;
+/** Steps through a list one item at a time: < current 01/04 >. Tapping the current item opens the
+    full list (a native select), so any item is one tap away without a second scrolling bar. */
+function Picker({ items, selected, onPick, label }: {
+  items: { key: string; text: string; extra?: ReactNode }[];
+  selected: number;
+  onPick: (i: number) => void;
+  label: string;
+}) {
+  const n = items.length;
+  const cur = items[selected] ?? items[0];
+  const pad = (v: number) => String(v).padStart(2, '0');
+  return (
+    <div className="m-picker">
+      <button type="button" className="btn-reset m-picker__arrow" aria-label="Previous" disabled={selected <= 0} onClick={() => onPick(selected - 1)}>&lt;</button>
+      <label className="m-picker__current">
+        <span className="m-picker__text">{cur?.text}</span>
+        {cur?.extra}
+        <span className="m-picker__count">{pad(selected + 1)}/{pad(n)} v</span>
+        <select aria-label={label} value={selected} onChange={(e) => onPick(Number(e.target.value))}>
+          {items.map((it, i) => <option key={it.key} value={i}>{it.text}</option>)}
+        </select>
+      </label>
+      <button type="button" className="btn-reset m-picker__arrow" aria-label="Next" disabled={selected >= n - 1} onClick={() => onPick(selected + 1)}>&gt;</button>
+    </div>
+  );
 }
 
 /* ------------------------------------------------------------------ home */
@@ -149,25 +160,38 @@ export function ProjectsScreen({ s, set, go }: Ctx) {
       <Head title="PROJECTS" />
       <div className="m-fixed">
         <SubOptionRow
-          className="m-strip m-filter"
+          className="m-tabs"
           label="Project type"
-          options={PROJECT_TABS.map((t, i) => `${t.label} | ${tabIds(i).length}`)}
+          options={PROJECT_TABS.map((t, i) => `${t.label} ${tabIds(i).length}`)}
           selected={s.projTab}
           onSelect={(i) => set({ projTab: i, projId: tabIds(i)[0] ?? '' })}
         />
-        <Strip selected={idx} key={s.projTab}>
-          {ids.map((id) => {
-            const q = projectById(id)!;
-            return (
-              <ListBar key={id} label={q.name} selected={id === projId} isNew={q.isNew} featured={q.featured} trailing={projectAwards(id).length ? <TrophyCount n={projectAwards(id).length} /> : undefined} onClick={() => set({ projId: id })} />
-            );
-          })}
-        </Strip>
+        {ids.length > 0 && (
+          <Picker
+            label="Project"
+            selected={Math.max(0, idx)}
+            onPick={(i) => set({ projId: ids[i] })}
+            items={ids.map((id) => {
+              const q = projectById(id)!;
+              const n = projectAwards(id).length;
+              return {
+                key: id,
+                text: q.name,
+                extra: (q.isNew || n > 0) && (
+                  <span className="m-picker__extra">
+                    {q.isNew && <span className="list-bar__new">NEW</span>}
+                    {n > 0 && <TrophyCount n={n} />}
+                  </span>
+                ),
+              };
+            })}
+          />
+        )}
       </div>
       {p ? (
         <div className="m-body m-body--tight" key={p.id}>
           <span className="m-name">{p.short}</span>
-          <Slideshow fitWidth slides={projectSlides(p)} onOpen={(i) => lightbox.open(p.short, projectSlides(p), i, p.gold)} />
+          <Slideshow contain barBelow ratio="4 / 3" slides={projectSlides(p)} onOpen={(i) => lightbox.open(p.short, projectSlides(p), i, p.gold)} />
           <div className="m-stack6">
             <span className="m-gold m-gold--lg">{p.gold}</span>
             <span className="m-blue">{p.blue}</span>
@@ -220,12 +244,8 @@ export function ExperienceScreen({ s, set }: Ctx) {
     <>
       <Head title={s.expTab === 1 ? 'MULTIPLAYER' : 'CAMPAIGN'} />
       <div className="m-fixed">
-        <SubOptionRow className="m-filter" label="Experience type" options={EXP_TABS} selected={s.expTab} onSelect={(i) => set({ expTab: i })} />
-        <Strip selected={idx} key={s.expTab}>
-          {list.map((x, i) => (
-            <ListBar key={x.name} label={x.name} selected={i === idx} onClick={() => pick(i)} />
-          ))}
-        </Strip>
+        <SubOptionRow className="m-tabs" label="Experience type" options={EXP_TABS} selected={s.expTab} onSelect={(i) => set({ expTab: i })} />
+        <Picker label={s.expTab === 1 ? 'Leadership role' : 'Chapter'} selected={idx} onPick={pick} items={list.map((x) => ({ key: x.name, text: x.name }))} />
       </div>
       <div className="m-body m-body--tight" key={`${s.expTab}-${idx}`}>
         <ChapterCard compact logo={e.logo ?? ''} num={e.num} company={e.company} meta={e.meta} />
@@ -312,11 +332,7 @@ export function BlogsScreen({ s, set, go }: Ctx) {
       <Head title="DEV LOGS" />
       {BLOGS.length > 1 && (
         <div className="m-fixed">
-          <Strip selected={s.blogIdx}>
-            {BLOGS.map((x, i) => (
-              <ListBar key={x.id} label={x.short} selected={i === s.blogIdx} onClick={() => set({ blogIdx: i })} />
-            ))}
-          </Strip>
+          <Picker label="Post" selected={s.blogIdx} onPick={(i) => set({ blogIdx: i })} items={BLOGS.map((x) => ({ key: x.id, text: x.short }))} />
         </div>
       )}
       <article className="m-body m-body--tight" key={b.id}>
@@ -403,33 +419,41 @@ export function ProfileScreen({ s, go }: Ctx) {
 
 /* ---------------------------------------------------------------- skills */
 
+/** One colour per project, so the same project reads the same everywhere on the Skills page. */
+const PROJECT_HUE: Record<string, number> = {
+  Proprio: 145, Ember: 40, 'Cricket Coach': 210, Dayforce: 265, Mercato: 320, Rocky: 95,
+  'Skill Squirrel': 15, 'BearHacks site': 350, Voxel: 290, Prismarine: 180,
+};
+const hueFor = (v: string) => PROJECT_HUE[v] ?? [...v].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
+const GROUP_COLOR = ['var(--c-amber)', 'var(--c-blue)', 'var(--a-green, #7bd88f)'];
+
 export function SkillsScreen({ s, set }: Ctx) {
   let flat = 0;
   return (
     <>
       <Head title="LOADOUT CONFIG" />
-      <div className="m-body">
-        {SKILLS.map(([group, rows]) => (
-          <section key={group} style={{ display: 'flex', flexDirection: 'column' }}>
+      <div className="m-body m-skills">
+        <p className="m-skills__hint">Tap a skill to see how it was used.</p>
+        {SKILLS.map(([group, rows], g) => (
+          <section key={group} className="m-skills__group" style={{ '--group': GROUP_COLOR[g % GROUP_COLOR.length] } as CSSProperties}>
             <SectionHeader style={{ marginBottom: 4 }}>{group}</SectionHeader>
             {rows.map(([name, vals]) => {
               const idx = flat++;
               const sel = idx === s.skillIdx;
-              const v = s.skillVal % vals.length;
-              const cycle = (d: number) => set({ skillVal: (v + d + vals.length) % vals.length });
               return (
-                <div key={name}>
-                  <SettingsRow
-                    size="md"
-                    label={name}
-                    selected={sel}
-                    value={sel ? vals[v] : vals.join(', ')}
-                    onPrev={vals.length > 1 ? () => cycle(-1) : undefined}
-                    onNext={vals.length > 1 ? () => cycle(1) : undefined}
-                    onClick={() => !sel && set({ skillIdx: idx, skillVal: 0 })}
-                  />
+                <div key={name} className={sel ? 'm-skill is-open' : 'm-skill'}>
+                  <button type="button" className="btn-reset m-skill__row" aria-expanded={sel} onClick={() => set({ skillIdx: sel ? -1 : idx, skillVal: 0 })}>
+                    <span className="m-skill__name">{name}</span>
+                    <span className="m-skill__tags">
+                      {vals.map((v) => <span key={v} className="m-tag" style={{ '--h': hueFor(v) } as CSSProperties}>{v}</span>)}
+                    </span>
+                  </button>
                   {sel && (
-                    <div className="m-skill-use"><b>{vals[v]}</b> / {skillUse(name, vals[v])}</div>
+                    <ul className="m-skill__uses">
+                      {vals.map((v) => (
+                        <li key={v} style={{ '--h': hueFor(v) } as CSSProperties}><b>{v}</b> {skillUse(name, v)}</li>
+                      ))}
+                    </ul>
                   )}
                 </div>
               );
