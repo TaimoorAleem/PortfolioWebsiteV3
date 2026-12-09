@@ -128,7 +128,7 @@ export function HomeScreen(ctx: Ctx) {
       <div className="m-home__news">
         <NowPanel
           className="m-now"
-          onOpen={(n) => go(n.project ? openProject(n.project, s.projTab) : { screen: 'experience', expTab: 1, leadIdx: n.leadership ?? 0 })}
+          onOpen={(n) => go(n.project ? openProject(n.project, s.projTab) : n.experience !== undefined ? { screen: 'experience', expTab: 0, expIdx: n.experience } : { screen: 'experience', expTab: 1, leadIdx: n.leadership ?? 0 })}
         />
       </div>
       {/* Latest news, as on the desktop home: a lead story and two smaller tiles. */}

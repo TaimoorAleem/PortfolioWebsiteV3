@@ -91,7 +91,7 @@ export function DHome({ s, set, activate, go }: DCtx) {
     <div className="d-screen">
       <NowPanel
         className="d-news"
-        onOpen={(n) => go(n.project ? openProjectPatch(n.project, s.projTab) : { screen: 'leadership', leadIdx: n.leadership ?? 0 })}
+        onOpen={(n) => go(n.project ? openProjectPatch(n.project, s.projTab) : n.experience !== undefined ? { screen: 'experience', expIdx: n.experience } : { screen: 'leadership', leadIdx: n.leadership ?? 0 })}
       />
 
       <div className="d-hero">

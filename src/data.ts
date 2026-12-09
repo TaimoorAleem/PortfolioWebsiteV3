@@ -461,6 +461,8 @@ export const awardSlides = (a: Award): SlideData[] =>
 /** Experience > Leadership. Same shape and layout as the professional chapters. */
 /** Index of a Leadership chapter by name (0 if missing), so links survive reordering. */
 export const leadershipIndex = (name: string) => Math.max(0, LEADERSHIP.findIndex((c) => c.name === name));
+/** Index of an Experience chapter by its company, e.g. experienceIndex('IGNISXR'). */
+export const experienceIndex = (company: string) => Math.max(0, EXPERIENCE.findIndex((c) => c.company === company));
 
 export const LEADERSHIP: Chapter[] = [
   {
@@ -825,9 +827,10 @@ export const LINKS: { label: string; value: string; short: string; href: string;
   { label: 'Instagram', value: '@taimoorraleem', short: '@taimoorraleem', href: 'https://www.instagram.com/taimoorraleem/' },
 ];
 
-/** Home page "Currently working on" list. `project` opens that project; `leadership` opens that Leadership chapter. */
-export const NOW_WORKING: { label: string; project?: string; leadership?: number }[] = [
-  { label: 'Ember at IgnisXR: Edge AI for firefighter helmets', project: 'ember' },
+/** Home page "Currently working on" list. `project` opens that project; `experience` / `leadership`
+    open that Experience / Leadership chapter. */
+export const NOW_WORKING: { label: string; project?: string; experience?: number; leadership?: number }[] = [
+  { label: 'Ember at IgnisXR: Edge AI for firefighter helmets', experience: experienceIndex('IGNISXR') },
   { label: "VisionHacks: Organizing Ontario's Largest Computer Vision hackathon", leadership: leadershipIndex('VisionHacks') },
   { label: 'Proprio: Validating barbell exercise classification in a real gym environment.', project: 'proprio' }
 
