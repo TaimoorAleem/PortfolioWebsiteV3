@@ -62,7 +62,8 @@ export function FluidBackdrop() {
       cols = Math.ceil(w / CW) + 1; rows = Math.ceil(h / CH) + 1;
       grid = new Float32Array(cols * rows);
       const wide = w > h;
-      ex = w * (wide ? 0.66 : 0.5); ey = h * (wide ? 0.5 : 0.42);
+      // Eye right of centre on wide screens; near the bottom right corner on phones.
+      ex = w * (wide ? 0.66 : 0.88); ey = h * (wide ? 0.5 : 0.86);
       // Phones get a larger field and fewer lines, so the arms don't crowd a narrow screen.
       unit = wide ? Math.min(w, h) * 0.55 : h * 0.62;
       lines = wide ? LINES : 5;
