@@ -110,3 +110,4 @@
 /* ----------------------------------------------------------------- buttons */
 /* Brackets hug the label: [ VIEW EMBER ], not [ VIEW EMBER        ]. */
 .cc-btn, .d-exp .cc-btn { min-width: 0; }
+.d-send { width: max-content; }

@@ -444,7 +444,7 @@ export const AWARDS: Award[] = [
   },
   {
     event: 'Hackville', result: 'Best UI Design', team: 'BuddyFinder team', year: '2024',
-    details: 'Won Best UI Design (valued at $400, sponsored by Tempo Labs) with BuddyFinder, as the team\'s only front-end developer.',
+    details: 'Won Best UI Design (valued at $400) with BuddyFinder, as the team\'s only front-end developer.',
     images: pics('awards/hackville-best-ui'),
   },
 ];
