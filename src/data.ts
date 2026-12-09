@@ -162,7 +162,7 @@ export const PROJECTS: Project[] = [
     desc: [
       { t: "Text Vouch who you want to meet and it finds the friend who can introduce you: one hop out, through your contacts, your calendar and the events you're at. Built at " },
       { t: 'Hack AI x Stan', hl: true, href: 'https://hackai-toronto.devpost.com/' },
-      { t: ", Canada's most exc AI hackathon." },
+      { t: ", Canada's most exclusive AI hackathon." },
     ],
     cards: [
       ['TEXT WHO YOU WANT TO MEET', "Ask in iMessage; Vouch searches your friends' contacts and their friends for the right person, with polls, tapbacks and contact cards."],
