@@ -160,7 +160,7 @@ export const PROJECTS: Project[] = [
     id: 'vouch', name: 'Vouch', short: 'Vouch', isNew: true,
     gold: 'HACK AI x STAN, TOP 6 FINALIST', blue: 'Warm intros over iMessage',
     desc: [
-      { t: "Text Vouch who you want to meet and it finds the friend who can introduce you: one hop out, through your contacts, your calendar and the events you're at. Built with George Farag and Shernan Javier at " },
+      { t: "Text Vouch who you want to meet and it finds the friend who can introduce you: one hop out, through your contacts, your calendar and the events you're at. Built at " },
       { t: 'Hack AI x Stan', hl: true, href: 'https://hackai-toronto.devpost.com/' },
       { t: ", Canada's most competitive AI hackathon." },
     ],
