@@ -748,7 +748,7 @@ export const PROFILE = {
   },
   stats: [
     // meter: how many of the 10 bar segments under the tile light up.
-    { value: String(AWARDS.length), label: 'Awards', caption: 'mostly hackathons', meter: Math.min(10, AWARDS.length) },
+    { value: '13', label: 'Honours & Awards', caption: 'mostly hackathons', meter: 10 },
     { value: '21', label: 'Events Organized', caption: 'Google Developer Group - Sheridan', meter: 8 },
     { value: '1000+', label: 'Hackers hosted', caption: 'BearHacks / Datathon / Hackville', meter: 10 },
     { value: '22', label: 'Sponsors closed', caption: 'BearHacks 2026 ', meter: 9 },

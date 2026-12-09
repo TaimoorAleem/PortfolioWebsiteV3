@@ -468,8 +468,6 @@ export function DProfile({ s, go }: DCtx) {
       <div className="d-id">
         <div className="d-id__portrait">
           {MEDIA.portrait ? <img className="d-img" src={MEDIA.portrait} alt={p.name} /> : <span>portrait</span>}
-          <span className="d-id__corner d-id__corner--tl" />
-          <span className="d-id__corner d-id__corner--br" />
         </div>
         <span className="d-id__name">{p.name}</span>
         <span className="d-blue">{p.role}</span>

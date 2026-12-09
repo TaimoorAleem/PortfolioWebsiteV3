@@ -7,7 +7,7 @@
    (U+2500 and up are missing from most Latin web font subsets, and one
    fallback glyph pulls a whole drawing apart), no gradients and no rounding.
 
-   ONE MEASUREMENT: the character cell. JetBrains Mono advances 0.6em per
+   ONE MEASUREMENT: the character cell. Chivo Mono advances 0.6em per
    character, so the 15px body size gives a 9px cell exactly, on a 24px row.
    Every width is a whole number of cells and every height a whole number of
    rows. A 7px gap puts a dash run half a character past its corner and every
@@ -203,10 +203,11 @@
   --c-portrait-bg: var(--a-bg-inset);
 
   /* ---------------------------------------------------- type */
-  /* Spline Sans Mono for text: its 0.6em advance keeps the 9px cell at 15px. Chivo Mono,
-     same advance, for titles and the name. Both draw a plain zero (no dot, no slash). */
-  --f-ui: 'Spline Sans Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  --f-display: 'Chivo Mono', var(--f-ui);
+  /* Chivo Mono for text: its 0.6em advance keeps the 9px cell at 15px. B612 Mono (a cockpit
+     display face) for titles and the name. Both draw a plain zero; so does the fallback,
+     Courier New. Never use a face whose 0 has a dot or slash (Consolas, Menlo, SF Mono do). */
+  --f-ui: 'Chivo Mono', 'Courier New', monospace;
+  --f-display: 'B612 Mono', var(--f-ui);
   --f-mono: var(--f-ui);
   --f-script: var(--f-ui);   /* there is no script face in a terminal */
   --ts: none;                /* and no text shadow */

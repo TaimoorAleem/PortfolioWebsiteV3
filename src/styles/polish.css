@@ -2,7 +2,7 @@
    Loaded last (see main.tsx). */
 
 /* ---------------------------------------------------------------- the name */
-/* Set in Chivo Mono rather than drawn from "#" glyphs, so it reads at a glance. */
+/* Set in B612 Mono rather than drawn from "#" glyphs, so it reads at a glance. */
 .d-hero__name {
   margin: 0;
   font-family: var(--f-display);
@@ -106,3 +106,7 @@
 .proj-award__event { flex: 1 1 auto; min-width: 0; white-space: normal; }
 .proj-award__year { flex: none; }
 .d-brief__info .proj-awards { max-height: calc(3 * 44px); overflow-y: auto; }
+
+/* ----------------------------------------------------------------- buttons */
+/* Brackets hug the label: [ VIEW EMBER ], not [ VIEW EMBER        ]. */
+.cc-btn, .d-exp .cc-btn { min-width: 0; }
