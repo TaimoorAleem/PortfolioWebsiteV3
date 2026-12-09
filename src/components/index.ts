@@ -16,5 +16,5 @@ export * from './ChapterCard';
 export * from './Slideshow';
 export { cls } from './cls';
 export { Meter } from './Meter';
-export { Trophy, TrophyCount } from './Trophy';
+export { Diamond, Trophy, TrophyCount } from './Trophy';
 export { SocialIcons, type SocialLink } from './SocialIcons';

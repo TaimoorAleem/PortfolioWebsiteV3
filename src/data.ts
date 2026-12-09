@@ -390,6 +390,8 @@ export interface Award {
   project?: string;
   /** Show the award title in gold (top results). */
   highlight?: boolean;
+  /** Icon on the project page: a trophy (default) or a diamond (finalist / placement results). */
+  icon?: 'trophy' | 'diamond';
   /** Photos, read from media/awards/<id>/. Click to view them in an overlay. Placeholder until set. */
   images?: string[];
 }
@@ -433,12 +435,12 @@ export const AWARDS: Award[] = [
     images: pics('awards/genai-genesis-ibm'),
   },
   {
-    event: 'Hack AI x Stan', result: 'Top 6 Finalist', team: 'Vouch team', year: '2026', project: 'vouch',
+    event: 'Hack AI x Stan', result: 'Top 6 Finalist', team: 'Vouch team', year: '2026', project: 'vouch', icon: 'diamond',
     details: "Vouch, an iMessage agent for warm introductions, was one of six finalists at Hack AI x Stan, Canada's most competitive AI hackathon.",
     images: [...pics('awards/hack-ai-top-6'), pic('projects/vouch')].filter((x): x is string => !!x),
   },
   {
-    event: 'CTRL+HACK+DEL 2.0, YorkU', result: '5th of 60', team: 'Prismarine team', year: '2026', project: 'prismarine',
+    event: 'CTRL+HACK+DEL 2.0, YorkU', result: '5th of 60', team: 'Prismarine team', year: '2026', project: 'prismarine', icon: 'diamond',
     details: 'Prismarine, a 3D visual search engine for research papers, placed 5th of 60 teams.',
     images: pics('awards/ctrl-hack-del-5th'),
   },

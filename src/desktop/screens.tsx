@@ -1,6 +1,6 @@
 import { useEffect, useRef, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
 import {
-  AbilityCard, CutCornerButton, draw, ListBar, Meter, SocialIcons, Trophy, TrophyCount, ListGroupHeader, MenuItem, SettingsRow, Slideshow,
+  AbilityCard, CutCornerButton, draw, ListBar, Meter, SocialIcons, Diamond, Trophy, TrophyCount, ListGroupHeader, MenuItem, SettingsRow, Slideshow,
   SubOptionRow,
 } from '../components';
 import {
@@ -251,7 +251,7 @@ function ProjectAwards({ id, onOpen }: { id: string; onOpen: (awardIdx: number) 
     <div className="proj-awards">
       {won.map((a) => (
         <button key={a.result} type="button" className="btn-reset proj-award" onClick={() => onOpen(AWARDS.indexOf(a))}>
-          <Trophy className="trophy proj-award__icon" />
+          {a.icon === 'diamond' ? <Diamond className="diamond proj-award__icon proj-award__icon--diamond" /> : <Trophy className="trophy proj-award__icon" />}
           <span className="proj-award__result">{a.result}</span>
           <span className="proj-award__event">{a.event}</span>
           <span className="proj-award__year">{a.year}</span>

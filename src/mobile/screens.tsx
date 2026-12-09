@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import {
-  AbilityCard, ChapterCard, CutCornerButton, InfoBox, Meter, SocialIcons, Trophy, TrophyCount, MenuItem,
+  AbilityCard, ChapterCard, CutCornerButton, InfoBox, Meter, SocialIcons, Diamond, Trophy, TrophyCount, MenuItem,
   SectionHeader, SettingsRow, Slideshow, SubOptionRow,
 } from '../components';
 import {
@@ -223,7 +223,7 @@ export function ProjectsScreen({ s, set, go }: Ctx) {
             <div className="proj-awards">
               {projectAwards(p.id).map((a) => (
                 <button key={a.result} type="button" className="btn-reset proj-award" onClick={() => go({ screen: 'about', awardIdx: AWARDS.indexOf(a) })}>
-                  <Trophy className="trophy proj-award__icon" />
+                  {a.icon === 'diamond' ? <Diamond className="diamond proj-award__icon proj-award__icon--diamond" /> : <Trophy className="trophy proj-award__icon" />}
                   <span className="proj-award__result">{a.result}</span>
                   <span className="proj-award__event">{a.event}</span>
                 </button>

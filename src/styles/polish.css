@@ -283,3 +283,6 @@
 [data-inner] .fluid-bg { opacity: 0.55; }
 [data-inner] .ascii-bg { opacity: 0.6; }
 @media (prefers-reduced-motion: reduce) { .bg-dim, .fluid-bg, .ascii-bg { transition: none; } }
+/* Finalist / placement results get a cut-gem icon instead of a trophy. */
+.diamond { display: inline-block; vertical-align: -2px; flex: none; }
+.proj-award__icon--diamond { color: var(--c-blue); }
