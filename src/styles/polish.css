@@ -158,25 +158,23 @@
 .ss-bar__count { flex: none; display: flex; align-items: center; padding: 0 10px; font-size: 12px; letter-spacing: 0.1em; color: var(--c-faint); }
 
 /* ------------------------------------------------------- mobile: skills */
-/* Each project has its own colour, so a skill's row reads as coloured tags rather than a
-   line of grey text; each group gets an accent of its own. */
+/* The theme's own colours only: amber marks the skill, cyan marks where it was used. */
 .m-skills { gap: 18px; }
 .m-skills__hint { margin: 0; font-size: 12px; color: var(--c-faint); }
 .m-skills__group { display: flex; flex-direction: column; gap: 6px; }
-.m-skills__group .section-header { color: var(--group); }
-.m-skill { background: var(--c-panel-soft); border-left: 3px solid var(--group); }
-.m-skill.is-open { background: color-mix(in oklch, var(--c-panel-soft), var(--group) 10%); }
+.m-skill { background: var(--c-panel-soft); border-left: 2px solid var(--c-hair); }
+.m-skill.is-open { border-left-color: var(--c-amber); }
 .m-skill__row { width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 8px 10px; text-align: left; }
 .m-skill__name { font-size: 15px; font-weight: 700; color: var(--c-text); }
+.m-skill.is-open .m-skill__name { color: var(--c-amber); }
 .m-skill__tags { display: flex; flex-wrap: wrap; gap: 6px; }
 .m-tag {
-  font-size: 12px; line-height: 20px; padding: 0 6px;
-  color: oklch(0.84 0.12 var(--h));
-  background: oklch(0.84 0.12 var(--h) / 0.12);
-  outline: 1px solid oklch(0.84 0.12 var(--h) / 0.45); outline-offset: -1px;
+  font-size: 12px; line-height: 20px; padding: 0 6px; color: var(--c-blue);
+  background: color-mix(in oklch, var(--c-blue) 10%, transparent);
+  outline: 1px solid color-mix(in oklch, var(--c-blue) 35%, transparent); outline-offset: -1px;
 }
 .m-skill__uses { margin: 0; padding: 0 10px 10px; list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 13px; line-height: 19px; color: var(--c-muted); }
-.m-skill__uses b { color: oklch(0.84 0.12 var(--h)); margin-right: 4px; }
+.m-skill__uses b { color: var(--c-blue); margin-right: 4px; }
 
 /* Mobile home: the name (and the roles under it) start where the menu labels start, past the "> " caret. */
 .m-hero { padding-left: calc(18px * 1.2); }
@@ -184,3 +182,9 @@
 /* Mobile resume: the page image at the screen's width, its natural height; tap opens it in Drive. */
 .m-resume__page { display: block; background: #fff; outline: 1px solid var(--c-hair); }
 .m-resume__page img { display: block; width: 100%; height: auto; }
+
+/* Home: name and roles start in line with the menu labels (past the "> " caret). */
+.d-hero { padding-left: calc(20px * 1.2); }
+.m-hero__roles { margin-left: -18px; }
+/* Profile portrait opens full size. */
+.is-zoom { cursor: zoom-in; display: block; padding: 0; }

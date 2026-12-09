@@ -8,7 +8,7 @@ const LINKS = [
   { id: 'linkedin', label: 'LinkedIn', href: '#' },
   { id: 'github', label: 'GitHub', href: '#' },
   { id: 'devpost', label: 'Devpost', href: '#' },
-  { id: 'medium', label: 'Medium', href: '#' },
+  { id: 'devto', label: 'DEV', href: '#' },
 ];
 
 export const Profile = () => (

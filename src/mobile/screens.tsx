@@ -1,4 +1,4 @@
-import { useState, type CSSProperties, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   AbilityCard, ChapterCard, CutCornerButton, InfoBox, Meter, SocialIcons, Trophy, TrophyCount, MenuItem,
   SectionHeader, SettingsRow, Slideshow, SubOptionRow,
@@ -369,15 +369,20 @@ export function BlogsScreen({ s, set, go }: Ctx) {
 /* --------------------------------------------------------------- profile */
 
 export function ProfileScreen({ s, go }: Ctx) {
+  const lightbox = useLightbox();
   const p = PROFILE;
   return (
     <>
       <Head title="PROFILE" />
       <div className="m-body">
         <div className="m-id">
-          <div className="m-id__portrait">
-            {MEDIA.portrait ? <img src={MEDIA.portrait} alt={p.name} /> : <span>portrait</span>}
-          </div>
+          {MEDIA.portrait ? (
+            <button type="button" className="btn-reset m-id__portrait is-zoom" aria-label="View photo" onClick={() => lightbox.open(p.name, [{ src: MEDIA.portrait, label: p.name }], 0)}>
+              <img src={MEDIA.portrait} alt={p.name} />
+            </button>
+          ) : (
+            <div className="m-id__portrait"><span>portrait</span></div>
+          )}
           <div className="m-id__text">
             <span className="m-id__name">{p.name}</span>
             <span className="m-blue">{p.role}</span>
@@ -419,14 +424,6 @@ export function ProfileScreen({ s, go }: Ctx) {
 
 /* ---------------------------------------------------------------- skills */
 
-/** One colour per project, so the same project reads the same everywhere on the Skills page. */
-const PROJECT_HUE: Record<string, number> = {
-  Proprio: 145, Ember: 40, 'Cricket Coach': 210, Dayforce: 265, Mercato: 320, Rocky: 95,
-  'Skill Squirrel': 15, 'BearHacks site': 350, Voxel: 290, Prismarine: 180,
-};
-const hueFor = (v: string) => PROJECT_HUE[v] ?? [...v].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
-const GROUP_COLOR = ['var(--c-amber)', 'var(--c-blue)', 'var(--a-green, #7bd88f)'];
-
 export function SkillsScreen({ s, set }: Ctx) {
   let flat = 0;
   return (
@@ -434,8 +431,8 @@ export function SkillsScreen({ s, set }: Ctx) {
       <Head title="LOADOUT CONFIG" />
       <div className="m-body m-skills">
         <p className="m-skills__hint">Tap a skill to see how it was used.</p>
-        {SKILLS.map(([group, rows], g) => (
-          <section key={group} className="m-skills__group" style={{ '--group': GROUP_COLOR[g % GROUP_COLOR.length] } as CSSProperties}>
+        {SKILLS.map(([group, rows]) => (
+          <section key={group} className="m-skills__group">
             <SectionHeader style={{ marginBottom: 4 }}>{group}</SectionHeader>
             {rows.map(([name, vals]) => {
               const idx = flat++;
@@ -445,13 +442,13 @@ export function SkillsScreen({ s, set }: Ctx) {
                   <button type="button" className="btn-reset m-skill__row" aria-expanded={sel} onClick={() => set({ skillIdx: sel ? -1 : idx, skillVal: 0 })}>
                     <span className="m-skill__name">{name}</span>
                     <span className="m-skill__tags">
-                      {vals.map((v) => <span key={v} className="m-tag" style={{ '--h': hueFor(v) } as CSSProperties}>{v}</span>)}
+                      {vals.map((v) => <span key={v} className="m-tag">{v}</span>)}
                     </span>
                   </button>
                   {sel && (
                     <ul className="m-skill__uses">
                       {vals.map((v) => (
-                        <li key={v} style={{ '--h': hueFor(v) } as CSSProperties}><b>{v}</b> {skillUse(name, v)}</li>
+                        <li key={v}><b>{v}</b> {skillUse(name, v)}</li>
                       ))}
                     </ul>
                   )}

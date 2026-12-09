@@ -462,13 +462,18 @@ export function DSkills({ s, set }: DCtx) {
 /* --------------------------------------------------------------- profile */
 
 export function DProfile({ s, go }: DCtx) {
+  const lightbox = useLightbox();
   const p = PROFILE;
   return (
     <div className="d-screen">
       <div className="d-id">
-        <div className="d-id__portrait">
-          {MEDIA.portrait ? <img className="d-img" src={MEDIA.portrait} alt={p.name} /> : <span>portrait</span>}
-        </div>
+        {MEDIA.portrait ? (
+          <button type="button" className="btn-reset d-id__portrait is-zoom" aria-label="View photo" onClick={() => lightbox.open(p.name, [{ src: MEDIA.portrait, label: p.name }], 0)}>
+            <img className="d-img" src={MEDIA.portrait} alt={p.name} />
+          </button>
+        ) : (
+          <div className="d-id__portrait"><span>portrait</span></div>
+        )}
         <span className="d-id__name">{p.name}</span>
         <span className="d-blue">{p.role}</span>
         <span className="d-id__status"><span className="d-id__dot" />{p.status}</span>

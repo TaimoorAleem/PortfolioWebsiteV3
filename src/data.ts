@@ -498,10 +498,10 @@ export const LEADERSHIP: Chapter[] = [
     name: 'VisionHacks', num: '05', company: 'VISIONHACKS', section: 'COMMAND LOG',
     meta: 'Jan 30, 2027 / Sheridan College, Oakville',
     cards: [
-      ['EVENT', "Canada's largest computer vision hackathon."],
-      ['ROLE', 'Coming soon.'],
-      ['CHALLENGES', 'Coming soon.'],
-      ['PARTNERS', 'Coming soon.'],
+      ['EVENT', "Ontario's largest computer vision hackathon."],
+      ['-', 'Coming soon.'],
+      ['-', 'Coming soon.'],
+      ['-', 'Coming soon.'],
     ],
     btn: { label: 'VISIONHACKS WEBSITE', href: 'https://www.visionhacks.com/' },
   },
@@ -750,10 +750,10 @@ export const PROFILE = {
   },
   stats: [
     // meter: how many of the 10 bar segments under the tile light up.
-    { value: '13', label: 'Honours & Awards', caption: 'mostly hackathons', meter: 10 },
+    { value: '13', label: 'Honours & Awards', caption: 'mostly hackathons', meter: 9 },
     { value: '21', label: 'Events Organized', caption: 'Google Developer Group - Sheridan', meter: 8 },
     { value: '1000+', label: 'Hackers hosted', caption: 'BearHacks / Datathon / Hackville', meter: 10 },
-    { value: '22', label: 'Sponsors closed', caption: 'BearHacks 2026 ', meter: 9 },
+    { value: '22', label: 'Sponsors closed', caption: 'BearHacks 2026', meter: 9 },
   ],
   facts: [
     ['Based in', 'Toronto, ON'],
@@ -774,7 +774,7 @@ export const PROFILE_LINKS = [
   { id: 'linkedin', label: 'LinkedIn', href: 'https://www.linkedin.com/in/taimooraleem/' },
   { id: 'github', label: 'GitHub', href: GH },
   { id: 'devpost', label: 'Devpost', href: 'https://devpost.com/TaimoorAleem' },
-  { id: 'medium', label: 'Medium', href: 'https://medium.com/@taimooraleem01' },
+  { id: 'devto', label: 'DEV', href: 'https://dev.to/taimooraleem' },
 ];
 
 export interface Hobby {

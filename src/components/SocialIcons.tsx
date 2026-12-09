@@ -6,6 +6,7 @@ const SHORT: Record<string, string> = {
   github: 'GH',
   devpost: 'DP',
   medium: 'MD',
+  devto: 'DV',
   spotify: 'SP',
   youtube: 'YT',
   strava: 'ST',
