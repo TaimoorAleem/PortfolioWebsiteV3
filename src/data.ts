@@ -435,7 +435,7 @@ export const AWARDS: Award[] = [
   {
     event: 'Hack AI x Stan', result: 'Top 6 Finalist', team: 'Vouch team', year: '2026', project: 'vouch',
     details: "Vouch, an iMessage agent for warm introductions, was one of six finalists at Hack AI x Stan, Canada's most competitive AI hackathon.",
-    images: [pic('projects/vouch'), ...pics('awards/hack-ai-top-6')].filter((x): x is string => !!x),
+    images: [...pics('awards/hack-ai-top-6'), pic('projects/vouch')].filter((x): x is string => !!x),
   },
   {
     event: 'CTRL+HACK+DEL 2.0, YorkU', result: '5th of 60', team: 'Prismarine team', year: '2026', project: 'prismarine',
