@@ -1,17 +1,17 @@
 import type { CSSProperties } from 'react';
 
 // Where the background glows sit on each page. Positions are % of the screen.
-// The scene gradients read them as --s1x/--s1y … --s7x/--s7y.
+// The scene gradients read them as --s1x/--s1y ... --s7x/--s7y.
 // They're registered with @property in glows.css, so changing page makes the
 // glows drift to their new spots instead of jumping.
 //
 // Slot meaning per scene:
 //   warm scene (home, projects, archive, awards, networks):
-//     s1 big soft light · s2 second light · s3 low light · s4–s7 small bright bokeh
+//     s1 big soft light / s2 second light / s3 low light / s4-s7 small bright bokeh
 //   wine scene (skills, contact):
-//     s1 big light · s2 second light · s3–s5 amber sparks · s6 pale spark
-//   dark scene (briefing, experience, profile): s1 corner light · s2 bokeh
-//   mobile uses s1–s3 only.
+//     s1 big light / s2 second light / s3-s5 amber sparks / s6 pale spark
+//   dark scene (briefing, experience, profile): s1 corner light / s2 bokeh
+//   mobile uses s1-s3 only.
 
 type P = [number, number];
 interface Layout { s: P[] }

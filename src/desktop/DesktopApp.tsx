@@ -20,7 +20,7 @@ const SCREENS: Record<DScreen, (c: DCtx) => JSX.Element> = {
 const reducedMotion = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const EMPTY_FORM: Record<FormKey, string> = { name: '', email: '', message: '' };
 
-/** The design is a 1440 × 900 layout. It's scaled so it fits the window, and the stage
+/** The design is a 1440 x 900 layout. It's scaled so it fits the window, and the stage
  *  around it is stretched to fill the rest so backgrounds reach every edge. */
 const DESIGN_W = 1440;
 const DESIGN_H = 900;
@@ -207,15 +207,15 @@ export function DesktopApp({ grain = true, bootScreen = true }: { grain?: boolea
 
   const esc: Prompt = { k: 'Esc', label: 'Back', onClick: back };
   const prompts: Record<DScreen, Prompt[]> = {
-    home: [{ k: '↵', label: 'Select', onClick: () => activate(s.menuIdx, s.subIdx) }, { k: '↑↓', label: 'Navigate' }, { k: '←→', label: 'Options' }],
-    projects: [{ k: '↑↓', label: 'Project' }, { k: '←→', label: 'Images' }, esc],
+    home: [{ k: 'ENTER', label: 'Select', onClick: () => activate(s.menuIdx, s.subIdx) }, { k: '^v', label: 'Navigate' }, { k: '<-->', label: 'Options' }],
+    projects: [{ k: '^v', label: 'Project' }, { k: '<-->', label: 'Images' }, esc],
     profile: [esc],
-    experience: [{ k: '↑↓', label: 'Chapter' }, { k: '←→', label: 'Leadership', onClick: () => go({ screen: 'leadership' }) }, esc],
-    leadership: [{ k: '↑↓', label: 'Chapter' }, { k: '←→', label: 'Professional', onClick: () => go({ screen: 'experience' }) }, esc],
-    awards: [{ k: '↑↓', label: 'Browse' }, esc],
-    blogs: [{ k: '↵', label: 'Read', onClick: () => window.open(BLOGS[s.blogIdx].href, '_blank', 'noopener') }, ...(BLOGS.length > 1 ? [{ k: '↑↓', label: 'Post' }] : []), esc],
-    skills: [{ k: '↵', label: 'Select' }, esc, { k: '←→', label: 'Switch project' }],
-    contact: [{ k: '↵', label: 'Select' }, esc, { k: '↑↓', label: 'Navigate' }],
+    experience: [{ k: '^v', label: 'Chapter' }, { k: '<-->', label: 'Leadership', onClick: () => go({ screen: 'leadership' }) }, esc],
+    leadership: [{ k: '^v', label: 'Chapter' }, { k: '<-->', label: 'Professional', onClick: () => go({ screen: 'experience' }) }, esc],
+    awards: [{ k: '^v', label: 'Browse' }, esc],
+    blogs: [{ k: 'ENTER', label: 'Read', onClick: () => window.open(BLOGS[s.blogIdx].href, '_blank', 'noopener') }, ...(BLOGS.length > 1 ? [{ k: '^v', label: 'Post' }] : []), esc],
+    skills: [{ k: 'ENTER', label: 'Select' }, esc, { k: '<-->', label: 'Switch project' }],
+    contact: [{ k: 'ENTER', label: 'Select' }, esc, { k: '^v', label: 'Navigate' }],
     resume: [esc],
   };
 
@@ -276,7 +276,7 @@ export function DesktopApp({ grain = true, bootScreen = true }: { grain?: boolea
             <div className="d-sent__band">
               <span className="d-sent__title">TRANSMISSION READY</span>
               <span className="d-sent__text">Your mail app should open with the message filled in. I'll reply within two days.</span>
-              <PromptBar prompts={[{ k: '↵', label: 'Continue', onClick: closeSent }]} />
+              <PromptBar prompts={[{ k: 'ENTER', label: 'Continue', onClick: closeSent }]} />
             </div>
           </div>
         )}

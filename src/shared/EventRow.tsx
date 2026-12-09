@@ -5,7 +5,7 @@ export function EventRow({ ev }: { ev: NonNullable<Chapter['events']>[number] })
   const body = (
     <>
       <span className="d-event__date">{ev.date}</span>
-      <span className="d-event__name">{ev.name}{ev.href && <span className="d-event__arrow"> ↗</span>}</span>
+      <span className="d-event__name">{ev.name}{ev.href && <span className="d-event__arrow"> -{'>'}</span>}</span>
       {ev.note && <span className="d-event__note">{ev.note}</span>}
     </>
   );

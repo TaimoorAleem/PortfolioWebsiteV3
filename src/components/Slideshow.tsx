@@ -76,13 +76,13 @@ export function Slideshow({ slides, index, onIndex, ratio = '16 / 9', contain, f
       )}
       {onOpen && !slides[cur]?.video && (
         <button type="button" className="btn-reset ss__open" aria-label={`View ${slides[cur]?.label ?? 'image'} full screen`} onClick={() => onOpen(cur)}>
-          <span className="ss__open-tag">⤢ VIEW</span>
+          <span className="ss__open-tag">[+] VIEW</span>
         </button>
       )}
       {n > 1 && (
         <>
-          <button type="button" className="btn-reset ss__arrow ss__arrow--prev" aria-label="Previous image" onClick={() => go(cur - 1)}>◀</button>
-          <button type="button" className="btn-reset ss__arrow ss__arrow--next" aria-label="Next image" onClick={() => go(cur + 1)}>▶</button>
+          <button type="button" className="btn-reset ss__arrow ss__arrow--prev" aria-label="Previous image" onClick={() => go(cur - 1)}>{'<'}</button>
+          <button type="button" className="btn-reset ss__arrow ss__arrow--next" aria-label="Next image" onClick={() => go(cur + 1)}>{'>'}</button>
           {!slides[cur]?.video && (
             <>
             <span className="ss__count">{String(cur + 1).padStart(2, '0')} / {String(n).padStart(2, '0')}</span>
@@ -110,7 +110,7 @@ interface SlideshowOverlayProps {
   onClose: () => void;
 }
 
-/** Full-screen slideshow. Esc closes, ←/→ change slide; it takes the keys before the page does. */
+/** Full-screen slideshow. Esc closes, <-/-> change slide; it takes the keys before the page does. */
 export function SlideshowOverlay({ title, subtitle, slides, start = 0, fitWidth, onClose }: SlideshowOverlayProps) {
   const [i, setI] = useState(start);
   const n = slides.length;

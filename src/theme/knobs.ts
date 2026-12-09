@@ -13,7 +13,7 @@ export interface Knob {
 }
 
 export const KNOBS: Knob[] = [
-  { name: 'hue', label: 'Background hue', min: 0, max: 360, step: 1, group: 'Background', hint: '25 red · 250 blue' },
+  { name: 'hue', label: 'Background hue', min: 0, max: 360, step: 1, group: 'Background', hint: '25 red / 250 blue' },
   { name: 'alt-shift', label: 'Skills/Contact hue shift', min: -180, max: 180, step: 1, group: 'Background' },
   { name: 'vivid', label: 'Saturation', min: 0, max: 2, step: 0.05, group: 'Background' },
   { name: 'light', label: 'Brightness', min: 0.6, max: 1.6, step: 0.02, group: 'Background' },

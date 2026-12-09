@@ -1,6 +1,6 @@
 import { useEffect, useRef, type MouseEvent, type ReactNode } from 'react';
 import {
-  AbilityCard, CutCornerButton, ListBar, Meter, SocialIcons, Trophy, TrophyCount, ListGroupHeader, MenuItem, SettingsRow, Slideshow,
+  AbilityCard, Banner, CutCornerButton, draw, ListBar, Meter, SocialIcons, Trophy, TrophyCount, ListGroupHeader, MenuItem, SettingsRow, Slideshow,
   SubOptionRow,
 } from '../components';
 import {
@@ -106,12 +106,15 @@ export function DHome({ s, set, activate, go }: DCtx) {
       </div>
 
       <div className="d-hero">
-        <h1 className="d-hero__name">Taimoor Aleem</h1>
-        <div className="d-hero__divider">
-          <div className="d-hero__rule" />
+        {/* The name is drawn, not set: there is no script face in a terminal.
+            One banner per screen. */}
+        <Banner text="TAIMOOR ALEEM" size="xl" className="d-hero__name" />
+        <div className="d-hero__roles">
+          <span>SOFTWARE ENGINEER</span>
+          <span className="d-hero__sep" aria-hidden>/</span>
+          <span>COMMUNITY BUILDER</span>
           <span className="d-build">v2026.11</span>
         </div>
-        <div className="d-hero__roles"><span>SOFTWARE ENGINEER</span><span>COMMUNITY BUILDER</span></div>
       </div>
 
       <nav className="d-menu" aria-label="Main">
@@ -174,7 +177,7 @@ export function DHome({ s, set, activate, go }: DCtx) {
       </div>
 
       <div className="d-sig">
-        <span>© 2026 Taimoor Aleem</span>
+        <span>(c) 2026 Taimoor Aleem</span>
       </div>
     </div>
   );
@@ -301,7 +304,7 @@ function DChapters({ set, go, list, idx, tab }: DCtx & { list: Chapter[]; idx: n
           <span className={`d-chapter__company${e.company.length > 20 ? ' d-chapter__company--long' : ''}`}>{e.company}</span>
           <span className="d-chapter__meta">{e.meta}</span>
         </div>
-        <span className="d-chapter__num">{e.num}</span>
+        {e.num ? <pre className="d-chapter__num" aria-hidden>{draw(e.num)}</pre> : null}
       </div>
       <div className="d-exp" key={`b${tab}${idx}`}>
         <div className={`d-exp__cols${hasLog && hasEvents ? ' d-exp__cols--2' : ''}`}>
@@ -322,7 +325,7 @@ function DChapters({ set, go, list, idx, tab }: DCtx & { list: Chapter[]; idx: n
           {hasEvents && (
             <div className="d-exp__col">
               <div className="d-exp__head">
-                <span className="section-header">EVENTS ORGANIZED · {e.events!.length}</span>
+                <span className="section-header">EVENTS ORGANIZED / {e.events!.length}</span>
                 {!hasLog && e.btn && <CutCornerButton href={e.btn.href} disabled={!e.btn.href}>{e.btn.label}</CutCornerButton>}
               </div>
               <ol className={`d-exp__scroll d-events${hasLog ? '' : ' d-events--wide'}`}>
@@ -351,7 +354,7 @@ export function DAwards({ s, set, go }: DCtx) {
   return (
     <div className="d-screen">
       <div className="d-tabs d-awards__top">
-        <div className="d-awards__tab">ON RECORD · {AWARDS.length}</div>
+        <div className="d-awards__tab">ON RECORD / {AWARDS.length}</div>
       </div>
       <div className="d-awards">
         <div className="d-award-list" onMouseLeave={() => set({ awardIdx: -1 })}>
@@ -382,7 +385,7 @@ export function DAwards({ s, set, go }: DCtx) {
                     >
                       {slides[0].src ? <img className="d-img" src={slides[0].src} alt={a.event} /> : <span>event photo</span>}
                       {slides.length > 1 && <span className="d-award__count">1 / {slides.length}</span>}
-                      <span className="d-award__zoom">⤢ VIEW</span>
+                      <span className="d-award__zoom">[+] VIEW</span>
                     </button>
                     <div className="d-award__detail">
                       <p className="d-para">{a.details}</p>
@@ -518,7 +521,7 @@ export function DProfile({ s, go }: DCtx) {
   );
 }
 
-/* ---------------------------------------------------------------- résumé */
+/* ---------------------------------------------------------------- resume */
 
 export function DResume(_: DCtx) {
   const r = RESUME;
@@ -536,7 +539,7 @@ export function DResume(_: DCtx) {
           </div>
         </div>
         <div className="d-resume__viewer">
-          <iframe title="Résumé" src={r.inline} />
+          <iframe title="Resume" src={r.inline} />
         </div>
       </div>
     </div>
@@ -568,7 +571,7 @@ export function DBlogs({ s, set, go }: DCtx) {
         <div className="d-blog__col">
           <button type="button" className={`btn-reset blog-cover${b.coverFit === 'contain' ? ' blog-cover--contain' : ''}`} onClick={() => lightbox.open(b.title, blogSlides(b), 0, b.site)}>
             {cover ? <img src={cover} alt="" /> : <span className="blog-cover__ph">cover image</span>}
-            <span className="ss__open-tag">⤢ VIEW</span>
+            <span className="ss__open-tag">[+] VIEW</span>
           </button>
           <div className="d-stack2">
             <span className="section-header">IN THIS POST</span>
@@ -578,7 +581,7 @@ export function DBlogs({ s, set, go }: DCtx) {
           </div>
         </div>
         <div className="d-blog__col d-blog__info">
-          <span className="blog-meta">{b.site.toUpperCase()} · {blogDate(b.date)} · {b.sections.length} SECTIONS</span>
+          <span className="blog-meta">{b.site.toUpperCase()} / {blogDate(b.date)} / {b.sections.length} SECTIONS</span>
           <a className="d-blog__title" href={b.href} target="_blank" rel="noopener noreferrer">{b.title}</a>
           {b.quote && <blockquote className="blog-quote">{b.quote}</blockquote>}
           <p className="d-para">{b.summary}</p>
@@ -637,7 +640,7 @@ export function DContact({ s, set, send, form, setField }: DCtx) {
                 className="settings-row__input"
                 name={f.key}
                 type={f.type}
-                placeholder={s.contactIdx === n + j ? f.ph : '—'}
+                placeholder={s.contactIdx === n + j ? f.ph : '-'}
                 value={form[f.key]}
                 onFocus={() => set({ contactIdx: n + j })}
                 onChange={(e) => setField(f.key, e.target.value)}

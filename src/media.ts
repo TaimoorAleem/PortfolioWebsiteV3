@@ -1,7 +1,7 @@
 /// <reference types="vite/client" />
 // Folder-driven images. Drop image files into media/<folder>/ and the page that reads that folder
 // shows them, in filename order (prefix with 01-, 02-, ... to set the order). Captions come from
-// file names: "03-hud-in-thermal-mode.jpg" → "Hud in thermal mode". A file named `logo.*` or
+// file names: "03-hud-in-thermal-mode.jpg" -> "Hud in thermal mode". A file named `logo.*` or
 // `cover.*` in a folder is picked out by name and left out of that folder's photo list.
 // The folder map lives in media/README.md.
 import type { SlideData } from './data';

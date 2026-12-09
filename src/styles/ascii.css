@@ -1,0 +1,445 @@
+/* ============================================================================
+   The ASCII theme layer.
+
+   tokens.css repoints the palette and the type; components.css redraws the
+   components. This file is the last one loaded and it converts the two large
+   layout sheets (desktop.css, mobile.css), which still carry the old
+   console's atmospherics: scene gradients, bokeh, vignettes, film grain,
+   blurs, cut corners, rounded dots and drop shadows.
+
+   Rather than unpick 700 lines of absolute layout, the layer does three
+   things:
+
+     1. switches the atmospheric layers off and puts the one ambient effect
+        the theme does have (a CRT scanline) on the overlay elements that
+        are already in the markup;
+     2. puts the screen-level type on the 15px / 24px character grid;
+     3. redraws the remaining decorations as characters: the vertical rules,
+        the hairlines, the portrait corner marks, the status dot, the stack
+        tags, the spinner, the tile corner flags.
+
+   The four global resets below are the only !important in the theme. They
+   exist because the properties they clear are spread across hundreds of
+   legacy rules, and in this system none of them is ever correct: an ASCII
+   interface has no rounding, no shadow and no blur.
+   ========================================================================== */
+
+*,
+*::before,
+*::after {
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+  clip-path: none !important;
+}
+
+/* The character runs this layer draws with. */
+:root {
+  --ascii-rule: "+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------";
+  --ascii-col: "||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||";
+  --ascii-plain: "------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------";
+  --ascii-fill: "::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::";
+}
+
+/* ---------------------------------------------------------------- scenes */
+/* Flat ground. No gradient, no bokeh, no haze, no hue rotation. */
+.d-scene,
+.d-scene--a,
+.d-scene--b,
+.d-scene--c,
+.scene,
+.scene--home,
+.scene--haze,
+.scene--dark,
+.scene--comms,
+.d-boot {
+  background: var(--c-page);
+  filter: none;
+  transition: none;
+}
+.d-scene { inset: 0; }
+.scene::before,
+.scene--home::before,
+.scene--haze::before,
+.d-boot::before { display: none; }
+
+/* The vignette goes; the grain element becomes the scanline, which is the
+   one effect in the system that is not a character. It rides on --glow, so
+   the theme lab can still turn it down, and it is off in Paper. */
+.d-vignette { display: none; }
+.d-grain,
+.scene::after,
+.scene--home::after,
+.scene--haze::after,
+.scene--dark::after,
+.scene--comms::after {
+  position: absolute;
+  inset: 0;
+  display: block;
+  pointer-events: none;
+  mix-blend-mode: normal;
+  background: repeating-linear-gradient(to bottom, var(--c-text) 0 1px, transparent 1px 3px);
+  background-image: repeating-linear-gradient(to bottom, var(--c-text) 0 1px, transparent 1px 3px);
+  opacity: calc(var(--a-scanline) * var(--glow));
+}
+
+.d-stage { text-shadow: none; }
+
+/* -------------------------------------------------------- screen titles */
+.d-title,
+.d-boot__title {
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  top: 96px;
+}
+/* The hairline under the title is a dash run. */
+.d-title-hair,
+.d-boot__hair {
+  height: var(--row);
+  line-height: var(--row);
+  background: none;
+  color: var(--c-hair);
+  white-space: nowrap;
+  overflow: hidden;
+  top: 144px;
+  user-select: none;
+}
+.d-title-hair::before,
+.d-boot__hair::before { content: var(--ascii-plain); }
+
+/* A vertical rule is a column of "|", one character wide. */
+.d-vrule,
+.m-hero__rule {
+  width: 1ch;
+  background: none;
+  color: var(--c-hair);
+  line-height: var(--row);
+  word-break: break-all;
+  overflow: hidden;
+  opacity: 1;
+  user-select: none;
+}
+.d-vrule::before,
+.m-hero__rule::before { content: var(--ascii-col); }
+
+/* ----------------------------------------------------------- shared type */
+.d-gold { font-size: 18px; line-height: var(--row); font-weight: 700; letter-spacing: 0.08em; }
+.d-gold--24 { font-size: 20px; line-height: var(--row); }
+.d-blue { font-size: 13px; line-height: 20px; font-weight: 400; color: var(--c-blue); }
+.d-h30 { font-size: 20px; line-height: var(--row); font-weight: 700; letter-spacing: 0.06em; }
+.d-para { font-size: 15px; line-height: var(--row); color: var(--c-muted); }
+.d-dim { color: var(--c-faint); margin: 0 var(--cell-x); }
+.d-pending { font-size: 11px; letter-spacing: 0.12em; color: var(--c-faint); }
+.d-note { margin-top: var(--row-half); font-size: 12px; line-height: 16px; color: var(--c-muted); }
+.d-stack2 { gap: 0; }
+
+/* ---------------------------------------------------------------- lists */
+.d-slider { height: var(--row); background: var(--c-selected); transition: top 90ms steps(2, end); }
+.d-slider::before { display: none; }
+.d-list__items { gap: 0; }
+.d-bar--bold { font-weight: 700; letter-spacing: 0.08em; }
+
+/* ----------------------------------------------------------------- home */
+.d-news {
+  background: var(--c-panel-soft);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.d-news__lines li::before { content: '- '; margin-right: 0; color: var(--c-gold); }
+
+/* The name, drawn. One banner per screen. */
+.d-hero { flex-direction: column; align-items: flex-start; top: 216px; }
+.banner { margin: 0; white-space: pre; letter-spacing: 0; font-weight: 700; user-select: none; }
+.banner--xl { font-size: 28px; line-height: 28px; }
+.banner--lg { font-size: 20px; line-height: 20px; }
+.banner--sm { font-size: 11px; line-height: 11px; }
+.banner--amber { color: var(--c-amber); }
+.banner--ghost { color: var(--c-ghost); }
+.d-hero__name { padding: 0; color: var(--c-title); }
+.d-hero__divider, .d-hero__rule { display: none; }
+.d-hero__roles {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 0;
+  margin-left: 0;
+  margin-top: var(--row-half);
+  font-size: 15px;
+  line-height: var(--row);
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  color: var(--c-muted);
+}
+.d-hero__sep { padding: 0 var(--cell-x); color: var(--c-faint); }
+.d-build {
+  position: static;
+  left: auto;
+  top: auto;
+  margin-left: calc(var(--cell-x) * 3);
+  font-size: 11px;
+  line-height: var(--row);
+  letter-spacing: 0.12em;
+  color: var(--c-faint);
+}
+.d-menu { top: 384px; }
+.d-menu__row { height: 32px; }
+.d-menu__subs { margin-top: 0; transition: height 90ms steps(3, end); }
+.d-menu__subs .sub-row { height: var(--row); }
+
+/* "Latest" panel: a hatched slot, no scanline sandwich, no chromatic type. */
+.d-latest { background: var(--c-panel-soft); }
+.d-latest__hero, .d-latest__tile, .d-tile__media, .d-brief__hero,
+.d-proj-media__frame, .d-id__portrait, .d-award__img {
+  position: relative;
+  background: var(--c-media);
+  overflow: hidden;
+}
+.d-latest__hero::before, .d-latest__tile::before, .d-tile__media::before, .d-brief__hero::before,
+.d-proj-media__frame::before, .d-id__portrait::before, .d-award__img::before {
+  content: var(--ascii-fill);
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: none;
+  color: var(--c-ghost);
+  font-size: 15px;
+  line-height: var(--row);
+  letter-spacing: 0;
+  white-space: pre-wrap;
+  word-break: break-all;
+  overflow: hidden;
+  user-select: none;
+  pointer-events: none;
+}
+.d-latest__hero > *, .d-latest__tile > *, .d-tile__media > *, .d-brief__hero > *,
+.d-proj-media__frame > *, .d-id__portrait > *, .d-award__img > * { position: relative; z-index: 1; }
+.d-latest__word { font-size: 28px; line-height: 28px; letter-spacing: 0; color: var(--c-new); left: var(--cell-x); top: var(--row); }
+.d-latest__scan { display: none; }
+.d-latest__cap { right: 0; bottom: 0; height: var(--row); line-height: var(--row); padding: 0 var(--cell-x); background: var(--c-page); font-size: 11px; letter-spacing: 0.12em; }
+.d-latest__body { padding: 0 calc(var(--cell-x) * 2) var(--row-half); gap: 0; }
+.d-latest__title { font-size: 15px; line-height: var(--row); font-weight: 700; letter-spacing: 0.08em; }
+.d-latest__sub { font-size: 12px; line-height: 16px; }
+.d-latest__tiles { gap: var(--gap-1); }
+.d-latest__tile { height: calc(var(--row) * 3); outline: 1px solid transparent; }
+.d-latest__tile > span { left: var(--cell-x); right: var(--cell-x); bottom: 0; height: var(--row); line-height: var(--row); font-size: 13px; background: var(--c-page); }
+.d-latest__tile:hover, .d-latest__hero:hover { outline-color: var(--c-hair); }
+.d-sig { font-size: 11px; line-height: 16px; letter-spacing: 0.12em; color: var(--c-faint); }
+.d-proj-media__shadow { display: none; }
+
+/* -------------------------------------------------------------- projects */
+.d-loaded { height: var(--row); padding: 0 var(--cell-x); background: var(--c-panel-soft); gap: var(--cell-x); }
+.d-loaded b { font-size: 11px; line-height: var(--row); letter-spacing: 0.12em; }
+.d-loaded div span { font-size: 10px; line-height: 11px; }
+/* The spinner is a "+" that does not spin: a terminal prints, it does not
+   animate while you read. */
+.d-spinner {
+  width: auto; height: auto; margin: 0; border: 0;
+  animation: none; color: var(--c-amber); font-size: 15px; line-height: var(--row);
+}
+.d-spinner::before { content: "+"; }
+
+.d-award-badge__icon, .d-perk__icon {
+  width: auto; height: var(--row); background: none; color: var(--c-gold);
+  font-size: 15px; line-height: var(--row); letter-spacing: 0;
+}
+.d-award-badge__icon span, .d-perk__icon span { width: auto; height: auto; border: 0; transform: none; }
+.d-award-badge__icon span::before { content: "[***]"; }
+.d-perk__icon span::before { content: "[+]"; }
+.d-press { color: var(--c-amber); font-size: 13px; line-height: var(--row); }
+
+/* The stack chips are bracketed words, not bordered pills. */
+.d-stack-tags { gap: 0 var(--gap-1); margin-top: var(--row-half); }
+.d-stack-tags span,
+.d-brief__info .d-stack-tags span {
+  padding: 0; border: 0; color: var(--c-muted);
+  font-size: 12px; line-height: var(--row); letter-spacing: 0.08em;
+}
+.d-stack-tags span::before { content: "["; color: var(--c-hair); }
+.d-stack-tags span::after { content: "]"; color: var(--c-hair); }
+
+/* --------------------------------------------------------------- archive */
+.d-tiles { gap: var(--gap-1); }
+.d-tile { background: var(--c-panel-soft); outline: 1px solid transparent; }
+.d-tile:hover, .d-tile:focus-visible { background: var(--c-hover); }
+.d-tile__media { height: calc(var(--row) * 5); align-items: flex-end; padding: 0; }
+.d-tile__media > span:first-child { height: var(--row); line-height: var(--row); padding: 0 var(--cell-x); background: var(--c-page); font-size: 11px; letter-spacing: 0.12em; }
+.d-tile__new { width: auto; height: auto; background: none; color: var(--c-new); font-size: 15px; line-height: var(--row); z-index: 2; }
+.d-tile__new::before { content: "+"; }
+.d-tile__body { padding: 0 calc(var(--cell-x) * 2) var(--row-half); gap: 0; }
+.d-tile__name { font-size: 15px; line-height: var(--row); font-weight: 700; letter-spacing: 0.08em; }
+.d-tile__blue { font-size: 12px; line-height: 16px; font-weight: 400; }
+
+/* -------------------------------------------------------------- briefing */
+.d-brief { padding: var(--row-half) calc(var(--cell-x) * 2); gap: var(--gap-2); }
+.d-brief__hero { height: calc(var(--row) * 10); }
+.d-brief__hero span, .d-proj-media__frame span, .d-id__portrait > span:first-child,
+.d-award__img span, .d-tile__media > span:first-child {
+  font-size: 11px; line-height: var(--row); letter-spacing: 0.12em; color: var(--c-faint);
+}
+.d-features__list .ability--inline { min-height: var(--row); }
+.d-features .ability--inline { padding: 0 calc(var(--cell-x) * 2) 0 var(--cell-x); }
+.d-brief__info .proj-awards { max-height: calc(var(--row) * 3); }
+/* A character run is `white-space: nowrap`, so its min-content width is the
+   whole run. Any grid or flex item that holds one has to be allowed to shrink
+   below that, or the track blows out and pushes its neighbours off-screen. */
+.ability, .section-header, .list-group-header, .settings-row { min-width: 0; }
+/* Mission log entries stack: a log reads top to bottom, not in two columns. */
+.d-cards { grid-template-columns: minmax(0, 1fr); gap: var(--gap-1); }
+
+/* ------------------------------------------------------------ experience */
+.d-chapter { height: auto; min-height: calc(var(--row) * 5); gap: calc(var(--cell-x) * 3); padding-left: calc(var(--cell-x) * 2); }
+.d-chapter__logo { width: calc(var(--cell-x) * 8); height: calc(var(--row) * 3); background: var(--c-page); }
+.d-chapter__logo span { font-size: 28px; color: var(--c-faint); }
+.d-chapter__logo span::before { content: "["; }
+.d-chapter__logo span::after { content: "]"; }
+.d-chapter__company { font-size: 24px; line-height: 32px; letter-spacing: 0.08em; }
+.d-chapter__company--long { font-size: 18px; line-height: var(--row); }
+.d-chapter__meta { font-size: 13px; line-height: 20px; }
+/* Drawn, in five rows of "#". */
+.d-chapter__num {
+  margin: 0 calc(var(--gx) + 70px) 0 auto;
+  font-size: 15px; line-height: 15px; letter-spacing: 0;
+  color: var(--c-ghost); white-space: pre; flex: none; user-select: none;
+}
+.d-event { padding: 0 calc(var(--cell-x) * 2); column-gap: var(--gap-2); grid-template-columns: calc(var(--cell-x) * 9) minmax(0, 1fr); }
+.d-event--link:hover, .d-event--link:focus-visible { background: var(--c-hover); }
+.d-event__date { font-size: 11px; line-height: var(--row); letter-spacing: 0.08em; }
+.d-event__name { font-size: 13px; line-height: var(--row); font-weight: 700; letter-spacing: 0.06em; }
+.d-event__note { font-size: 12px; line-height: 16px; }
+
+/* --------------------------------------------------------------- awards */
+.d-awards__tab {
+  width: calc(var(--cell-x) * 22); height: var(--row); background: var(--c-selected); color: var(--c-on-selected);
+  font-size: 12px; line-height: var(--row); font-weight: 700; letter-spacing: 0.16em;
+}
+.d-award-list { gap: 0; }
+.d-award { background: var(--c-panel-soft); transition: none; }
+/* The amber edge became the ">" marker every selected row in the system
+   uses. */
+.d-award::before {
+  content: ">";
+  left: 0; top: 0; bottom: auto; width: 2ch; height: var(--row);
+  line-height: var(--row); background: none; color: var(--c-amber);
+  transform: none; transition: none; visibility: hidden; text-align: center;
+}
+.d-award.is-open { background: var(--c-hover); }
+.d-award.is-open::before { transform: none; visibility: visible; }
+.d-award__main { height: var(--row); gap: calc(var(--cell-x) * 3); padding: 0 calc(var(--cell-x) * 2) 0 calc(var(--cell-x) * 2); }
+.d-award__event { font-size: 15px; line-height: var(--row); font-weight: 700; letter-spacing: 0.06em; }
+.d-award__result { font-size: 13px; }
+.d-award__year { font-size: 15px; font-weight: 400; }
+.d-award__more { transition: none; }
+.d-award__more-inner { gap: calc(var(--cell-x) * 3); padding: 0 calc(var(--cell-x) * 2); }
+.d-award.is-open .d-award__more-inner { padding-bottom: var(--row-half); }
+.d-award__img { width: calc(var(--cell-x) * 22); height: calc(var(--row) * 5); opacity: 1; transform: none; transition: none; }
+.d-award__detail { gap: var(--row-half); padding-top: 0; }
+.d-award__detail .d-para { color: var(--c-muted); }
+.d-award__zoom, .d-award__count {
+  top: 0; height: var(--row); line-height: var(--row); padding: 0 var(--cell-x);
+  background: var(--c-page); font-size: 11px; letter-spacing: 0.12em; z-index: 2;
+}
+.d-award__zoom { left: 0; }
+.d-award__count { right: 0; }
+.d-award__img:hover .d-award__zoom, .d-award__img:focus-visible .d-award__zoom { background: var(--c-selected); color: var(--c-on-selected); }
+
+/* --------------------------------------------------------------- skills */
+.d-skills__inner { transition: transform 90ms steps(3, end); }
+.d-skill-panel { padding: var(--row-half) calc(var(--cell-x) * 2); background: var(--c-panel-soft); gap: var(--row-half); }
+.d-skill-para { font-size: 15px; line-height: var(--row); transition: none; }
+
+/* -------------------------------------------------------------- profile */
+.d-id { gap: 0; }
+.d-id__portrait { width: calc(var(--cell-x) * 34); height: calc(var(--row) * 15); margin-bottom: var(--row-half); }
+/* Corner marks are "+" characters, like every other corner here. */
+.d-id__corner {
+  width: auto; height: auto; border: 0; color: var(--c-amber);
+  font-size: 15px; line-height: var(--row); z-index: 2;
+}
+.d-id__corner::before { content: "+"; }
+.d-id__corner--tl { left: 0; top: 0; }
+.d-id__corner--br { right: var(--cell-x); bottom: 0; }
+.d-id__name { font-size: 24px; line-height: 32px; letter-spacing: 0.08em; }
+.d-id__status { gap: var(--cell-x); margin-top: 0; font-size: 13px; line-height: var(--row); }
+/* The status light is a character: "o" for online. */
+.d-id__dot { width: auto; height: auto; background: none; color: var(--c-new); font-size: 15px; }
+.d-id__dot::before { content: "o"; }
+.d-prof { gap: var(--gap-2); }
+.d-prof__bio { font-size: 18px; line-height: var(--row); color: var(--c-text); }
+.d-prof__stats { gap: var(--gap-1); }
+.d-pstat { padding: 0 calc(var(--cell-x) * 2) var(--row-half); }
+.d-pstat__value { font-size: 28px; line-height: calc(var(--row) * 1.5); }
+.d-pstat__label { font-size: 12px; line-height: var(--row); font-weight: 700; letter-spacing: 0.16em; }
+.d-pstat__caption { font-size: 11px; line-height: var(--row); letter-spacing: 0.12em; }
+.d-prof__cols { gap: calc(var(--cell-x) * 4); }
+.d-prof__col { gap: var(--row-half); }
+.d-mission { gap: var(--row-half); padding: 0 calc(var(--cell-x) * 2) var(--row-half); }
+
+/* --------------------------------------------------------------- resume */
+/* The PDF viewer is the one rectangle on the site this system does not draw,
+   so it keeps a 1px edge in the rule ink rather than a character frame. */
+.d-resume { gap: var(--gap-2); }
+.d-resume__btns { gap: var(--gap-2); }
+.d-resume__viewer { background: var(--c-panel); outline: 1px solid var(--c-hair); }
+
+/* -------------------------------------------------------------- contact */
+.d-field { gap: var(--gap-2); }
+.d-field .settings-row__input { height: var(--row); caret-color: var(--c-cursor); }
+.d-send {
+  margin-top: var(--row); width: calc(var(--cell-x) * 24); height: var(--row); padding: 0;
+  background: none; outline: none; font-size: 15px; line-height: var(--row); font-weight: 400; letter-spacing: 0.08em;
+  display: flex; align-items: baseline;
+}
+.d-send::before { content: "["; color: var(--c-hair); padding-right: var(--cell-x); }
+.d-send::after { content: "]"; color: var(--c-hair); margin-left: auto; padding-left: var(--cell-x); }
+.d-send.is-selected, .d-send:focus-visible { background: var(--c-selected); color: var(--c-on-selected); }
+.d-send.is-selected::before, .d-send.is-selected::after,
+.d-send:focus-visible::before, .d-send:focus-visible::after { color: var(--c-on-selected); }
+
+/* ------------------------------------------------------------- overlays */
+.d-sent__band { height: calc(var(--row) * 6); background: var(--c-panel); gap: var(--row-half); }
+.d-sent__title { font-size: 15px; line-height: var(--row); font-weight: 700; letter-spacing: 0.12em; }
+.d-sent__text { font-size: 15px; line-height: var(--row); color: var(--c-muted); }
+.d-boot__tip { font-size: 15px; line-height: var(--row); color: var(--c-muted); }
+.d-boot__tip span { color: var(--c-amber); font-weight: 700; }
+
+/* ---------------------------------------------------------------- mobile */
+.m-app { text-shadow: none; }
+.m-hero { gap: 0; }
+.m-hero__banner { color: var(--c-title); }
+.m-hero__name {
+  margin: 0;
+  font-family: var(--f-ui);
+  font-size: 20px;
+  line-height: var(--row);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--c-title);
+}
+.m-hero__roles { gap: var(--cell-x); margin-top: var(--row-half); align-items: stretch; }
+.m-hero__rule { height: calc(var(--row) * 2); }
+.m-hero__role { font-size: 13px; line-height: var(--row); font-weight: 400; color: var(--c-muted); }
+
+/* ------------------------------------------------------- late corrections */
+/* desktop.css paints the quest bar's lit segments; in ASCII the segments are
+   "#" characters, so the fill has to go or the meter is a solid block. */
+.d-player .player-block__xp > span.on,
+.player-block__bar--link:hover .player-block__xp > span.on,
+.player-block__bar--link:focus-visible .player-block__xp > span.on,
+.player-block__bar--link:hover .player-block__xp > span:not(.on),
+.player-block__bar--link:focus-visible .player-block__xp > span:not(.on) { background: none; }
+.d-player .player-block__xp > span.on::before { color: var(--c-amber); }
+
+/* A tag rides on its row's baseline, one cell clear of the label. */
+.menu-item .badge-new, .list-bar__new { align-self: baseline; margin-top: 0; margin-left: var(--cell-x); }
+/* The mobile menu centres its row instead, so the tag has to take the row
+   height too, or the two boxes centre on different baselines. */
+.menu-item--md .badge-new { align-self: center; line-height: var(--row); }
+
+/* The portrait fills its slot; the hatch is only ever seen before the photo
+   arrives, never as a strip beside it. */
+.d-id__portrait img, .d-id__portrait .d-img { object-fit: cover; z-index: 1; }
+
+/* Inline ability cards now run two rows, so the list window is a whole
+   number of rows tall rather than the old pixel height. */
+.d-features__list { max-height: calc(var(--row) * 6); }

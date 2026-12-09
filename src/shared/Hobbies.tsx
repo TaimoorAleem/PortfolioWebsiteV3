@@ -16,13 +16,13 @@ export function Hobbies({ className = 'hobbies' }: { className?: string }) {
               {h.items && (
                 <span className="hobby__items">
                   {h.items.map((it) => (it.href ? (
-                    <a key={it.name} href={it.href} target="_blank" rel="noreferrer" title={it.site}>{it.name} ↗</a>
+                    <a key={it.name} href={it.href} target="_blank" rel="noreferrer" title={it.site}>{it.name} -{'>'}</a>
                   ) : <span key={it.name}>{it.name}</span>))}
                 </span>
               )}
               {(h.site || HOBBY_PHOTOS) && (
                 <span className="hobby__kind">
-                  {h.site ? (h.href ? `${h.site} ↗` : 'link coming soon') : 'photos ▸'}
+                  {h.site ? (h.href ? `${h.site} ->` : 'link coming soon') : 'photos >'}
                 </span>
               )}
             </>
@@ -54,7 +54,7 @@ export function Gallery({ title, slides, className = 'gallery' }: { title: strin
         {slides.map((s, i) => (
           <button key={i} type="button" className="btn-reset gallery__thumb" aria-label={`View ${s.label}`} onClick={() => lightbox.open(title, slides, i)}>
             {s.video
-              ? <><img src={youTubeThumb(s.video)} alt={s.label} loading="lazy" /><span className="gallery__play" aria-hidden>▶</span></>
+              ? <><img src={youTubeThumb(s.video)} alt={s.label} loading="lazy" /><span className="gallery__play" aria-hidden>{'>'}</span></>
               : s.src ? <img src={s.src} alt={s.label} loading="lazy" /> : <span>{s.label}</span>}
           </button>
         ))}

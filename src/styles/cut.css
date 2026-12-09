@@ -1,64 +1,51 @@
-/* Every clickable button or cell gets the cut-out corner at the bottom right, like CutCornerButton.
-   --cut sets the size per element. clip-path also clips outlines, so hover outlines become inset shadows. */
-.list-bar, .settings-row, .hobby, .proj-award, .gallery__thumb, .blog-cover, .ss, .d-event--link,
-.d-tile, .d-award, .d-award__img, .d-send,
-.m-award, .m-award__img, .m-send, .sub-opt {
-  --cut: 10px;
-  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%);
-}
-.sub-opt { --cut: 6px; border-radius: 0; }
-.list-bar, .settings-row, .proj-award, .d-send, .m-send { --cut: 8px; }
-.ss, .blog-cover, .d-award__img, .m-award__img { --cut: 14px; }
+/* Square corners.
 
-.hobby, .gallery__thumb, .blog-cover, .d-tile { outline: none !important; }
+   This file used to give every clickable cell the cut-out corner that the
+   old CutCornerButton had. The ASCII theme has no cut corners and no
+   rounding at all: a corner is a "+" character, so there is nothing to cut.
+   What is left here is the square replacement for the three things the cut
+   used to carry: the hover edge, the trophy count and the profile links. */
+
+/* Hover and focus draw a square 1px edge in the rule ink. Keyboard focus on
+   a row or tile is reverse video, handled by each component. */
+.hobby, .gallery__thumb, .blog-cover, .d-tile { outline: 1px solid transparent; }
 .hobby:not(.is-disabled):not(.is-plain):hover, .hobby:focus-visible,
 .gallery__thumb:hover, .gallery__thumb:focus-visible,
 .blog-cover:hover, .blog-cover:focus-visible,
-.d-tile:hover, .d-tile:focus-visible { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.85); }
+.d-tile:hover, .d-tile:focus-visible { outline-color: var(--c-hair); }
 
-/* Hobby tiles all get the cut; the ones that aren't links don't react to hover. */
+/* Hobby tiles that aren't links don't react to hover. */
 .hobby.is-plain, .hobby.is-disabled { cursor: default; }
 .hobby.is-plain:hover { background: var(--c-stat); }
 
-/* Hover colours change instantly on every button and clickable cell. */
+/* Hover colours change instantly on every button and clickable cell: a
+   terminal repaints, it does not fade. */
 .cc-btn, .cc-btn__inner, .list-bar, .sub-opt, .settings-row, .hobby, .proj-award, .gallery__thumb, .blog-cover,
 .d-tile, .d-latest__hero, .d-latest__tile, .d-award, .m-award, .d-send, .m-send, .ss__arrow, .ss__open-tag,
 .ability, .menu-item, .media-btn, .d-event, .ss-overlay__close, .hobby__items a { transition: none !important; }
-
-/* Mission log bullet cards get the cut too. */
-.ability { --cut: 10px; clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%); }
-
-/* Trophy count in list cells. */
-.trophy-count { display: inline-flex; align-items: center; gap: 1px; color: var(--c-gold); }
-.list-bar.is-selected .trophy-count { color: var(--c-on-selected); }
 .menu-item::before { transition: none !important; }
-.list-bar__trailing { padding-left: 10px; }
 
-/* Profile link icons */
-.social { display: flex; gap: 6px; margin-top: 10px; }
+/* One asterisk per award. */
+.trophy-count { display: inline; letter-spacing: 0; color: var(--c-gold); }
+.list-bar.is-selected .trophy-count { color: var(--c-on-selected); }
+.list-bar__trailing { padding-left: var(--gap-2); }
+
+/* Profile links: [IN] [GH] [DP] [MD] rather than brand glyphs. A bracketed
+   word says where it goes before you click it. */
+.social { display: flex; gap: var(--gap-1); margin-top: var(--row-half); }
 .social__btn {
-  --cut: 7px; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center;
-  background: var(--c-bar); color: rgba(255, 255, 255, 0.85);
-  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%);
+  width: auto; height: var(--row); padding: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: none; color: var(--c-muted);
+  font-size: 13px; letter-spacing: 0.08em;
 }
 .social__btn:hover, .social__btn:focus-visible { background: var(--c-selected); color: var(--c-on-selected); outline: none; }
 
-/* The hover border is an inset shadow, which the clip-path cuts off along the corner.
-   Draw that diagonal edge as a thin line so the border follows the whole shape. */
-.hobby::after, .gallery__thumb::after, .blog-cover::after, .d-tile::after {
-  content: ''; position: absolute; z-index: 2; right: 0; bottom: var(--cut);
-  width: calc(var(--cut) * 1.4142 + 1px); height: 1.5px; transform-origin: 100% 0; transform: translateY(-0.5px) rotate(-45deg);
-  background: rgba(255, 255, 255, 0.85); opacity: 0; pointer-events: none;
-}
-.hobby:not(.is-disabled):not(.is-plain):hover::after, .hobby:focus-visible::after,
-.gallery__thumb:hover::after, .gallery__thumb:focus-visible::after,
-.blog-cover:hover::after, .blog-cover:focus-visible::after,
-.d-tile:hover::after, .d-tile:focus-visible::after { opacity: 1; }
-
 /* Read-only settings rows (e.g. the profile Summary) aren't clickable. */
-.settings-row.is-static { cursor: default; clip-path: none; }
+.settings-row.is-static { cursor: default; }
 .settings-row.is-static:hover { background: transparent; }
 
-/* Links inside project descriptions (e.g. IgnisXR, Hack Canada). */
-.seg-link { text-decoration: underline; text-underline-offset: 2px; text-decoration-thickness: 1px; }
+/* Links inside project descriptions (e.g. IgnisXR, Hack Canada) are cyan,
+   because cyan means "this goes somewhere". */
+.seg-link { color: var(--c-link); text-decoration: underline; text-underline-offset: 2px; text-decoration-thickness: 1px; }
 .seg-link:hover, .seg-link:focus-visible { color: var(--c-amber); }

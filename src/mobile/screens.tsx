@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
-  AbilityCard, ChapterCard, CutCornerButton, InfoBox, ListBar, Meter, SocialIcons, Trophy, TrophyCount, MenuItem,
+  AbilityCard, Banner, ChapterCard, CutCornerButton, InfoBox, ListBar, Meter, SocialIcons, Trophy, TrophyCount, MenuItem,
   SectionHeader, SettingsRow, Slideshow, SubOptionRow,
 } from '../components';
 import {
@@ -55,7 +55,7 @@ export const MENU = [
   { id: 'about', label: 'AWARDS' },
   { id: 'blogs', label: 'BLOGS' },
   { id: 'contact', label: 'CONTACT' },
-  { id: 'resume', label: 'RÉSUMÉ', special: true },
+  { id: 'resume', label: 'RESUME', special: true },
 ] as const satisfies readonly { id: string; label: string; subs?: readonly string[]; isNew?: boolean; special?: boolean }[];
 
 export function activateMenu({ go, set }: Ctx, i: number, j: number) {
@@ -81,7 +81,10 @@ export function HomeScreen(ctx: Ctx) {
   return (
     <div className="m-home">
       <div className="m-hero">
-        <h1 className="m-hero__name">Taimoor<br />Aleem</h1>
+        {/* A drawn word is 4n-1 cells wide, so only the first name fits a
+            phone column; the surname is set beneath it. */}
+        <Banner text="TAIMOOR" size="lg" className="m-hero__banner" />
+        <h1 className="m-hero__name">ALEEM</h1>
         <div className="m-hero__roles">
           <div className="m-hero__rule" />
           <div className="m-hero__role"><span>SOFTWARE ENGINEER</span><span>COMMUNITY BUILDER</span></div>
@@ -178,7 +181,7 @@ export function ProjectsScreen({ s, set, go }: Ctx) {
             </p>
           </div>
           <div className="m-chips">
-            {p.stack.map((t) => <span key={t} className="m-chip">{techCode(t)} · {t}</span>)}
+            {p.stack.map((t) => <span key={t} className="m-chip">{techCode(t)} / {t}</span>)}
           </div>
           {links.length > 0 && (
             <div className="m-btns m-btns--row">
@@ -239,7 +242,7 @@ export function ExperienceScreen({ s, set }: Ctx) {
         )}
         {e.events && e.events.length > 0 && (
           <>
-            <SectionHeader style={{ marginTop: 6 }}>EVENTS ORGANIZED · {e.events.length}</SectionHeader>
+            <SectionHeader style={{ marginTop: 6 }}>EVENTS ORGANIZED / {e.events.length}</SectionHeader>
             <ol className="d-events m-events">
               {e.events.map((ev) => <EventRow key={ev.name} ev={ev} />)}
             </ol>
@@ -260,7 +263,7 @@ export function AboutScreen({ s, set, go }: Ctx) {
     <>
       <Head title="AWARDS" />
       <div className="m-body" style={{ gap: 6 }}>
-        <span className="m-award-note">{AWARDS.length} on record · tap a row for the story</span>
+        <span className="m-award-note">{AWARDS.length} on record / tap a row for the story</span>
         {AWARDS.map((a, i) => {
           const open = i === s.awardIdx;
           const slides = awardSlides(a);
@@ -281,7 +284,7 @@ export function AboutScreen({ s, set, go }: Ctx) {
                     onClick={() => lightbox.open(a.event, slides, 0, a.result)}
                   >
                     {slides[0].src ? <img src={slides[0].src} alt={a.event} /> : <span>event photo</span>}
-                    <span className="m-award__zoom">⤢ VIEW{slides.length > 1 ? ` · ${slides.length}` : ''}</span>
+                    <span className="m-award__zoom">[+] VIEW{slides.length > 1 ? ` / ${slides.length}` : ''}</span>
                   </button>
                   <p className="m-para">{a.details}</p>
                   {a.project && (
@@ -322,10 +325,10 @@ export function BlogsScreen({ s, set, go }: Ctx) {
       <article className="m-body m-body--tight" key={b.id}>
         <button type="button" className="btn-reset blog-cover" onClick={() => lightbox.open(b.title, blogSlides(b), 0, b.site)}>
           {cover ? <img src={cover} alt="" /> : <span className="blog-cover__ph">cover image</span>}
-          <span className="ss__open-tag">⤢ VIEW</span>
+          <span className="ss__open-tag">[+] VIEW</span>
         </button>
         <div className="m-stack6">
-          <span className="blog-meta">{b.site.toUpperCase()} · {blogDate(b.date)}</span>
+          <span className="blog-meta">{b.site.toUpperCase()} / {blogDate(b.date)}</span>
           <a className="m-blog__title" href={b.href} target="_blank" rel="noopener noreferrer">{b.title}</a>
         </div>
         {b.quote && <blockquote className="blog-quote">{b.quote}</blockquote>}
@@ -429,7 +432,7 @@ export function SkillsScreen({ s, set }: Ctx) {
                     onClick={() => !sel && set({ skillIdx: idx, skillVal: 0 })}
                   />
                   {sel && (
-                    <div className="m-skill-use"><b>{vals[v]}</b> · {skillUse(name, vals[v])}</div>
+                    <div className="m-skill-use"><b>{vals[v]}</b> / {skillUse(name, vals[v])}</div>
                   )}
                 </div>
               );
@@ -491,7 +494,7 @@ export function ContactScreen({ s, set }: Ctx) {
                 name={f.key}
                 type={f.type}
                 autoComplete={f.auto}
-                placeholder="—"
+                placeholder="-"
                 value={form[f.key]}
                 onFocus={() => set({ contactIdx: LINKS.length + j })}
                 onChange={(e) => setForm((v) => ({ ...v, [f.key]: e.target.value }))}
@@ -510,13 +513,13 @@ export function ContactScreen({ s, set }: Ctx) {
   );
 }
 
-/* ---------------------------------------------------------------- résumé */
+/* ---------------------------------------------------------------- resume */
 
 export function ResumeScreen(_: Ctx) {
   const r = RESUME;
   return (
     <>
-      <Head title="RÉSUMÉ" />
+      <Head title="RESUME" />
       <div className="m-body">
         {(r.label || r.note) && (
           <div className="m-stack6">
@@ -525,7 +528,7 @@ export function ResumeScreen(_: Ctx) {
           </div>
         )}
         <div className="m-resume__viewer">
-          <iframe title="Résumé" src={r.preview} allow="autoplay" />
+          <iframe title="Resume" src={r.preview} allow="autoplay" />
         </div>
         <div className="m-btns m-btns--row">
           <CutCornerButton href={r.download}>DOWNLOAD PDF</CutCornerButton>

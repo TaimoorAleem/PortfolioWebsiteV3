@@ -7,7 +7,7 @@ import { ThemePreviewBadge } from './theme/ThemeLab';
 
 const isSheet = () => window.location.hash.startsWith('#/components');
 
-/** Desktop canvas needs room for the 1440 × 900 layout to stay legible once scaled. */
+/** Desktop canvas needs room for the 1440 x 900 layout to stay legible once scaled. */
 const DESKTOP_QUERY = '(min-width: 1024px) and (min-height: 600px)';
 
 function useMedia(query: string) {

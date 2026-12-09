@@ -24,7 +24,7 @@ export const ListBar = forwardRef<HTMLButtonElement, ListBarProps>(function List
     <button
       ref={ref}
       type="button"
-      className={cls('btn-reset list-bar', selected && 'is-selected', className)}
+      className={cls('btn-reset list-bar', selected && 'is-selected', featured && 'is-featured', className)}
       style={style}
       data-state={state}
       disabled={disabled}
@@ -32,7 +32,9 @@ export const ListBar = forwardRef<HTMLButtonElement, ListBarProps>(function List
       onClick={onClick}
       onMouseEnter={onMouseEnter}
     >
-      {featured && <span className="list-bar__featured" aria-label="Featured" />}
+      {/* The marker column is two cells wide on every row, so selection
+          changes a row's colour and never its position. */}
+      <span className="list-bar__mark" aria-hidden>{selected ? '>' : featured ? '*' : '\u00a0'}</span>
       <span>{label}</span>
       {isNew && <span className="list-bar__new">NEW</span>}
       {trailing !== undefined && <span className="list-bar__trailing">{trailing}</span>}
