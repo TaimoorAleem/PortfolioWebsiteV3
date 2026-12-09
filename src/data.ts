@@ -157,6 +157,29 @@ export const PROJECTS: Project[] = [
     media: 'Mercato', groups: ['personal'], images: pics('projects/mercato'),
   },
   {
+    id: 'vouch', name: 'Vouch', short: 'Vouch', isNew: true,
+    gold: 'HACK AI x STAN, TOP 6 FINALIST', blue: 'Warm intros over iMessage',
+    desc: [
+      { t: "Text Vouch who you want to meet and it finds the friend who can introduce you: one hop out, through your contacts, your calendar and the events you're at. Built with George Farag and Shernan Javier at " },
+      { t: 'Hack AI x Stan', hl: true, href: 'https://hackai-toronto.devpost.com/' },
+      { t: ", Canada's most competitive AI hackathon." },
+    ],
+    cards: [
+      ['TEXT WHO YOU WANT TO MEET', "Ask in iMessage; Vouch searches your friends' contacts and their friends for the right person, with polls, tapbacks and contact cards."],
+      ['TRIPLE OPT-IN', 'You, the friend in the middle and the person you want to meet all confirm before any name or number is shared.'],
+      ['THREE SIGNALS', 'Matches on mutual contacts (stored only as HMAC hashes), Google Calendar events and geofenced presence at event venues.'],
+      ['ONE MESSAGE ONBOARDING', 'A lightweight model reads your name, role, location and target from one text, with a regex fallback if the model is down.'],
+    ],
+    stats: [
+      { label: 'Placement', value: 'Top 6', caption: 'Hack AI x Stan finalists', tech: ['Next.js'] },
+      { label: 'Opt-ins', value: '3', caption: 'before any introduction', tech: ['TypeScript'] },
+      { label: 'Signals', value: '3', caption: 'contacts, calendar, presence', tech: ['Supabase'] },
+    ],
+    stack: ['TypeScript', 'Next.js', 'React', 'Expo', 'Swift', 'Supabase', 'PostgreSQL', 'OpenRouter', 'Linq', 'Google Calendar API'],
+    links: { devpost: 'https://devpost.com/software/vouch-73oncs' },
+    media: 'Vouch', groups: ['hackathons'], images: pics('projects/vouch'),
+  },
+  {
     id: 'rocky', name: 'Rocky', short: 'Rocky',
     gold: 'DEERHACKS, 2ND PLACE', blue: 'Real time child safety monitor',
     desc: [{ t: 'A wearable concept that looks out for kids: it picks up bullying, a fall or a panic spike, and tells the parent what happened and what to do next.' }],
@@ -408,6 +431,11 @@ export const AWARDS: Award[] = [
     event: 'GenAI Genesis, UofT', result: 'Best AI Hack using IBM Tech', team: 'Voxel team', year: '2026', project: 'voxel',
     details: 'Voxel, an AR learning headset concept with generative 3D models, won Best AI Hack using IBM Tech. The prize was a tour of IBM’s Markham office.',
     images: pics('awards/genai-genesis-ibm'),
+  },
+  {
+    event: 'Hack AI x Stan', result: 'Top 6 Finalist', team: 'Vouch team', year: '2026', project: 'vouch',
+    details: "Vouch, an iMessage agent for warm introductions, was one of six finalists at Hack AI x Stan, Canada's most competitive AI hackathon.",
+    images: [pic('projects/vouch'), ...pics('awards/hack-ai-top-6')].filter((x): x is string => !!x),
   },
   {
     event: 'CTRL+HACK+DEL 2.0, YorkU', result: '5th of 60', team: 'Prismarine team', year: '2026', project: 'prismarine',
