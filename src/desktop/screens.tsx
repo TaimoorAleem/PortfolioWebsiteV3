@@ -1,4 +1,4 @@
-import { useEffect, useRef, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, useRef, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
 import {
   AbilityCard, Banner, CutCornerButton, draw, ListBar, Meter, SocialIcons, Trophy, TrophyCount, ListGroupHeader, MenuItem, SettingsRow, Slideshow,
   SubOptionRow,
@@ -45,7 +45,7 @@ function SlideList({ items, sel, width, bold, onHover, onClick }: {
 }) {
   return (
     <div className="d-list" style={{ width }}>
-      <div className="d-slider" style={{ top: sel * 47, width }} />
+      <div className="d-slider" style={{ '--sel': sel, width } as CSSProperties} />
       <div className="d-list__items">
         {items.map((it, i) => (
           <ListBar

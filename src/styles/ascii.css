@@ -136,7 +136,8 @@
 .d-stack2 { gap: 0; }
 
 /* ---------------------------------------------------------------- lists */
-.d-slider { height: var(--row); background: var(--c-selected); transition: top 90ms steps(2, end); }
+/* The highlight sits on the selected row: rows are one --row tall with no gap. */
+.d-slider { top: calc(var(--sel, 0) * var(--row)); height: var(--row); background: var(--c-selected); transition: top 90ms steps(2, end); }
 .d-slider::before { display: none; }
 .d-list__items { gap: 0; }
 .d-bar--bold { font-weight: 700; letter-spacing: 0.08em; }
