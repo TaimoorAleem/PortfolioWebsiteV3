@@ -1,6 +1,6 @@
 import { useEffect, useRef, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
 import {
-  AbilityCard, Banner, CutCornerButton, draw, ListBar, Meter, SocialIcons, Trophy, TrophyCount, ListGroupHeader, MenuItem, SettingsRow, Slideshow,
+  AbilityCard, CutCornerButton, draw, ListBar, Meter, SocialIcons, Trophy, TrophyCount, ListGroupHeader, MenuItem, SettingsRow, Slideshow,
   SubOptionRow,
 } from '../components';
 import {
@@ -106,9 +106,7 @@ export function DHome({ s, set, activate, go }: DCtx) {
       </div>
 
       <div className="d-hero">
-        {/* The name is drawn, not set: there is no script face in a terminal.
-            One banner per screen. */}
-        <Banner text="TAIMOOR ALEEM" size="xl" className="d-hero__name" />
+        <h1 className="d-hero__name">TAIMOOR ALEEM<span className="term-cursor" aria-hidden>_</span></h1>
         <div className="d-hero__roles">
           <span>SOFTWARE ENGINEER</span>
           <span className="d-hero__sep" aria-hidden>/</span>
@@ -200,18 +198,18 @@ export function DProjects({ s, set, go }: DCtx) {
           onSelect={(i) => set({ projTab: i, projIdx: 0, slideIdx: 0 })}
         />
       </div>
-      <div style={{ position: 'absolute', left: 80, top: 200, width: 200 }}>
+      <div style={{ position: 'absolute', left: 80, top: 200, width: 236 }}>
         <ListGroupHeader>{PROJECT_TABS[s.projTab].label}</ListGroupHeader>
         <div style={{ marginTop: 10 }}>
           <SlideList
-            width={200}
+            width={236}
             sel={pi}
             items={ids.map((id) => { const q = projectById(id)!; const n = projectAwards(id).length; return { key: id, label: q.short, isNew: q.isNew, featured: q.featured, trailing: n ? <TrophyCount n={n} /> : undefined }; })}
             onHover={(i) => { if (i !== pi) set({ projIdx: i, slideIdx: 0 }); }}
           />
         </div>
       </div>
-      <Rule left={300} />
+      <Rule left={336} />
       {p ? (
         <div className="d-brief" key={p.id}>
           <div className="d-brief__top">
@@ -293,9 +291,9 @@ function DChapters({ set, go, list, idx, tab }: DCtx & { list: Chapter[]; idx: n
         />
       </div>
       <div style={{ position: 'absolute', left: 80, top: 200 }}>
-        <SlideList width={220} sel={idx} items={list.map((x) => ({ key: x.name, label: x.name }))} onHover={pick} />
+        <SlideList width={272} sel={idx} items={list.map((x) => ({ key: x.name, label: x.name }))} onHover={pick} />
       </div>
-      <Rule left={324} />
+      <Rule left={376} />
       <div className="d-chapter" key={`c${tab}${idx}`}>
         <span className="d-chapter__logo" aria-hidden>
           {e.logo ? <img src={e.logo} alt="" /> : <span>{e.company.charAt(0)}</span>}
@@ -384,7 +382,6 @@ export function DAwards({ s, set, go }: DCtx) {
                       onClick={() => lightbox.open(a.event, slides, 0, a.result)}
                     >
                       {slides[0].src ? <img className="d-img" src={slides[0].src} alt={a.event} /> : <span>event photo</span>}
-                      {slides.length > 1 && <span className="d-award__count">1 / {slides.length}</span>}
                       <span className="d-award__zoom">[+] VIEW</span>
                     </button>
                     <div className="d-award__detail">

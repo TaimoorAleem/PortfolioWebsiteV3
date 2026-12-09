@@ -162,7 +162,7 @@ export const PROJECTS: Project[] = [
     desc: [
       { t: "Text Vouch who you want to meet and it finds the friend who can introduce you: one hop out, through your contacts, your calendar and the events you're at. Built at " },
       { t: 'Hack AI x Stan', hl: true, href: 'https://hackai-toronto.devpost.com/' },
-      { t: ", Canada's most competitive AI hackathon." },
+      { t: ", Canada's most exc AI hackathon." },
     ],
     cards: [
       ['TEXT WHO YOU WANT TO MEET', "Ask in iMessage; Vouch searches your friends' contacts and their friends for the right person, with polls, tapbacks and contact cards."],
@@ -824,5 +824,5 @@ export const LINKS: { label: string; value: string; short: string; href: string;
 export const NOW_WORKING: { label: string; project?: string; leadership?: number }[] = [
   { label: 'Ember at IgnisXR: Edge AI for firefighter helmets', project: 'ember' },
   { label: 'Proprio: Validating barbell exercise classification in a real gym environment.', project: 'proprio' },
-  { label: 'BearHacks 2027: Advising the organizing team', leadership: leadershipIndex('BearHacks 2026') },
+  { label: "VisionHacks: Organizing Canada's largest computer vision hackathon", leadership: leadershipIndex('VisionHacks') },
 ];

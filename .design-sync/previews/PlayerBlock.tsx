@@ -6,12 +6,12 @@ const Stage = ({ children, width, column }: { children: React.ReactNode; width?:
 
 export const Default = () => (
   <Stage>
-    <PlayerBlock name="TAIMOOR" initials="TA" status="Toronto, ON" />
+    <PlayerBlock name="TAIMOOR" status="Toronto, ON" />
   </Stage>
 );
 
 export const WithLevelAndXp = () => (
   <Stage>
-    <PlayerBlock name="TAIMOOR" initials="TA" status="Open to new grad roles" level={26} xp={7} levelSuffix="CS" />
+    <PlayerBlock name="TAIMOOR" status="Open to new grad roles" level={26} xp={7} levelSuffix="CS" />
   </Stage>
 );

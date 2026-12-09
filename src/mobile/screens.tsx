@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
-  AbilityCard, Banner, ChapterCard, CutCornerButton, InfoBox, ListBar, Meter, SocialIcons, Trophy, TrophyCount, MenuItem,
+  AbilityCard, ChapterCard, CutCornerButton, InfoBox, ListBar, Meter, SocialIcons, Trophy, TrophyCount, MenuItem,
   SectionHeader, SettingsRow, Slideshow, SubOptionRow,
 } from '../components';
 import {
@@ -81,10 +81,7 @@ export function HomeScreen(ctx: Ctx) {
   return (
     <div className="m-home">
       <div className="m-hero">
-        {/* A drawn word is 4n-1 cells wide, so only the first name fits a
-            phone column; the surname is set beneath it. */}
-        <Banner text="TAIMOOR" size="lg" className="m-hero__banner" />
-        <h1 className="m-hero__name">ALEEM</h1>
+        <h1 className="m-hero__name">TAIMOOR<br />ALEEM<span className="term-cursor" aria-hidden>_</span></h1>
         <div className="m-hero__roles">
           <div className="m-hero__rule" />
           <div className="m-hero__role"><span>SOFTWARE ENGINEER</span><span>COMMUNITY BUILDER</span></div>

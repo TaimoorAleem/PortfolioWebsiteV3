@@ -1,0 +1,93 @@
+/* Final layer on top of the ASCII theme: readability, spacing and image fixes.
+   Loaded last (see main.tsx). */
+
+/* ---------------------------------------------------------------- the name */
+/* Set in Space Mono rather than drawn from "#" glyphs, so it reads at a glance. */
+.d-hero__name {
+  margin: 0;
+  font-family: var(--f-display);
+  font-size: 76px;
+  line-height: 96px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--c-title);
+  white-space: nowrap;
+}
+.m-hero__name {
+  margin: 0;
+  font-family: var(--f-display);
+  font-size: 44px;
+  line-height: 50px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--c-title);
+}
+.term-cursor { color: var(--c-amber); margin-left: 0.08em; animation: term-blink 1.1s steps(1, end) infinite; }
+@keyframes term-blink { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .term-cursor { animation: none; } }
+
+/* --------------------------------------------- profile stat progress bars */
+/* Segmented bar along the bottom edge of each stat card (the earlier design). */
+.d-pstat, .m-pstat { position: relative; }
+.d-pstat { padding-bottom: calc(var(--row-half) + 8px); }
+.m-pstat { padding-bottom: 16px; }
+.meter {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 3px;
+  display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 3px;
+  font-size: 0; line-height: 0;
+}
+.meter::before, .meter::after { content: none; }
+.meter > span { display: block; background: var(--c-ghost); }
+.meter > span::before { content: none; }
+.meter > span.is-on { background: var(--c-amber); }
+
+/* ---------------------------------------------------------------- trophies */
+.trophy { display: inline-block; vertical-align: -2px; flex: none; }
+.trophy-count { display: inline-flex; align-items: center; gap: 1px; color: var(--c-gold); }
+.list-bar.is-selected .trophy-count { color: var(--c-on-selected); }
+.proj-award__icon { color: var(--c-gold); }
+
+/* --------------------------------------------------------- media in frames */
+/* Photos fill their frame; the theme's "everything relative" rule pushed them out of place. */
+.d-latest__hero > .d-img, .d-latest__tile > .d-img, .d-tile__media > .d-img, .d-brief__hero > .d-img,
+.d-proj-media__frame > .d-img, .d-id__portrait > .d-img, .d-award__img > .d-img {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1;
+}
+.d-award__img { width: calc(var(--cell-x) * 26); height: calc(var(--row) * 6); flex: none; }
+.d-award__zoom { position: absolute; top: 0; left: 0; z-index: 2; }
+
+/* -------------------------------------------------------- animated backdrop */
+.ascii-bg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+
+/* ------------------------------------------------------------ home tiles */
+/* Tile captions get two lines instead of being cut to one. */
+.d-latest__tile > span {
+  height: auto; line-height: 16px; padding: 4px var(--cell-x); white-space: normal;
+  left: 0; right: 0; bottom: 0;
+}
+
+/* -------------------------------------------- experience and leadership */
+/* Wider chapter list so names like "Chapter 1 / Skill Squirrel" fit; the panel moves right to match. */
+.d-chapter { left: 377px; }
+.d-exp { left: 400px; width: 970px; }
+.d-chapter__company { line-height: 36px; }
+.d-chapter__company--long { line-height: 30px; }
+/* Event cards: name and note stay together at the top of each card. */
+.d-event { align-content: start; }
+
+/* --------------------------------------------- rows that can't fit a line */
+/* Long values wrap instead of being cut ("Hon. BCS, Data Analytics / Sheridan '26"). */
+.d-prof .settings-row, .m-app .settings-row { height: auto; min-height: var(--row); align-items: flex-start; }
+.d-prof .settings-row__value, .m-app .settings-row__value { white-space: normal; overflow: visible; }
+.chapter__company { white-space: normal; overflow: visible; }
+
+/* ---------------------------------------------------------------- projects */
+/* Wider project list so names with trophies fit ("AI Cricket Coach"); the briefing moves right. */
+.d-brief { left: 360px; width: 1010px; }
+/* Award rows under a project: a long award name wraps inside its own row instead of
+   spilling into the next one; three rows show, the rest scroll. */
+.proj-award { height: auto; min-height: var(--row); align-items: baseline; line-height: 18px; padding-top: 3px; padding-bottom: 3px; }
+.proj-award__result { flex: none; white-space: nowrap; }
+.proj-award__event { flex: 1 1 auto; min-width: 0; white-space: normal; }
+.proj-award__year { flex: none; }
+.d-brief__info .proj-awards { max-height: calc(3 * 44px); overflow-y: auto; }

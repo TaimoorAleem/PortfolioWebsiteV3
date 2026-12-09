@@ -31,7 +31,6 @@ export function PlayerTag({ name = 'TAIMOOR', level, onClick }: PlayerTagProps) 
 
 interface PlayerBlockProps {
   name?: string;
-  initials?: string;
   status?: string;
   /** Omit to hide the * level line. */
   level?: number;
@@ -50,12 +49,11 @@ interface PlayerBlockProps {
   onClick?: () => void;
 }
 
-export function PlayerBlock({ name = 'TAIMOOR', initials = 'TA', status = 'Toronto, ON', level, xp = 8, xpOf = 10, xpLabel, xpCaption, onXpClick, levelSuffix, onClick }: PlayerBlockProps) {
+export function PlayerBlock({ name = 'TAIMOOR', status = 'Toronto, ON', level, xp = 8, xpOf = 10, xpLabel, xpCaption, onXpClick, levelSuffix, onClick }: PlayerBlockProps) {
   const id = (
     <>
       <div className="player-block__row">
         <span className="player-block__name">{name}</span>
-        <span className="player-block__avatar">{initials}</span>
       </div>
       <span className="player-block__status">{status}</span>
     </>

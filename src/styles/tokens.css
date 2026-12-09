@@ -203,10 +203,10 @@
   --c-portrait-bg: var(--a-bg-inset);
 
   /* ---------------------------------------------------- type */
-  /* One family. The variable Latin subset covers 400-700, and the theme only
-     ever draws characters that exist in every font: 0x20 to 0x7E. */
-  --f-ui: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  --f-display: var(--f-ui);
+  /* IBM Plex Mono for text: its 0.6em advance keeps the 9px cell at 15px. Space Mono,
+     also monospaced, for titles and the name. Both cover the ASCII the theme draws. */
+  --f-ui: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --f-display: 'Space Mono', var(--f-ui);
   --f-mono: var(--f-ui);
   --f-script: var(--f-ui);   /* there is no script face in a terminal */
   --ts: none;                /* and no text shadow */
