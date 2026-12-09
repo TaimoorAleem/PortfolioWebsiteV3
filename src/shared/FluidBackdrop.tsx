@@ -1,141 +1,126 @@
 import { useEffect, useRef } from 'react';
 
-/** Render scale: the fluid is drawn small and scaled up, which keeps it cheap and gives the
-    soft pixel look; the theme's scanlines sit on top. */
-const SCALE = 0.35;
-const FPS = 30;
-/** 0..1: how strongly the fluid shows through. Kept low so text always wins. */
-const INTENSITY = 0.34;
+/**
+ * A live ASCII contour map of a slowly swirling field. The field is warped noise twisted
+ * around an off-centre eye; its isolines are drawn with the character that matches their
+ * direction (- / | \), so the flow reads as hand-typed terminal lines. Every fourth line is
+ * amber, the rest dim ink. Dim on purpose; pauses when hidden; still for reduced motion.
+ */
 
-const VERT = `
-attribute vec2 aPos;
-void main() { gl_Position = vec4(aPos, 0.0, 1.0); }
-`;
+const CW = 12;          // cell width, px
+const CH = 18;          // cell height, px
+const FPS = 10;
+const LINES = 8;        // isolines across the field's range
+const MAJOR = 3;        // every MAJOR-th line is amber
+const SPEED = 0.05;     // field drift per second
 
-// Domain-warped noise, twisted around an off-centre eye: marbled bands that slowly swirl.
-const FRAG = `
-precision mediump float;
-uniform vec2 uRes;
-uniform float uTime;
-uniform vec2 uEye;
-uniform vec3 uWarm;
-uniform vec3 uCool;
-uniform float uIntensity;
-
-float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float noise(vec2 p) {
-  vec2 i = floor(p), f = fract(p);
-  vec2 u = f * f * (3.0 - 2.0 * f);
-  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x),
-             mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
-}
-float fbm(vec2 p) {
-  float v = 0.0, a = 0.5;
-  mat2 m = mat2(1.6, 1.2, -1.2, 1.6);
-  for (int i = 0; i < 5; i++) { v += a * noise(p); p = m * p; a *= 0.5; }
+// Value noise + fbm (small, fast, deterministic).
+const hash = (x: number, y: number) => {
+  const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
+  return s - Math.floor(s);
+};
+const noise = (x: number, y: number) => {
+  const ix = Math.floor(x), iy = Math.floor(y);
+  const fx = x - ix, fy = y - iy;
+  const ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
+  const a = hash(ix, iy), b = hash(ix + 1, iy), c = hash(ix, iy + 1), d = hash(ix + 1, iy + 1);
+  return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
+};
+const fbm = (x: number, y: number, oct: number) => {
+  let v = 0, a = 0.5;
+  for (let i = 0; i < oct; i++) {
+    v += a * noise(x, y);
+    const nx = 1.6 * x - 1.2 * y, ny = 1.2 * x + 1.6 * y;
+    x = nx; y = ny; a *= 0.5;
+  }
   return v;
-}
-
-void main() {
-  vec2 uv = (gl_FragCoord.xy - uEye * uRes) / uRes.y;
-  float r = length(uv);
-  float ang = atan(uv.y, uv.x);
-  // The twist is strongest at the eye and relaxes outward; the whole field turns slowly.
-  ang += 4.2 * exp(-r * 1.2) + uTime * 0.03;
-  vec2 p = vec2(cos(ang), sin(ang)) * r * 2.0;
-
-  float t = uTime * 0.035;
-  vec2 q = vec2(fbm(p + t), fbm(p + vec2(5.2, 1.3) - t));
-  vec2 w = vec2(fbm(p + 3.0 * q + vec2(1.7, 9.2) + t * 1.3), fbm(p + 3.0 * q + vec2(8.3, 2.8) - t));
-  float f = fbm(p + 3.5 * w);
-
-  // Warm bands where the warped field is high, cool pools where the first warp is strong.
-  float band = smoothstep(0.52, 0.78, f);
-  float pool = smoothstep(0.35, 0.75, length(q)) * (1.0 - band);
-  // Fine contour lines inside the warm bands: the marbled texture.
-  float lines = 1.0 - smoothstep(0.0, 0.07, abs(fract(f * 7.0) - 0.5) - 0.36);
-
-  vec3 col = uCool * pool * 0.55 + uWarm * band * (0.7 + 0.3 * lines);
-  float a = clamp(pool * 0.55 + band * 0.85, 0.0, 1.0);
-
-  // Fade out toward the edges of the screen so it reads as depth, not wallpaper.
-  vec2 s = gl_FragCoord.xy / uRes;
-  float edge = smoothstep(0.0, 0.25, s.x) * smoothstep(0.0, 0.25, 1.0 - s.x) * smoothstep(0.0, 0.2, s.y) * smoothstep(0.0, 0.2, 1.0 - s.y);
-  a *= uIntensity * mix(0.55, 1.0, edge);
-
-  gl_FragColor = vec4(col * a, a);   // premultiplied: the page colour shows through
-}
-`;
+};
 
 const css = (el: Element, name: string, fallback: string) =>
   getComputedStyle(el).getPropertyValue(name).trim() || fallback;
-const rgb01 = (hex: string, fallback: [number, number, number]): [number, number, number] => {
-  const m = hex.replace('#', '').match(/^([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i);
-  return m ? [parseInt(m[1], 16) / 255, parseInt(m[2], 16) / 255, parseInt(m[3], 16) / 255] : fallback;
-};
 
-/**
- * Slow, dim liquid swirl behind the page (WebGL). Amber bands and cyan pools, twisted around
- * an off-centre eye. Does nothing without WebGL; holds one frame for reduced-motion users;
- * pauses when the tab is hidden.
- */
 export function FluidBackdrop() {
   const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
     const canvas = ref.current;
-    if (!canvas) return;
-    const gl = canvas.getContext('webgl', { premultipliedAlpha: true, antialias: false, alpha: true });
-    if (!gl) return;
+    const ctx = canvas?.getContext('2d');
+    if (!canvas || !ctx) return;
+    const amber = css(canvas, '--a-amber', '#ffb000');
+    const ink = css(canvas, '--a-ink-dim', '#9aab97');
+    const font = `13px ${css(canvas, '--f-ui', 'monospace')}`;
 
-    const compile = (type: number, src: string) => {
-      const sh = gl.createShader(type)!;
-      gl.shaderSource(sh, src);
-      gl.compileShader(sh);
-      return gl.getShaderParameter(sh, gl.COMPILE_STATUS) ? sh : null;
-    };
-    const vs = compile(gl.VERTEX_SHADER, VERT);
-    const fs = compile(gl.FRAGMENT_SHADER, FRAG);
-    if (!vs || !fs) return;
-    const prog = gl.createProgram()!;
-    gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog);
-    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return;
-    gl.useProgram(prog);
-
-    const buf = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-    const loc = gl.getAttribLocation(prog, 'aPos');
-    gl.enableVertexAttribArray(loc);
-    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-
-    const u = (n: string) => gl.getUniformLocation(prog, n);
-    const uRes = u('uRes'), uTime = u('uTime'), uEye = u('uEye');
-    gl.uniform3fv(u('uWarm'), rgb01(css(canvas, '--a-amber', '#ffb000'), [1, 0.69, 0]));
-    gl.uniform3fv(u('uCool'), rgb01(css(canvas, '--a-cyan', '#5fd7e8'), [0.37, 0.84, 0.91]));
-    gl.uniform1f(u('uIntensity'), INTENSITY);
+    let w = 0, h = 0, cols = 0, rows = 0, ex = 0, ey = 0, unit = 1;
+    let grid = new Float32Array(0);
 
     const resize = () => {
       const r = canvas.getBoundingClientRect();
-      canvas.width = Math.max(1, Math.round(r.width * SCALE));
-      canvas.height = Math.max(1, Math.round(r.height * SCALE));
-      gl.viewport(0, 0, canvas.width, canvas.height);
-      gl.uniform2f(uRes, canvas.width, canvas.height);
-      // Eye right of centre on wide screens, centred on phones (y counts up from the bottom).
-      const wide = r.width > r.height;
-      gl.uniform2f(uEye, wide ? 0.62 : 0.5, wide ? 0.5 : 0.56);
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      w = r.width; h = r.height;
+      canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      cols = Math.ceil(w / CW) + 1; rows = Math.ceil(h / CH) + 1;
+      grid = new Float32Array(cols * rows);
+      const wide = w > h;
+      ex = w * (wide ? 0.66 : 0.5); ey = h * (wide ? 0.5 : 0.42);
+      unit = Math.min(w, h) * 0.55;
     };
-    const t0 = performance.now() - Math.random() * 60000;
-    const draw = (now: number) => {
-      gl.uniform1f(uTime, (now - t0) / 1000);
-      gl.clearColor(0, 0, 0, 0);
-      gl.clear(gl.COLOR_BUFFER_BIT);
-      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+    // Field value at a pixel: logarithmic spiral arms around the eye (the swirl), roughened by
+    // twisted, warped noise (the liquid), so the isolines wind inward but never look machined.
+    const field = (px: number, py: number, t: number) => {
+      const dx = (px - ex) / unit, dy = (py - ey) / unit;
+      const r = Math.hypot(dx, dy) + 0.02;
+      const th = Math.atan2(dy, dx);
+      const spiral = 0.5 + 0.5 * Math.sin(2 * th + 4.2 * Math.log(r) - t * 3);
+      const ang = th + 3.5 * Math.exp(-r * 1.2) + t * 0.6;
+      const x = Math.cos(ang) * r * 1.1, y = Math.sin(ang) * r * 1.1;
+      const qx = fbm(x + t, y, 2), qy = fbm(x + 5.2, y + 1.3 - t, 2);
+      const liquid = fbm(x + 1.6 * qx + 1.7, y + 1.6 * qy + 9.2, 3);
+      return 0.55 * spiral + 0.45 * liquid;
+    };
+
+    const draw = (time: number) => {
+      const t = time * SPEED;
+      for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) grid[j * cols + i] = field(i * CW, j * CH, t);
+
+      ctx.clearRect(0, 0, w, h);
+      ctx.font = font;
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = 'center';
+      for (let j = 0; j < rows - 1; j++) {
+        for (let i = 0; i < cols - 1; i++) {
+          const f = grid[j * cols + i];
+          const gx = (grid[j * cols + i + 1] - f) / CW;
+          const gy = (grid[(j + 1) * cols + i] - f) / CH;
+          const g = Math.hypot(gx, gy) + 1e-6;
+          const v = f * LINES;
+          const level = Math.round(v);
+          // Distance (px) from this cell to the nearest isoline.
+          const dist = Math.abs(v - level) / (LINES * g);
+          if (dist > CW * 0.7) continue;
+          // The line runs across the gradient; pick the character for that direction.
+          let a = Math.atan2(gy * CH / CW, gx) + Math.PI / 2;
+          a = ((a % Math.PI) + Math.PI) % Math.PI;
+          const ch = a < Math.PI / 8 || a >= 7 * Math.PI / 8 ? '-' : a < 3 * Math.PI / 8 ? '\\' : a < 5 * Math.PI / 8 ? '|' : '/';
+          const major = level % MAJOR === 0;
+          // Lines fade toward the screen edges and brighten a little near the eye.
+          const cx = i * CW, cy = j * CH;
+          const er = Math.hypot((cx - ex) / unit, (cy - ey) / unit);
+          const fade = Math.max(0, 1 - er * 0.55);
+          const close = 1 - dist / (CW * 0.7);
+          ctx.globalAlpha = (major ? 0.42 : 0.2) * (0.4 + 0.6 * close) * (0.35 + 0.65 * fade);
+          ctx.fillStyle = major ? amber : ink;
+          ctx.fillText(ch, cx + CW / 2, cy + CH / 2);
+        }
+      }
+      ctx.globalAlpha = 1;
     };
 
     resize();
-    draw(performance.now());
-    const ro = new ResizeObserver(() => { resize(); draw(performance.now()); });
+    const t0 = performance.now() - Math.random() * 120000;
+    draw((performance.now() - t0) / 1000);
+    const ro = new ResizeObserver(() => { resize(); draw((performance.now() - t0) / 1000); });
     ro.observe(canvas);
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
     if (reduce) return () => ro.disconnect();
@@ -145,7 +130,7 @@ export function FluidBackdrop() {
       raf = requestAnimationFrame(loop);
       if (document.hidden || now - last < 1000 / FPS) return;
       last = now;
-      draw(now);
+      draw((now - t0) / 1000);
     };
     raf = requestAnimationFrame(loop);
     return () => { cancelAnimationFrame(raf); ro.disconnect(); };
