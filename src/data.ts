@@ -675,6 +675,8 @@ export const RESUME = {
   inline: '/api/resume#view=FitH',
   /** Google Drive's embedded viewer (used on mobile, where browsers can't show PDFs in a frame). */
   preview: `https://drive.google.com/file/d/${RESUME_DRIVE_ID}/preview`,
+  /** Drive's rendered image of the (one-page) resume: shown on mobile at the screen's width. */
+  image: `https://drive.google.com/thumbnail?id=${RESUME_DRIVE_ID}&sz=w1600`,
   /** Opens in Drive. */
   view: `https://drive.google.com/file/d/${RESUME_DRIVE_ID}/view`,
   /** Direct PDF download. */

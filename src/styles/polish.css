@@ -180,3 +180,7 @@
 
 /* Mobile home: the name (and the roles under it) start where the menu labels start, past the "> " caret. */
 .m-hero { padding-left: calc(18px * 1.2); }
+
+/* Mobile resume: the page image at the screen's width, its natural height; tap opens it in Drive. */
+.m-resume__page { display: block; background: #fff; outline: 1px solid var(--c-hair); }
+.m-resume__page img { display: block; width: 100%; height: auto; }

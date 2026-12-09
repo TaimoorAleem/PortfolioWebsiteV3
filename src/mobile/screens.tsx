@@ -538,6 +538,8 @@ export function ContactScreen({ s, set }: Ctx) {
 
 export function ResumeScreen(_: Ctx) {
   const r = RESUME;
+  // The page image fits the screen width; if Drive can't serve it, fall back to Drive's viewer.
+  const [imgFailed, setImgFailed] = useState(false);
   return (
     <>
       <Head title="RESUME" />
@@ -548,9 +550,15 @@ export function ResumeScreen(_: Ctx) {
             {r.note && <p className="m-para">{r.note}</p>}
           </div>
         )}
-        <div className="m-resume__viewer">
-          <iframe title="Resume" src={r.preview} allow="autoplay" />
-        </div>
+        {imgFailed ? (
+          <div className="m-resume__viewer">
+            <iframe title="Resume" src={r.preview} allow="autoplay" />
+          </div>
+        ) : (
+          <a className="m-resume__page" href={r.view} target="_blank" rel="noopener noreferrer" aria-label="Open the resume in Drive">
+            <img src={r.image} alt="Resume, page 1" onError={() => setImgFailed(true)} />
+          </a>
+        )}
         <div className="m-btns m-btns--row">
           <CutCornerButton href={r.download}>DOWNLOAD PDF</CutCornerButton>
           <CutCornerButton href={r.view}>OPEN IN DRIVE</CutCornerButton>
