@@ -50,7 +50,7 @@ export function FluidBackdrop() {
     const ink = css(canvas, '--a-ink-dim', '#9aab97');
     const font = `13px ${css(canvas, '--f-ui', 'monospace')}`;
 
-    let w = 0, h = 0, cols = 0, rows = 0, ex = 0, ey = 0, unit = 1;
+    let w = 0, h = 0, cols = 0, rows = 0, ex = 0, ey = 0, unit = 1, lines = LINES;
     let grid = new Float32Array(0);
 
     const resize = () => {
@@ -63,7 +63,9 @@ export function FluidBackdrop() {
       grid = new Float32Array(cols * rows);
       const wide = w > h;
       ex = w * (wide ? 0.66 : 0.5); ey = h * (wide ? 0.5 : 0.42);
-      unit = Math.min(w, h) * 0.55;
+      // Phones get a larger field and fewer lines, so the arms don't crowd a narrow screen.
+      unit = wide ? Math.min(w, h) * 0.55 : h * 0.62;
+      lines = wide ? LINES : 5;
     };
 
     // Field value at a pixel: logarithmic spiral arms around the eye (the swirl), roughened by
@@ -94,10 +96,10 @@ export function FluidBackdrop() {
           const gx = (grid[j * cols + i + 1] - f) / CW;
           const gy = (grid[(j + 1) * cols + i] - f) / CH;
           const g = Math.hypot(gx, gy) + 1e-6;
-          const v = f * LINES;
+          const v = f * lines;
           const level = Math.round(v);
           // Distance (px) from this cell to the nearest isoline.
-          const dist = Math.abs(v - level) / (LINES * g);
+          const dist = Math.abs(v - level) / (lines * g);
           if (dist > CW * 0.7) continue;
           // The line runs across the gradient; pick the character for that direction.
           let a = Math.atan2(gy * CH / CW, gx) + Math.PI / 2;
