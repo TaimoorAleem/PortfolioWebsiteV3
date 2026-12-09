@@ -5,7 +5,7 @@ import {
 } from '../components';
 import {
   AWARDS, BLOGS, PROFILE_LINKS, EMAIL, EXPERIENCE, LEADERSHIP, LINKS, MEDIA, PROFILE, PROJECT_TABS, RESUME, SKILLS,
-  awardSlides, blogCover, blogDate, blogSlides, chapterSlides, projectAwards, projectById, projectLinks, projectSlides, skillUse, tabIds,
+  awardSlides, leadershipIndex, blogCover, blogDate, blogSlides, chapterSlides, projectAwards, projectById, projectLinks, projectSlides, skillUse, tabIds,
 } from '../data';
 import { Gallery, Hobbies } from '../shared/Hobbies';
 import { EventRow } from '../shared/EventRow';
@@ -131,6 +131,27 @@ export function HomeScreen(ctx: Ctx) {
           onOpen={(n) => go(n.project ? openProject(n.project, s.projTab) : { screen: 'experience', expTab: 1, leadIdx: n.leadership ?? 0 })}
         />
       </div>
+      {/* Latest news, as on the desktop home: a lead story and two smaller tiles. */}
+      <section className="m-latest" aria-label="Latest">
+        <span className="section-header">LATEST</span>
+        <button type="button" className="btn-reset m-latest__hero" onClick={() => go(openProject('ember', s.projTab))}>
+          {MEDIA.latest && <img src={MEDIA.latest} alt="Ember team" />}
+          <span className="m-latest__body">
+            <span className="m-latest__title">Ember, an XR helmet system for firefighters</span>
+            <span className="m-latest__sub">Top 3 in North America at the Google Solution Challenge.</span>
+          </span>
+        </button>
+        <div className="m-latest__tiles">
+          <button type="button" className="btn-reset m-latest__tile" onClick={() => go({ screen: 'experience', expTab: 1, leadIdx: leadershipIndex('BearHacks 2026') })}>
+            {MEDIA.bearhacks && <img src={MEDIA.bearhacks} alt="" />}
+            <span>BearHacks 2026: Mississauga's largest hackathon</span>
+          </button>
+          <button type="button" className="btn-reset m-latest__tile" onClick={() => go(openProject('cricket', s.projTab))}>
+            {MEDIA.cricket && <img src={MEDIA.cricket} alt="" />}
+            <span>AI Cricket Coach: First Place Capstone</span>
+          </button>
+        </div>
+      </section>
     </div>
   );
 }
