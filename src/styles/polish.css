@@ -227,7 +227,7 @@
 
 /* Desktop: a box at the top left, in line with the page edge, instead of a bleeding strip. */
 .d-news.now {
-  left: 80px; top: 84px; width: max-content; max-width: 1000px; padding: 0;
+  left: 80px; top: 105px; width: max-content; max-width: 1000px; padding: 0;
   -webkit-mask-image: none; mask-image: none; backdrop-filter: none; -webkit-backdrop-filter: none;
 }
 /* Mobile: the same box, name above its description. */
