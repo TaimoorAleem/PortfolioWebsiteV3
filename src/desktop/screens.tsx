@@ -4,12 +4,13 @@ import {
   SubOptionRow,
 } from '../components';
 import {
-  AWARDS, BLOGS, PROFILE_LINKS, EXPERIENCE, LEADERSHIP, LINKS, MEDIA, NOW_WORKING, PROFILE, PROJECT_TABS, RESUME, SKILLS,
+  AWARDS, BLOGS, PROFILE_LINKS, EXPERIENCE, LEADERSHIP, LINKS, MEDIA, PROFILE, PROJECT_TABS, RESUME, SKILLS,
   awardSlides, leadershipIndex, blogCover, blogDate, blogSlides, chapterSlides, projectAwards, projectById, projectLinks, projectSlides, skillUse, tabIds, type Chapter,
 } from '../data';
 import { EventRow } from '../shared/EventRow';
 import { Gallery, Hobbies } from '../shared/Hobbies';
 import { useLightbox } from '../shared/Lightbox';
+import { NowPanel } from '../shared/NowPanel';
 import { D_MENU, EXP_TABS, openProjectPatch, skillRows, titleCase, type DState } from './state';
 
 export interface DCtx {
@@ -88,22 +89,10 @@ function pillUnderCursor(e: MouseEvent<HTMLElement>): number {
 export function DHome({ s, set, activate, go }: DCtx) {
   return (
     <div className="d-screen">
-      <div className="d-news">
-        <span className="d-news__tag">CURRENTLY WORKING ON:</span>
-        <ul className="d-news__lines">
-          {NOW_WORKING.map((n) => (
-            <li key={n.label}>
-              <button
-                type="button"
-                className="btn-reset"
-                onClick={() => go(n.project ? openProjectPatch(n.project, s.projTab) : { screen: 'leadership', leadIdx: n.leadership ?? 0 })}
-              >
-                {n.label}
-              </button>
-            </li>
-          ))}
-        </ul>
-      </div>
+      <NowPanel
+        className="d-news"
+        onOpen={(n) => go(n.project ? openProjectPatch(n.project, s.projTab) : { screen: 'leadership', leadIdx: n.leadership ?? 0 })}
+      />
 
       <div className="d-hero">
         <h1 className="d-hero__name">TAIMOOR ALEEM<span className="term-cursor" aria-hidden>_</span></h1>

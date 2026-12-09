@@ -188,3 +188,45 @@
 .m-hero__roles { margin-left: -18px; }
 /* Profile portrait opens full size. */
 .is-zoom { cursor: zoom-in; display: block; padding: 0; }
+
+/* ------------------------------------------------- currently working on */
+/* A terminal process list: "$ now --active ...... 3 running", then one [RUN] row per item. */
+.now {
+  display: flex; flex-direction: column; gap: 0;
+  background: var(--c-panel-soft); outline: 1px solid var(--c-hair); outline-offset: -1px;
+  font-family: var(--f-ui);
+}
+.now__head {
+  display: flex; align-items: baseline; gap: var(--cell-x); height: var(--row); line-height: var(--row);
+  padding: 0 var(--cell-x); font-size: 12px; letter-spacing: 0.08em; color: var(--c-faint);
+  border-bottom: 1px solid var(--c-hair);
+}
+.now__prompt { color: var(--c-amber); font-weight: 700; }
+.now__cmd { color: var(--c-muted); }
+.now__fill { flex: 1; min-width: 2ch; align-self: center; border-bottom: 1px dotted var(--c-ghost); }
+.now__count { color: var(--a-green, #53d66f); }
+.now__list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; }
+.now__row {
+  width: 100%; display: flex; align-items: baseline; gap: calc(var(--cell-x) * 2);
+  padding: 0 var(--cell-x); min-height: var(--row); line-height: var(--row); text-align: left; font-size: 14px;
+}
+.now__row:hover, .now__row:focus-visible { background: var(--c-selected); color: var(--c-on-selected); outline: none; }
+.now__row:hover > *, .now__row:focus-visible > * { color: inherit; }
+.now__tag { flex: none; font-size: 12px; letter-spacing: 0.06em; color: var(--a-green, #53d66f); }
+.now__name { flex: none; width: 18ch; font-weight: 700; color: var(--c-text); }
+.now__desc { flex: 1; min-width: 0; color: var(--c-muted); }
+.now__go { flex: none; color: var(--c-amber); }
+
+/* Desktop: a box at the top left, in line with the page edge, instead of a bleeding strip. */
+.d-news.now {
+  left: 80px; top: 84px; width: max-content; max-width: 1000px; padding: 0;
+  -webkit-mask-image: none; mask-image: none; backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+/* Mobile: the same box, name above its description. */
+.m-now.now { padding: 0; gap: 0; }
+.m-now .now__row { flex-wrap: wrap; column-gap: var(--cell-x); row-gap: 0; padding: 6px var(--cell-x); line-height: 20px; }
+.m-now .now__name { width: auto; flex: 1; }
+.m-now .now__go { order: 2; }
+.m-now .now__desc { order: 3; flex-basis: 100%; padding-left: 0; font-size: 13px; line-height: 18px; }
+.m-now .now__list li + li { border-top: 1px dotted var(--c-ghost); }
+.m-now.now { margin-left: 0; background: var(--c-panel-soft); -webkit-mask-image: none; mask-image: none; backdrop-filter: none; -webkit-backdrop-filter: none; }

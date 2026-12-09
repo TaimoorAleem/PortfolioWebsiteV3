@@ -4,12 +4,13 @@ import {
   SectionHeader, SettingsRow, Slideshow, SubOptionRow,
 } from '../components';
 import {
-  AWARDS, BLOGS, PROFILE_LINKS, EMAIL, EXPERIENCE, LEADERSHIP, LINKS, MEDIA, NOW_WORKING, PROFILE, PROJECT_TABS, RESUME, SKILLS,
-  awardSlides, blogCover, blogDate, blogSlides, chapterSlides, projectAwards, projectById, projectLinks, projectSlides, skillUse, tabIds, techCode,
+  AWARDS, BLOGS, PROFILE_LINKS, EMAIL, EXPERIENCE, LEADERSHIP, LINKS, MEDIA, PROFILE, PROJECT_TABS, RESUME, SKILLS,
+  awardSlides, blogCover, blogDate, blogSlides, chapterSlides, projectAwards, projectById, projectLinks, projectSlides, skillUse, tabIds,
 } from '../data';
 import { Gallery, Hobbies } from '../shared/Hobbies';
 import { EventRow } from '../shared/EventRow';
 import { useLightbox } from '../shared/Lightbox';
+import { NowPanel } from '../shared/NowPanel';
 import { EXP_TABS, currentProjectId, openProject, type AppState } from './state';
 
 export interface Ctx {
@@ -125,22 +126,10 @@ export function HomeScreen(ctx: Ctx) {
         })}
       </nav>
       <div className="m-home__news">
-        <div className="m-now">
-          <span className="m-now__tag">CURRENTLY WORKING ON:</span>
-          <ul className="m-now__list">
-            {NOW_WORKING.map((n) => (
-              <li key={n.label}>
-                <button
-                  type="button"
-                  className="btn-reset"
-                  onClick={() => go(n.project ? openProject(n.project, s.projTab) : { screen: 'experience', expTab: 1, leadIdx: n.leadership ?? 0 })}
-                >
-                  {n.label}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
+        <NowPanel
+          className="m-now"
+          onOpen={(n) => go(n.project ? openProject(n.project, s.projTab) : { screen: 'experience', expTab: 1, leadIdx: n.leadership ?? 0 })}
+        />
       </div>
     </div>
   );
@@ -162,7 +151,7 @@ export function ProjectsScreen({ s, set, go }: Ctx) {
         <SubOptionRow
           className="m-tabs"
           label="Project type"
-          options={PROJECT_TABS.map((t, i) => `${t.label} ${tabIds(i).length}`)}
+          options={PROJECT_TABS.map((t) => t.label)}
           selected={s.projTab}
           onSelect={(i) => set({ projTab: i, projId: tabIds(i)[0] ?? '' })}
         />
@@ -202,7 +191,7 @@ export function ProjectsScreen({ s, set, go }: Ctx) {
             </p>
           </div>
           <div className="m-chips">
-            {p.stack.map((t) => <span key={t} className="m-chip">{techCode(t)} / {t}</span>)}
+            {p.stack.map((t) => <span key={t} className="m-chip">{t}</span>)}
           </div>
           {links.length > 0 && (
             <div className="m-btns m-btns--row">
