@@ -68,11 +68,7 @@
   position: static; height: auto; min-height: 32px; line-height: 16px; padding: 4px var(--cell-x);
   white-space: normal; background: none; font-size: 11px; line-height: 15px;
 }
-/* Home layout, top to bottom on the left: name, roles, menu, then "currently working on". */
-.d-hero { top: 72px; }
-.d-menu { top: 236px; }
-.d-news { top: 548px; }
-.d-latest { top: 336px; }
+.d-latest { top: 372px; }
 /* The news title fits on one line. */
 .d-latest__title { font-size: 13px; letter-spacing: 0.02em; white-space: nowrap; }
 

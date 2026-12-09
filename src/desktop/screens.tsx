@@ -88,6 +88,23 @@ function pillUnderCursor(e: MouseEvent<HTMLElement>): number {
 export function DHome({ s, set, activate, go }: DCtx) {
   return (
     <div className="d-screen">
+      <div className="d-news">
+        <span className="d-news__tag">CURRENTLY WORKING ON:</span>
+        <ul className="d-news__lines">
+          {NOW_WORKING.map((n) => (
+            <li key={n.label}>
+              <button
+                type="button"
+                className="btn-reset"
+                onClick={() => go(n.project ? openProjectPatch(n.project, s.projTab) : { screen: 'leadership', leadIdx: n.leadership ?? 0 })}
+              >
+                {n.label}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+
       <div className="d-hero">
         <h1 className="d-hero__name">TAIMOOR ALEEM<span className="term-cursor" aria-hidden>_</span></h1>
         <div className="d-hero__roles">
@@ -132,23 +149,6 @@ export function DHome({ s, set, activate, go }: DCtx) {
           );
         })}
       </nav>
-
-      <div className="d-news">
-        <span className="d-news__tag">CURRENTLY WORKING ON:</span>
-        <ul className="d-news__lines">
-          {NOW_WORKING.map((n) => (
-            <li key={n.label}>
-              <button
-                type="button"
-                className="btn-reset"
-                onClick={() => go(n.project ? openProjectPatch(n.project, s.projTab) : { screen: 'leadership', leadIdx: n.leadership ?? 0 })}
-              >
-                {n.label}
-              </button>
-            </li>
-          ))}
-        </ul>
-      </div>
 
       <div className="d-latest">
         <button type="button" className="btn-reset d-latest__hero" onClick={() => go(openProjectPatch('ember', s.projTab))}>
