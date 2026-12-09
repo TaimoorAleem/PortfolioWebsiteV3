@@ -2,7 +2,7 @@
    Loaded last (see main.tsx). */
 
 /* ---------------------------------------------------------------- the name */
-/* Set in Space Mono rather than drawn from "#" glyphs, so it reads at a glance. */
+/* Set in Chivo Mono rather than drawn from "#" glyphs, so it reads at a glance. */
 .d-hero__name {
   margin: 0;
   font-family: var(--f-display);
@@ -60,11 +60,22 @@
 .ascii-bg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
 
 /* ------------------------------------------------------------ home tiles */
-/* Tile captions get two lines instead of being cut to one. */
+/* The caption sits under the photo, not over it, so the whole photo shows. */
+.d-latest__tile { height: auto; display: flex; flex-direction: column; text-align: left; }
+.d-latest__tile::before { content: none; }
+.d-latest__tile > .d-img { position: relative; inset: auto; display: block; width: 100%; height: calc(var(--row) * 3); object-fit: cover; }
 .d-latest__tile > span {
-  height: auto; line-height: 16px; padding: 4px var(--cell-x); white-space: normal;
-  left: 0; right: 0; bottom: 0;
+  position: static; height: auto; min-height: 32px; line-height: 16px; padding: 4px var(--cell-x);
+  white-space: normal; background: none; font-size: 11px; line-height: 15px;
 }
+.d-latest { top: 392px; }
+/* The news title fits on one line. */
+.d-latest__title { font-size: 13px; letter-spacing: 0.02em; white-space: nowrap; }
+
+/* -------------------------------------------------------------- home menu */
+/* Option buttons start under the first letter of their parent (past the "> " caret column). */
+.d-menu__subs { padding-left: calc(20px * 1.2); }
+.m-menu__subs { margin-left: calc(18px * 1.2); }
 
 /* -------------------------------------------- experience and leadership */
 /* Wider chapter list so names like "Chapter 1 / Skill Squirrel" fit; the panel moves right to match. */

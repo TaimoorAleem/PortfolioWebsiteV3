@@ -818,11 +818,13 @@ export const hobbySlides = (h: Hobby): SlideData[] =>
 export const LINKS: { label: string; value: string; short: string; href: string; gold?: boolean }[] = [
   { label: 'Email', value: EMAIL, short: EMAIL, href: `mailto:${EMAIL}` },
   { label: 'LinkedIn', value: 'linkedin.com/in/TaimoorAleem', short: 'in/TaimoorAleem', href: 'https://linkedin.com/in/TaimoorAleem' },
+  { label: 'Instagram', value: '@taimoorraleem', short: '@taimoorraleem', href: 'https://www.instagram.com/taimoorraleem/' },
 ];
 
 /** Home page "Currently working on" list. `project` opens that project; `leadership` opens that Leadership chapter. */
 export const NOW_WORKING: { label: string; project?: string; leadership?: number }[] = [
   { label: 'Ember at IgnisXR: Edge AI for firefighter helmets', project: 'ember' },
-  { label: 'Proprio: Validating barbell exercise classification in a real gym environment.', project: 'proprio' },
-  { label: "VisionHacks: Organizing Canada's largest computer vision hackathon", leadership: leadershipIndex('VisionHacks') },
+  { label: "VisionHacks: Organizing Ontario's Largest Computer Vision hackathon", leadership: leadershipIndex('VisionHacks') },
+  { label: 'Proprio: Validating barbell exercise classification in a real gym environment.', project: 'proprio' }
+
 ];

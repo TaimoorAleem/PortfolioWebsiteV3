@@ -47,9 +47,11 @@ interface PlayerBlockProps {
   levelSuffix?: string;
   /** Makes the name, badge and status a button (e.g. open Profile). */
   onClick?: () => void;
+  /** Leave out the quest bar and its caption (shown on the home page only). */
+  hideXp?: boolean;
 }
 
-export function PlayerBlock({ name = 'TAIMOOR', status = 'Toronto, ON', level, xp = 8, xpOf = 10, xpLabel, xpCaption, onXpClick, levelSuffix, onClick }: PlayerBlockProps) {
+export function PlayerBlock({ name = 'TAIMOOR', status = 'Toronto, ON', level, xp = 8, xpOf = 10, xpLabel, xpCaption, onXpClick, levelSuffix, onClick, hideXp }: PlayerBlockProps) {
   const id = (
     <>
       <div className="player-block__row">
@@ -71,7 +73,7 @@ export function PlayerBlock({ name = 'TAIMOOR', status = 'Toronto, ON', level, x
       {onClick
         ? <button type="button" className="btn-reset player-block__id player-block--link" onClick={onClick} aria-label="Open profile">{id}</button>
         : <div className="player-block__id">{id}</div>}
-      {onXpClick
+      {hideXp ? null : onXpClick
         ? <button type="button" className="btn-reset player-block__bar player-block__bar--link" onClick={onXpClick} title={xpLabel} aria-label={xpLabel ?? 'Open'}>{bar}</button>
         : <div className="player-block__bar" title={xpLabel}>{bar}</div>}
       {level !== undefined && <Level value={level} size="lg" suffix={levelSuffix} />}

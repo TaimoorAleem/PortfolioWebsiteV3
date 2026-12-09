@@ -258,6 +258,7 @@ export function DesktopApp({ grain = true, bootScreen = true }: { grain?: boolea
           <div className="d-player">
             <PlayerBlock
               onClick={() => go({ screen: 'profile' })}
+              hideXp={s.screen !== 'home'}
               xp={PROFILE.quest.done}
               xpOf={PROFILE.quest.of}
               xpLabel={`Latest Quest: ${PROFILE.quest.name}, phase ${PROFILE.quest.done} of ${PROFILE.quest.of}`}
