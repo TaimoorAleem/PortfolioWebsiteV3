@@ -238,3 +238,11 @@
 .m-now .now__desc { order: 3; flex-basis: 100%; padding-left: 0; font-size: 13px; line-height: 18px; }
 .m-now .now__list li + li { border-top: 1px dotted var(--c-ghost); }
 .m-now.now { margin-left: 0; background: var(--c-panel-soft); -webkit-mask-image: none; mask-image: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+
+/* Current role card: same padding as the stat cards above it. */
+.d-mission { padding: 14px 18px 18px; gap: 8px; }
+.m-mission { padding: 12px 12px 14px; gap: 8px; }
+.d-mission .d-gold, .m-mission .m-gold { line-height: 22px; }
+.d-mission .d-para, .m-mission .m-para { margin: 0; line-height: 22px; }
+/* Summary values one size down so each fits on one line ("Hon. BCS, Data Analytics / Sheridan '26"). */
+.d-prof .settings-row__value { font-size: 13px; white-space: nowrap; }
