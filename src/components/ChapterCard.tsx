@@ -1,4 +1,5 @@
 import { cls } from './cls';
+import { draw } from './ascii';
 
 interface ChapterCardProps {
   num: string;
@@ -18,13 +19,15 @@ export function ChapterCard({ num, company, meta, compact, logo }: ChapterCardPr
           <span className="chapter__company">{company}</span>
           <span className="chapter__meta">{meta}</span>
         </div>
-        <span className="chapter__num" aria-hidden>{num}</span>
+        {num ? <pre className="chapter__num" aria-hidden>{draw(num)}</pre> : null}
       </div>
     );
   }
   return (
     <div className={cls('chapter', compact && 'chapter--compact')}>
-      <span className="chapter__num" aria-hidden>{num}</span>
+      {/* Drawn, not set: five rows of "#" in the ghost ink. It says where
+          you are in the sequence; it is not meant to be read. */}
+      {num ? <pre className="chapter__num" aria-hidden>{draw(num)}</pre> : null}
       <div className="chapter__text">
         <span className="chapter__company">{company}</span>
         <span className="chapter__meta">{meta}</span>

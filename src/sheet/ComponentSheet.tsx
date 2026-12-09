@@ -8,9 +8,9 @@ import type { AppState } from '../mobile/state';
 import { ThemeLab } from '../theme/ThemeLab';
 
 const THEMES = [
-  { name: 'ON DARK · SCENE C', bg: 'var(--scene-dark)' },
+  { name: 'ON DARK / SCENE C', bg: 'var(--scene-dark)' },
   {
-    name: 'ON WARM HAZE · SCENE A',
+    name: 'ON WARM HAZE / SCENE A',
     bg: 'radial-gradient(circle at 75% 20%, oklch(var(--glow-warm) / calc(0.45 * var(--glow))) 0, oklch(var(--glow-warm) / 0) 35%), radial-gradient(ellipse at 50% 50%, rgba(0,0,0,0) 40%, rgba(0,0,0,0.5) 100%), var(--scene-haze)',
   },
 ];
@@ -23,10 +23,10 @@ const SWATCHES = [
 ].map(([n, v]) => [n, v, `var(${v})`]);
 
 const FRAMES: { label: string; initial: Partial<AppState> }[] = [
-  { label: 'M1 · HOME', initial: { screen: 'home' } },
-  { label: 'M2 · PROJECTS', initial: { screen: 'projects' } },
-  { label: 'M3 · PROFILE', initial: { screen: 'profile' } },
-  { label: 'M4 · CONTACT', initial: { screen: 'contact' } },
+  { label: 'M1 / HOME', initial: { screen: 'home' } },
+  { label: 'M2 / PROJECTS', initial: { screen: 'projects' } },
+  { label: 'M3 / PROFILE', initial: { screen: 'profile' } },
+  { label: 'M4 / CONTACT', initial: { screen: 'contact' } },
 ];
 
 function Block({ title, children, style }: { title: string; children: ReactNode; style?: CSSProperties }) {
@@ -73,18 +73,18 @@ function ThemePanel({ name, bg }: { name: string; bg: string }) {
         </div>
       </Block>
 
-      <Block title="MENUITEM · SUBOPTIONROW">
+      <Block title="MENUITEM / SUBOPTIONROW">
         <div className="sheet-menu-grid">
           <Labeled label="default"><MenuItem label="EXPERIENCE" /></Labeled>
           <Labeled label="hover / focused"><MenuItem label="EXPERIENCE" focused /></Labeled>
-          <Labeled label="special"><MenuItem label="RÉSUMÉ" special /></Labeled>
-          <Labeled label="special focused"><MenuItem label="RÉSUMÉ" special focused /></Labeled>
+          <Labeled label="special"><MenuItem label="RESUME" special /></Labeled>
+          <Labeled label="special focused"><MenuItem label="RESUME" special focused /></Labeled>
           <Labeled label="disabled"><MenuItem label="ARCHIVE" disabled /></Labeled>
           <Labeled label="new"><MenuItem label="PROJECTS" isNew /></Labeled>
         </div>
         <div style={{ display: 'flex', gap: 6, alignItems: 'center', marginLeft: 8 }}>
           <SubOptionRow options={['Featured', 'Hackathons', 'All Projects']} selected={0} hoverIndex={2} />
-          <span style={{ marginLeft: 8 }}><StateLabel>selected · default · hover</StateLabel></span>
+          <span style={{ marginLeft: 8 }}><StateLabel>selected / default / hover</StateLabel></span>
         </div>
       </Block>
 
@@ -104,8 +104,8 @@ function ThemePanel({ name, bg }: { name: string; bg: string }) {
       <div className="sheet-two">
         <Block title="STATTILE">
           <div className="stat-wrap">
-            <StatTile label="Inference" value="7×" caption="10 to 70 FPS" slots={[{ code: 'TPU', isNew: true }, { code: 'CV' }, { empty: true }]} />
-            <StateLabel>slot: new · filled · empty</StateLabel>
+            <StatTile label="Inference" value="7x" caption="10 to 70 FPS" slots={[{ code: 'TPU', isNew: true }, { code: 'CV' }, { empty: true }]} />
+            <StateLabel>slot: new / filled / empty</StateLabel>
           </div>
         </Block>
         <Block title="INFOBOX">
@@ -118,10 +118,10 @@ function ThemePanel({ name, bg }: { name: string; bg: string }) {
           <AbilityCard icon index={1} title="EDGE INFERENCE" desc="Integrated a Google Coral Edge TPU, boosting person detection from 10 to 70 FPS." />
           <AbilityCard icon core index={4} title="BIOMETRIC STREAM" desc="Kotlin Wear OS app streaming vitals over WebSocket at about 1 Hz." />
         </div>
-        <StateLabel>standard · core (gold header)</StateLabel>
+        <StateLabel>standard / core (gold header)</StateLabel>
       </Block>
 
-      <Block title="CUTCORNERBUTTON · MEDIABUTTON">
+      <Block title="CUTCORNERBUTTON / MEDIABUTTON">
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'flex-start' }}>
           <Labeled label="default"><CutCornerButton>VIEW ON GITHUB</CutCornerButton></Labeled>
           <Labeled label="hover"><CutCornerButton state="hover">VIEW ON GITHUB</CutCornerButton></Labeled>
@@ -141,10 +141,10 @@ function ThemePanel({ name, bg }: { name: string; bg: string }) {
             <SettingsRow label="Kafka" value="Dayforce" selected onPrev={() => { }} onNext={() => { }} />
             <SettingsRow label="Docker and Kubernetes" value="Mercato" state="hover" />
           </div>
-          <StateLabel>default · selected · hover</StateLabel>
+          <StateLabel>default / selected / hover</StateLabel>
         </Block>
-        <Block title="PROMPTBAR · PLAYERBLOCK">
-          <PromptBar prompts={[{ k: '↵', label: 'Select' }, { k: 'Esc', label: 'Back' }]} />
+        <Block title="PROMPTBAR / PLAYERBLOCK">
+          <PromptBar prompts={[{ k: 'ENTER', label: 'Select' }, { k: 'Esc', label: 'Back' }]} />
           <PlayerBlock />
         </Block>
       </div>
@@ -158,8 +158,8 @@ function ThemePanel({ name, bg }: { name: string; bg: string }) {
         </Block>
       </div>
 
-      <Block title="CHAPTERCARD · LOADINGSCREEN">
-        <ChapterCard num="02" company="DAYFORCE" meta="Software Developer Intern · Jan 2025 to Dec 2025" />
+      <Block title="CHAPTERCARD / LOADINGSCREEN">
+        <ChapterCard num="02" company="DAYFORCE" meta="Software Developer Intern / Jan 2025 to Dec 2025" />
         <LoadingBar progress={150 / 240} />
       </Block>
     </div>
@@ -173,8 +173,8 @@ export function ComponentSheet() {
       <section className="sheet-section">
         <div className="sheet-head">
           <span className="sheet-head__title">MOBILE</span>
-          <span className="sheet-head__sub">390 × 844 · Home, Projects, Project Detail, Contact · live, interactive</span>
-          <a className="sheet-head__link" href="#/">Open the site →</a>
+          <span className="sheet-head__sub">390 x 844 / Home, Projects, Project Detail, Contact / live, interactive</span>
+          <a className="sheet-head__link" href="#/">Open the site -{'>'}</a>
         </div>
         <div className="sheet-frames">
           {FRAMES.map((f) => (

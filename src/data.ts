@@ -59,7 +59,7 @@ export interface Project {
 export const IGNISXR_SITE = 'https://www.ignisxr.com/';
 export const GH = 'https://github.com/TaimoorAleem';
 export const EMAIL = 'taimooraleem01@gmail.com';
-/** Google Drive file id of the résumé. The site always shows the file's current version. */
+/** Google Drive file id of the resume. The site always shows the file's current version. */
 const RESUME_DRIVE_ID = '1ih7eesc2ERyomhJ1jvsg87G3FWbXinxY'; // also in api/resume-source.js
 
 /**
@@ -108,7 +108,7 @@ export const PROJECTS: Project[] = [
       ['WAY BACK OUT', 'Compass guidance and a Three.js return path help the firefighter retrace their route out of a room.'],
     ],
     stats: [
-      { label: 'Inference', value: '7×', caption: '10 to 70 FPS', tech: ['Coral', 'OpenCV', 'Linux'] },
+      { label: 'Inference', value: '7x', caption: '10 to 70 FPS', tech: ['Coral', 'OpenCV', 'Linux'] },
       { label: 'Sensors', value: '3', caption: 'depth, thermal, vision', tech: ['C++', 'Python'] },
       { label: 'Wearable', value: '1 Hz', caption: 'biometric stream', tech: ['Kotlin', 'Wear OS'] },
     ],
@@ -126,12 +126,12 @@ export const PROJECTS: Project[] = [
       ['EXERCISE RECOGNITION', 'Tells bench press, squat, deadlift, overhead press and row apart: 96 to 99% of sets right on people it never saw.'],
       ['REP COUNTING', 'Counts reps from the same accelerometer and gyroscope stream the watch records.'],
       ['WATCH AND PHONE APPS', 'A Wear OS recorder logs whole sessions at 50 Hz with zero gaps; the phone app labels sets and uploads them.'],
-      ['ANY WATCH, ANY ANGLE', "A shared sensor format converts other watches' data with no accuracy loss, and still works with the watch 15° off."],
+      ['ANY WATCH, ANY ANGLE', "A shared sensor format converts other watches' data with no accuracy loss, and still works with the watch 15 deg off."],
     ],
     stats: [
       { label: 'Accuracy', value: '96.3%', caption: 'honest LOOCV, from 99.9%', tech: ['scikit learn', 'PyTorch'] },
       { label: 'Benchmark', value: '98.6%', caption: '7,360 windows', tech: ['Python'] },
-      { label: 'Robustness', value: '7×', caption: 'misalignment tolerance', tech: ['PyTorch'] },
+      { label: 'Robustness', value: '7x', caption: 'misalignment tolerance', tech: ['PyTorch'] },
     ],
     stack: ['Python', 'PyTorch', 'scikit learn', 'MLflow', 'DVC', 'Kotlin', 'Wear OS', 'Spring Boot', 'RabbitMQ', 'PostgreSQL'],
     links: { github: `${GH}/Proprio`, article: 'https://dev.to/taimooraleem/building-proprio-bbb' },
@@ -331,10 +331,10 @@ export const EXPERIENCE: Chapter[] = [
   {
     logo: pic('experience/ignisxr', 'logo'),
     images: pics('experience/ignisxr'),
-    name: 'Chapter 3 · IgnisXR', num: '03', company: 'IGNISXR', section: 'MISSION LOG',
-    meta: 'Founding Engineer · Mar 2026 to Present · Toronto, ON',
+    name: 'Chapter 3 / IgnisXR', num: '03', company: 'IGNISXR', section: 'MISSION LOG',
+    meta: 'Founding Engineer / Mar 2026 to Present / Toronto, ON',
     cards: [
-      ['EDGE TPU', 'Integrated a Google Coral Edge TPU: 7× faster inference, from 10 to 70 FPS.'],
+      ['EDGE TPU', 'Integrated a Google Coral Edge TPU: 7x faster inference, from 10 to 70 FPS.'],
       ['TOF DETECTION', 'ToF person and door detection at 32 FPS with distance and bearing.'],
       ['VISION AND THERMAL', 'MobileNet SSD detections validated against live depth, plus thermal victim detection on an MLX90640 array.'],
       ['SENSOR FUSION', 'Multi threaded sensor fusion on Linux.'],
@@ -345,8 +345,8 @@ export const EXPERIENCE: Chapter[] = [
   {
     logo: pic('experience/dayforce', 'logo'),
     images: pics('experience/dayforce'),
-    name: 'Chapter 2 · Dayforce', num: '02', company: 'DAYFORCE', section: 'MISSION LOG',
-    meta: 'Software Developer Intern · Jan 2025 to Dec 2025 · Toronto, ON',
+    name: 'Chapter 2 / Dayforce', num: '02', company: 'DAYFORCE', section: 'MISSION LOG',
+    meta: 'Software Developer Intern / Jan 2025 to Dec 2025 / Toronto, ON',
     cards: [
       ['REST APIS', 'Optimized C#/.NET REST APIs for Wallet Gateway microservices with Azure DevOps CI/CD.'],
       ['KAFKA ETL', 'Maintained event driven Kafka ETL pipelines for live POS tips on a platform with $5B+ in disbursements.'],
@@ -359,8 +359,8 @@ export const EXPERIENCE: Chapter[] = [
   {
     logo: pic('experience/skill-squirrel', 'logo'),
     images: pics('experience/skill-squirrel'),
-    name: 'Chapter 1 · Skill Squirrel', num: '01', company: 'SKILL SQUIRREL', section: 'MISSION LOG',
-    meta: 'Jr. Software Developer · May 2024 to Nov 2024 · Mississauga, ON',
+    name: 'Chapter 1 / Skill Squirrel', num: '01', company: 'SKILL SQUIRREL', section: 'MISSION LOG',
+    meta: 'Jr. Software Developer / May 2024 to Nov 2024 / Mississauga, ON',
     cards: [
       ['GENAI PIPELINE', 'Python GenAI pipeline with Azure AI Vision and Azure OpenAI for badge enhancement via OCR and image generation.'],
       ['BADGE MAKER UI', 'React and TypeScript Badge Maker UI with live previews and state driven customization.'],
@@ -369,8 +369,8 @@ export const EXPERIENCE: Chapter[] = [
   {
     logo: pic('experience/sheridan-college', 'logo'),
     images: pics('experience/sheridan-college'),
-    name: 'Prologue · Sheridan College', num: '00', company: 'SHERIDAN COLLEGE', section: 'PROLOGUE',
-    meta: 'Honours Bachelor of Computer Science, Data Analytics · Sep 2021 to Apr 2026 · Oakville, ON',
+    name: 'Prologue / Sheridan College', num: '00', company: 'SHERIDAN COLLEGE', section: 'PROLOGUE',
+    meta: 'Honours Bachelor of Computer Science, Data Analytics / Sep 2021 to Apr 2026 / Oakville, ON',
     cards: [
       ['DEGREE', 'Honours Bachelor of Computer Science, Data Analytics.'],
       ['HONOURS', "Valedictorian Nominee, Batch of '26."],
@@ -429,7 +429,7 @@ export const AWARDS: Award[] = [
   },
   {
     event: 'GenAI Genesis, UofT', result: 'Best AI Hack using IBM Tech', team: 'Voxel team', year: '2026', project: 'voxel',
-    details: 'Voxel, an AR learning headset concept with generative 3D models, won Best AI Hack using IBM Tech. The prize was a tour of IBM’s Markham office.',
+    details: "Voxel, an AR learning headset concept with generative 3D models, won Best AI Hack using IBM Tech. The prize was a tour of IBM's Markham office.",
     images: pics('awards/genai-genesis-ibm'),
   },
   {
@@ -456,7 +456,7 @@ export const projectAwards = (id: string) => AWARDS.filter((a) => a.project === 
 export const awardSlides = (a: Award): SlideData[] =>
   a.images?.length ? a.images.map((src, i) => ({ src, label: `${a.event} ${i + 1}` })) : [{ label: `${a.event} photo` }];
 
-/** Experience › Leadership. Same shape and layout as the professional chapters. */
+/** Experience > Leadership. Same shape and layout as the professional chapters. */
 /** Index of a Leadership chapter by name (0 if missing), so links survive reordering. */
 export const leadershipIndex = (name: string) => Math.max(0, LEADERSHIP.findIndex((c) => c.name === name));
 
@@ -496,7 +496,7 @@ export const LEADERSHIP: Chapter[] = [
     logo: pic('leadership/visionhacks', 'logo'),
     images: pics('leadership/visionhacks'),
     name: 'VisionHacks', num: '05', company: 'VISIONHACKS', section: 'COMMAND LOG',
-    meta: 'Jan 30, 2027 · Sheridan College, Oakville',
+    meta: 'Jan 30, 2027 / Sheridan College, Oakville',
     cards: [
       ['EVENT', "Canada's largest computer vision hackathon."],
       ['ROLE', 'Coming soon.'],
@@ -536,7 +536,7 @@ export const LEADERSHIP: Chapter[] = [
     logo: pic('leadership/bearhacks-2025', 'logo'),
     images: pics('leadership/bearhacks-2025'),
     name: 'BearHacks 2025', num: '02', company: 'BEARHACKS 2025', section: 'COMMAND LOG',
-    meta: 'Co-organizer and mentor · GDG Sheridan Outreach Lead · Apr 2025',
+    meta: 'Co-organizer and mentor / GDG Sheridan Outreach Lead / Apr 2025',
     cards: [
       ['GOOGLE SPONSORSHIP', 'Secured $1,750+ from Google and set up the Best Use of TensorFlow prize track and two technical workshops.'],
       ['LOGISTICS', "Ran registrations and participant check-in for 260+ hackers at Sheridan's first hybrid hackathon."],
@@ -548,7 +548,7 @@ export const LEADERSHIP: Chapter[] = [
     logo: pic('leadership/hackville-2025', 'logo'),
     images: pics('leadership/hackville-2025'),
     name: 'Hackville 2025', num: '01', company: 'HACKVILLE 2025', section: 'COMMAND LOG',
-    meta: 'VP of Technology · Sheridan Hackademics Club · Mar 2024 to Jan 2025',
+    meta: 'VP of Technology / Sheridan Hackademics Club / Mar 2024 to Jan 2025',
     cards: [
       ['WEBSITE', "On the technology team that built hackville.io for Sheridan's flagship 36-hour hackathon."],
       ['GOOGLE SPONSORSHIP', 'Helped secure Google as a sponsor: a TensorFlow workshop and a Best Use of Google Cloud prize track ($520).'],
@@ -631,7 +631,7 @@ export const BLOGS: Blog[] = [
   },
   {
     id: 'capstone-journey',
-    title: 'My Capstone’s Journey from EOI to the First Place Award',
+    title: "My Capstone's Journey from EOI to the First Place Award",
     short: 'Capstone Journey',
     date: '2025-09-10',
     site: 'Medium',
@@ -663,11 +663,11 @@ export const BLOGS: Blog[] = [
 export const blogCover = (b: Blog) => b.cover ?? b.images?.[0]?.src;
 export const blogSlides = (b: Blog): SlideData[] =>
   b.images?.length ? b.images : [{ src: blogCover(b), label: b.title }];
-/** '2025-09-10' → 'SEP 10, 2025' */
+/** '2025-09-10' -> 'SEP 10, 2025' */
 export const blogDate = (d: string) =>
   new Date(`${d}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).toUpperCase();
 
-/** The résumé shown on the Résumé page, served from Google Drive (shared as "anyone with the link"). */
+/** The resume shown on the Resume page, served from Google Drive (shared as "anyone with the link"). */
 export const RESUME = {
   label: '',
   note: '',
@@ -681,7 +681,7 @@ export const RESUME = {
   download: `https://drive.google.com/uc?export=download&id=${RESUME_DRIVE_ID}`,
 };
 
-/** What each skill was used for in each project: "<skill>|<project>" → one line. */
+/** What each skill was used for in each project: "<skill>|<project>" -> one line. */
 export const SKILL_USE: Record<string, string> = {
   'Python|Proprio': 'The workout_ml package: data loading, feature pipelines, leave one person out evaluation, the rep counter and the inference service.',
   'Python|Cricket Coach': 'The computer vision and ML back end: ball tracking, pitch mapping and the shot recommendation model, served on Cloud Run.',
@@ -737,7 +737,7 @@ export const SKILLS: [string, [string, string[]][]][] = [
 
 export const PROFILE = {
   name: 'TAIMOOR ALEEM',
-  role: 'AI Engineer · Software Developer',
+  role: 'AI Engineer / Software Developer',
   status: 'Open to new grad roles',
   /** Current quest: the bar under your name (top right) fills one segment per finished phase. Update `done` as phases ship. */
   quest: { name: 'Proprio', done: 5, of: 14, project: 'proprio' },
@@ -750,13 +750,13 @@ export const PROFILE = {
     // meter: how many of the 10 bar segments under the tile light up.
     { value: String(AWARDS.length), label: 'Awards', caption: 'mostly hackathons', meter: Math.min(10, AWARDS.length) },
     { value: '21', label: 'Events Organized', caption: 'Google Developer Group - Sheridan', meter: 8 },
-    { value: '1000+', label: 'Hackers hosted', caption: 'BearHacks · Datathon · Hackville', meter: 10 },
+    { value: '1000+', label: 'Hackers hosted', caption: 'BearHacks / Datathon / Hackville', meter: 10 },
     { value: '22', label: 'Sponsors closed', caption: 'BearHacks 2026 ', meter: 9 },
   ],
   facts: [
     ['Based in', 'Toronto, ON'],
-    ['Education', "Hon. BCS, Data Analytics · Sheridan '26"],
-    ['Focus', 'Backend Systems · ML · CV'],
+    ['Education', "Hon. BCS, Data Analytics / Sheridan '26"],
+    ['Focus', 'Backend Systems / ML / CV'],
     ['Honours', 'Valedictorian Nominee'],
   ] as [string, string][],
 };
@@ -789,7 +789,7 @@ export interface Hobby {
   items?: { name: string; href?: string; site?: string }[];
 }
 
-/** Profile › Hobbies & interests. */
+/** Profile > Hobbies & interests. */
 /** Photo slideshows on hobby tiles. Off for now: photo hobbies show as plain tiles. */
 export const HOBBY_PHOTOS = false;
 

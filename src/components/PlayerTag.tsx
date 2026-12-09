@@ -10,7 +10,7 @@ export function Level({ value = 7, size = 'sm', suffix }: { value?: number; size
 
 interface PlayerTagProps {
   name?: string;
-  /** Omit to hide the ◆ level. */
+  /** Omit to hide the * level. */
   level?: number;
   /** Makes the tag a button (e.g. open Profile). */
   onClick?: () => void;
@@ -33,7 +33,7 @@ interface PlayerBlockProps {
   name?: string;
   initials?: string;
   status?: string;
-  /** Omit to hide the ◆ level line. */
+  /** Omit to hide the * level line. */
   level?: number;
   /** Filled segments of the bar. */
   xp?: number;

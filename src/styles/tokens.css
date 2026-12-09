@@ -1,170 +1,226 @@
 /* ============================================================================
-   DESIGN TOKENS
+   DESIGN TOKENS - Portfolio ASCII Theme
 
-   Every colour on the site is derived from the THEME KNOBS below.
-   Change a knob, and every shade, gradient, glow and panel that depends on it
-   follows. Try values live at  #/components  (Theme lab panel), then paste
-   the "Copy CSS" output over the knobs here.
+   The whole site is drawn out of printable 7-bit ASCII characters (0x20-0x7E).
+   A frame is  +  -  |  . A meter is  #  and  . . A selected row is  > . An
+   award is  *** . A cursor is  _ . There are no icons, no box-drawing glyphs
+   (U+2500 and up are missing from most Latin web font subsets, and one
+   fallback glyph pulls a whole drawing apart), no gradients and no rounding.
 
-   Colours use OKLCH:  oklch(lightness chroma hue)
-     lightness 0–1 (black → white), chroma 0–~0.3 (grey → vivid), hue 0–360.
-   Hue guide: 25 red · 50 orange · 85 gold · 140 green · 190 teal ·
-              250 blue · 290 violet · 330 pink
+   ONE MEASUREMENT: the character cell. JetBrains Mono advances 0.6em per
+   character, so the 15px body size gives a 9px cell exactly, on a 24px row.
+   Every width is a whole number of cells and every height a whole number of
+   rows. A 7px gap puts a dash run half a character past its corner and every
+   frame below it is wrong.
+
+   Two themes, same interface under two lights: phosphor (a terminal at night,
+   the default) and paper (the printout of the same screen). Paper is set on
+   <html data-theme="paper">.
+
+   The full system, with component guidelines:
+   https://claude.ai/artifact/PHtEfqCoWmcGun5oXZ7ha5
    ========================================================================== */
 :root {
-  /* ---------------------------------------------------------------- KNOBS */
-  --hue: 25;
-  /* background family (25 = red, 250 = blue) */
-  --alt-shift: -15;
-  /* Skills + Contact hue = --hue + this (try 180 for a contrast colour) */
-  --hue-alt: calc(var(--hue) + var(--alt-shift));
+  /* ------------------------------------------------------------ the grid */
+  --cell-x: 9px;   /* one character cell across */
+  --row: 24px;     /* one terminal row down */
+  --row-half: 12px;
+
+  --gap-1: 9px;
+  --gap-2: 18px;
+  --gap-3: 27px;
+  --gap-4: 36px;
+  --gap-6: 54px;
+  --gap-8: 72px;
+
+  /* --------------------------------------------------------- phosphor ink */
+  --a-bg: #0a0b0a;
+  --a-bg-inset: #060706;
+  --a-bg-raised: #101311;
+  --a-bg-panel: #151916;
+  --a-bg-hover: #1d231e;
+
+  --a-ink: #d9e5d6;        /* 15:1 on bg */
+  --a-ink-dim: #9aab97;    /* 7.8:1 */
+  --a-ink-faint: #798a77;  /* 5.3:1 - the dimmest text allowed anywhere */
+
+  --a-rule: #5a6458;       /* 3:1 - a frame that carries meaning */
+  --a-rule-dim: #2e352f;   /* decoration only: leaders, hatch, drawn numerals */
+
+  --a-amber: #ffb000;
+  --a-amber-dim: #c08400;
+  --a-cyan: #5fd7e8;
+  --a-green: #53d66f;
+  --a-red: #ff5f56;
+
+  --a-scanline: 0.05;
+  --a-ghost: 0.35;
+
+  /* Knobs kept so the theme lab at #/components still has something to turn.
+     The palette no longer derives from them: an ASCII interface has one ink
+     per job, not a hue wheel. --glow drives the scanline wash. */
+  --hue: 120;
+  --hue-alt: 120;
+  --alt-shift: 0;
   --vivid: 1;
-  /* background saturation: 0 grey · 1 default · 1.5 punchy */
-  --light: 0.7;
-  /* background brightness: 0.8 darker · 1 default · 1.2 lighter */
+  --light: 1;
   --glow: 1;
-  /* strength of the soft lights/bokeh: 0 off · 1 default */
-  --tint: 0.012;
-  /* how much panels and cards pick up --hue (0 = neutral grey) */
-
+  --tint: 0;
   --hue-accent: 80;
-  /* amber / gold highlights, Résumé, selection strip */
-  --hue-info: 225;
-  /* blue sub-labels, links, the line beside your name */
+  --hue-info: 190;
   --hue-alert: 25;
-  /* "Incoming transmission" box */
   --hue-new: 150;
-  /* green NEW badges */
-  --hue-neutral: 90;
-  /* the warm off-white of titles and selected rows */
+  --hue-neutral: 120;
+}
 
-  /* --------------------------------------------- background shade scale */
-  /* Lightness/chroma steps; hue comes from the knobs. 950 = darkest. */
-  --bg-950: oklch(calc(0.141 * var(--light)) calc(0.009 * var(--vivid)) var(--hue));
-  --bg-900: oklch(calc(0.171 * var(--light)) calc(0.021 * var(--vivid)) var(--hue));
-  --bg-850: oklch(calc(0.179 * var(--light)) calc(0.037 * var(--vivid)) var(--hue));
-  --bg-800: oklch(calc(0.193 * var(--light)) calc(0.029 * var(--vivid)) var(--hue));
-  --bg-750: oklch(calc(0.211 * var(--light)) calc(0.045 * var(--vivid)) var(--hue));
-  --bg-700: oklch(calc(0.249 * var(--light)) calc(0.062 * var(--vivid)) var(--hue));
-  --bg-600: oklch(calc(0.288 * var(--light)) calc(0.077 * var(--vivid)) var(--hue));
-  --bg-500: oklch(calc(0.340 * var(--light)) calc(0.085 * var(--vivid)) var(--hue));
-  --bg-450: oklch(calc(0.373 * var(--light)) calc(0.106 * var(--vivid)) var(--hue));
-  --bg-400: oklch(calc(0.400 * var(--light)) calc(0.115 * var(--vivid)) var(--hue));
+/* ------------------------------------------------------------------ paper */
+[data-theme='paper'] {
+  --a-bg: #f4f1e8;
+  --a-bg-inset: #fbf9f3;
+  --a-bg-raised: #eae6da;
+  --a-bg-panel: #e3dece;
+  --a-bg-hover: #dcd5c2;
 
-  --alt-900: oklch(calc(0.148 * var(--light)) calc(0.028 * var(--vivid)) var(--hue-alt));
-  --alt-800: oklch(calc(0.203 * var(--light)) calc(0.054 * var(--vivid)) var(--hue-alt));
-  --alt-700: oklch(calc(0.233 * var(--light)) calc(0.058 * var(--vivid)) var(--hue-alt));
-  --alt-500: oklch(calc(0.317 * var(--light)) calc(0.101 * var(--vivid)) var(--hue-alt));
+  --a-ink: #1b1a16;
+  --a-ink-dim: #4a473e;
+  --a-ink-faint: #6f6a5c;
 
-  /* scenes: the full-screen backgrounds */
-  --scene-home: linear-gradient(170deg, var(--bg-800) 0%, var(--bg-600) 38%, var(--bg-850) 72%, var(--bg-950) 100%);
-  --scene-haze: linear-gradient(170deg, var(--bg-800) 0%, var(--bg-700) 40%, var(--bg-900) 80%);
-  --scene-dark: linear-gradient(180deg, var(--bg-950) 0%, var(--bg-900) 50%, var(--bg-950) 100%);
-  --scene-comms: linear-gradient(165deg, var(--alt-900) 0%, var(--alt-700) 45%, var(--alt-800) 75%, var(--alt-900) 100%);
-  --scene-boot: linear-gradient(170deg, var(--bg-700) 0%, var(--bg-500) 45%, var(--bg-850) 100%);
+  --a-rule: #8a8372;
+  --a-rule-dim: #c9c2b0;
 
-  /* scene glows: "L C H" triples used as oklch(var(--glow-x) / alpha) */
-  --glow-warm: 0.678 calc(0.152 * var(--vivid)) calc(var(--hue) + 4);
-  /* big soft light */
-  --glow-warm-2: 0.730 calc(0.138 * var(--vivid)) calc(var(--hue) + 14);
-  --glow-warm-3: 0.589 calc(0.130 * var(--vivid)) var(--hue);
-  --glow-hot: 0.876 calc(0.069 * var(--vivid)) calc(var(--hue) + 16);
-  /* small bright bokeh */
-  --glow-dark: 0.573 calc(0.168 * var(--vivid)) calc(var(--hue) + 5);
-  /* corner light, dark screens */
-  --glow-comms: 0.529 calc(0.184 * var(--vivid)) calc(var(--hue-alt) + 6);
-  --glow-comms-2: 0.595 calc(0.175 * var(--vivid)) calc(var(--hue-alt) + 6);
-  --glow-cool: 0.894 calc(0.058 * var(--vivid)) calc(var(--hue-alt) - 5);
-  --glow-spark: 0.760 0.135 calc(var(--hue-accent) - 6);
-  /* amber sparks */
+  --a-amber: #a35a00;
+  --a-amber-dim: #7a4300;
+  --a-cyan: #0f6b86;
+  --a-green: #1f7a3a;
+  --a-red: #b3261e;
 
-  /* -------------------------------------------------- surface scale */
-  /* Dark, nearly neutral panels that pick up a hint of --hue. "L C H" triples. */
-  --sf: 0.167 var(--tint) var(--hue);
-  /* panels, info boxes */
-  --sf-hover: 0.240 calc(var(--tint) * 1.2) var(--hue);
-  --sf-warm: 0.325 calc(var(--tint) * 1.8) var(--hue);
-  /* warm media wash */
-  --sf-alert: 0.200 0.050 var(--hue-alert);
-  /* transmission window */
+  --a-scanline: 0;   /* paper does not glow and does not scan */
+  color-scheme: light;
+}
+
+:root {
+  /* ------------------------------------------- background shade scale */
+  /* Kept by name for the layout files. In ASCII there is no shade ramp:
+     four surfaces do everything, and every "step" below resolves to one. */
+  --bg-950: var(--a-bg);
+  --bg-900: var(--a-bg);
+  --bg-850: var(--a-bg);
+  --bg-800: var(--a-bg);
+  --bg-750: var(--a-bg-inset);
+  --bg-700: var(--a-bg-raised);
+  --bg-600: var(--a-bg-raised);
+  --bg-500: var(--a-bg-panel);
+  --bg-450: var(--a-bg-panel);
+  --bg-400: var(--a-bg-panel);
+
+  --alt-900: var(--a-bg);
+  --alt-800: var(--a-bg);
+  --alt-700: var(--a-bg-raised);
+  --alt-500: var(--a-bg-panel);
+
+  /* scenes: flat ground. No gradient, no bokeh, no haze. */
+  --scene-home: var(--a-bg);
+  --scene-haze: var(--a-bg);
+  --scene-dark: var(--a-bg);
+  --scene-comms: var(--a-bg);
+  --scene-boot: var(--a-bg);
+
+  /* scene glows: "L C H" triples consumed as oklch(var(--glow-x) / a).
+     All at zero chroma and zero lightness, so every remaining radial
+     gradient in the layout resolves to nothing. */
+  --glow-warm: 0 0 0;
+  --glow-warm-2: 0 0 0;
+  --glow-warm-3: 0 0 0;
+  --glow-hot: 0 0 0;
+  --glow-dark: 0 0 0;
+  --glow-comms: 0 0 0;
+  --glow-comms-2: 0 0 0;
+  --glow-cool: 0 0 0;
+  --glow-spark: 0 0 0;
+
+  /* -------------------------------------------------- surface triples */
+  --sf: 0 0 0;
+  --sf-hover: 0 0 0;
+  --sf-warm: 0 0 0;
+  --sf-alert: 0 0 0;
 
   /* ---------------------------------------------------- text */
-  --c-text: #FFFFFF;
-  --c-title: oklch(0.979 0.012 var(--hue-neutral));
-  --c-inactive: oklch(0.769 0.024 var(--hue-neutral));
-  --c-disabled: oklch(0.769 0.024 var(--hue-neutral) / 0.4);
-  --c-muted: rgba(255, 255, 255, 0.72);
-  --c-faint: rgba(255, 255, 255, 0.6);
-  --c-ghost: rgba(255, 255, 255, 0.12);
+  --c-text: var(--a-ink);
+  --c-title: var(--a-ink);
+  --c-inactive: var(--a-ink-faint);
+  --c-disabled: color-mix(in srgb, var(--a-ink-faint) 35%, transparent);
+  --c-muted: var(--a-ink-dim);
+  --c-faint: var(--a-ink-faint);
+  --c-ghost: var(--a-rule-dim);
+  --c-cursor: var(--a-amber);
 
   /* ---------------------------------------------------- surfaces */
-  --c-page: var(--bg-950);
-  --c-selected: oklch(0.922 0.015 var(--hue-neutral));
-  --c-on-selected: oklch(0.178 0.003 var(--hue-neutral));
-  --c-panel: oklch(var(--sf) / 0.78);
-  --c-panel-soft: oklch(var(--sf) / 0.6);
-  --c-bar: rgba(0, 0, 0, 0.38);
-  --c-bar-disabled: rgba(0, 0, 0, 0.25);
-  --c-hover: rgba(255, 255, 255, 0.14);
-  --c-card: rgba(255, 255, 255, 0.05);
-  --c-stat: oklch(0.296 calc(var(--tint) * 0.8) var(--hue) / 0.62);
-  --c-hair: rgba(255, 255, 255, 0.35);
+  --c-page: var(--a-bg);
+  --c-selected: var(--a-ink);        /* reverse video: ink becomes the ground */
+  --c-on-selected: var(--a-bg);
+  --c-panel: var(--a-bg-panel);
+  --c-panel-soft: var(--a-bg-raised);
+  --c-bar: var(--a-bg-raised);
+  --c-bar-disabled: var(--a-bg-raised);
+  --c-hover: var(--a-bg-hover);
+  --c-card: var(--a-bg-raised);
+  --c-stat: var(--a-bg-raised);
+  --c-hair: var(--a-rule);
 
   /* ---------------------------------------------------- accents */
-  --c-amber: oklch(0.82 0.14 var(--hue-accent));
-  --c-gold: oklch(0.84 0.15 calc(var(--hue-accent) + 5));
-  --c-special: oklch(0.763 0.138 calc(var(--hue-accent) + 3));
-  --c-special-focus: oklch(0.863 0.149 calc(var(--hue-accent) + 5));
-  --c-focus: oklch(0.70 0.17 calc(var(--hue-accent) - 32));
-  --c-highlight: oklch(0.888 0.182 calc(var(--hue-accent) + 17));
-  /* first award row, selected network */
-  --c-blue: oklch(0.86 0.07 var(--hue-info));
-  --c-link: oklch(0.80 0.09 calc(var(--hue-info) + 10));
-  --c-hero-rule: oklch(0.841 0.069 calc(var(--hue-info) + 10));
-  /* line beside the name */
-  --c-logbook-gem: oklch(0.68 0.12 calc(var(--hue-info) + 20));
-  --c-new: oklch(0.78 0.15 var(--hue-new));
-  --c-alert: oklch(0.66 0.17 var(--hue-alert));
+  /* One brand ink. Gold, special, focus and highlight were four names for
+     the same amber, so they are one value now. */
+  --c-amber: var(--a-amber);
+  --c-gold: var(--a-amber);
+  --c-special: var(--a-amber);
+  --c-special-focus: var(--a-amber);
+  --c-focus: var(--a-amber);
+  --c-highlight: var(--a-amber);
+  --c-amber-dim: var(--a-amber-dim);
+  --c-blue: var(--a-cyan);
+  --c-link: var(--a-cyan);
+  --c-hero-rule: var(--a-rule);
+  --c-logbook-gem: var(--a-cyan);
+  --c-new: var(--a-green);
+  --c-alert: var(--a-red);
 
   /* ---------------------------------------------------- component colours */
-  --c-award-row: oklch(calc(0.36 * var(--light)) calc(0.11 * var(--vivid)) calc(var(--hue) - 3));
-  --c-tab: rgba(255, 255, 255, 0.75);
-  --c-on-tab: oklch(0.218 0 0);
+  --c-award-row: var(--a-bg-raised);
+  --c-tab: var(--a-ink);
+  --c-on-tab: var(--a-bg);
 
-  --c-btn-border: rgba(255, 255, 255, 0.55);
-  --c-btn-fill: oklch(0.218 var(--tint) var(--hue));
-  --c-btn-fill-hover: oklch(0.321 calc(var(--tint) * 1.1) var(--hue));
-  --c-btn-fill-disabled: oklch(0.203 calc(var(--tint) * 0.8) var(--hue));
+  --c-btn-border: var(--a-rule);
+  --c-btn-fill: transparent;
+  --c-btn-fill-hover: var(--a-ink);
+  --c-btn-fill-disabled: transparent;
 
-  --c-media: oklch(0.265 calc(var(--tint) * 1.3) var(--hue));
-  --c-media-tile: oklch(0.294 calc(var(--tint) * 1.4) var(--hue));
-  --c-result-border: oklch(0.393 calc(0.122 * var(--vivid)) var(--hue));
-  --c-result-glow: oklch(0.633 calc(0.189 * var(--vivid)) calc(var(--hue) + 6) / 0.45);
-  --c-result-bg: oklch(0.187 calc(0.028 * var(--vivid)) var(--hue));
-  --c-result-title: oklch(0.221 calc(0.062 * var(--vivid)) var(--hue) / 0.9);
-  --c-portrait-bg: oklch(0.209 0.047 var(--hue-alert));
+  --c-media: var(--a-bg-inset);
+  --c-media-tile: var(--a-bg-inset);
+  --c-result-border: var(--a-rule);
+  --c-result-glow: transparent;
+  --c-result-bg: var(--a-bg-raised);
+  --c-result-title: var(--a-bg-raised);
+  --c-portrait-bg: var(--a-bg-inset);
 
   /* ---------------------------------------------------- type */
-  /* Saira (regular width): clean and slightly sporty. One family everywhere; labels use
-     tabular figures so dates and counters still line up. */
-  --f-ui: 'Saira', system-ui, sans-serif;
-  --f-display: 'Saira', system-ui, sans-serif;
-  --f-mono: 'Saira', system-ui, sans-serif;
-  /* Elegant script for the name on the home screen. */
-  --f-script: 'Great Vibes', 'Saira', cursive;
-  --ts: 0 1px 3px rgba(0, 0, 0, 0.45);
+  /* One family. The variable Latin subset covers 400-700, and the theme only
+     ever draws characters that exist in every font: 0x20 to 0x7E. */
+  --f-ui: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --f-display: var(--f-ui);
+  --f-mono: var(--f-ui);
+  --f-script: var(--f-ui);   /* there is no script face in a terminal */
+  --ts: none;                /* and no text shadow */
 
-  /* hatch used by media placeholders */
-  --hatch: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.06) 0 1px, rgba(0, 0, 0, 0) 1px 10px);
+  /* The hatch is characters now (see .media in components.css). Kept at none
+     so any background that still reaches for it draws nothing. */
+  --hatch: none;
 
-  --dur: 160ms;
+  --dur: 90ms;               /* state changes redraw, they do not ease */
   color-scheme: dark;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :root {
-    --dur: 0ms;
-  }
+  :root { --dur: 0ms; }
 }
 
 *,
@@ -180,6 +236,9 @@ body {
   background: var(--c-page);
   color: var(--c-text);
   font-family: var(--f-ui);
+  font-size: 15px;
+  line-height: var(--row);
+  font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
 }
@@ -192,11 +251,18 @@ a {
 button {
   font: inherit;
   color: inherit;
+  letter-spacing: inherit;
 }
 
+/* Keyboard focus is reverse video, the way a terminal has always shown it.
+   Controls that invert themselves drop the outline; everything else keeps a
+   square amber one - never a ring, which would draw a rounded rectangle. */
 :focus-visible {
   outline: 1px solid var(--c-amber);
-  outline-offset: 2px;
+  outline-offset: 0;
 }
-/* Labels that used a monospace font keep aligned digits. */
-body { font-variant-numeric: tabular-nums; }
+
+::selection {
+  background: var(--c-selected);
+  color: var(--c-on-selected);
+}

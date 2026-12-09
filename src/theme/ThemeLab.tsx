@@ -60,7 +60,7 @@ export function ThemeLab() {
               const isHue = k.name === 'hue' || k.name.startsWith('hue-');
               return (
                 <label key={k.name} className="lab__row">
-                  <span className="lab__label">{k.label}{k.hint && <em> · {k.hint}</em>}</span>
+                  <span className="lab__label">{k.label}{k.hint && <em> / {k.hint}</em>}</span>
                   <input
                     type="range"
                     className={isHue ? 'lab__range lab__range--hue' : 'lab__range'}

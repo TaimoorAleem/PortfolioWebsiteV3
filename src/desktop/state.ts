@@ -40,7 +40,7 @@ export const D_MENU = [
   { id: 'about', label: 'AWARDS' },
   { id: 'blogs', label: 'BLOGS' },
   { id: 'contact', label: 'CONTACT' },
-  { id: 'resume', label: 'RÉSUMÉ', special: true },
+  { id: 'resume', label: 'RESUME', special: true },
 ] as const satisfies readonly { id: string; label: string; subs?: readonly string[]; isNew?: boolean; special?: boolean }[];
 
 export const skillRows = () => SKILLS.flatMap(([group, rows]) => rows.map(([name, vals]) => ({ group, name, vals })));
@@ -76,7 +76,7 @@ export function dFromHash(hash: string, cur: DState): Partial<DState> {
     case 'awards': return { screen: 'awards' };
     case 'blogs':
     case 'blog': return { screen: 'blogs', blogIdx: Math.max(0, BLOGS.findIndex((x) => x.id === b)) };
-    // Older links: #/about/networks moved to Experience › Leadership; #/about was the awards page.
+    // Older links: #/about/networks moved to Experience > Leadership; #/about was the awards page.
     case 'about': return b === 'networks' ? { screen: 'leadership' } : { screen: 'awards' };
     case 'resume': return { screen: 'resume' };
     case 'profile':
@@ -90,7 +90,7 @@ export function dFromHash(hash: string, cur: DState): Partial<DState> {
 
 export const D_TITLES: Partial<Record<DScreen, string>> = {
   profile: 'PROFILE', experience: 'CAMPAIGN', leadership: 'MULTIPLAYER', projects: 'PROJECTS',
-  skills: 'LOADOUT CONFIG', awards: 'AWARDS', blogs: 'DEV LOGS', contact: 'COMMS', resume: 'RÉSUMÉ',
+  skills: 'LOADOUT CONFIG', awards: 'AWARDS', blogs: 'DEV LOGS', contact: 'COMMS', resume: 'RESUME',
 };
 
 export const D_SCENE: Record<DScreen, 'A' | 'B' | 'C'> = {

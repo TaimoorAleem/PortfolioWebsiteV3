@@ -1,4 +1,6 @@
 export * from './Primitives';
+export { Banner } from './Banner';
+export { draw, drawnCells } from './ascii';
 export * from './PlayerTag';
 export * from './Menu';
 export * from './ListBar';

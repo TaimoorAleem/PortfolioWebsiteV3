@@ -65,7 +65,7 @@ export function fromHash(hash: string, cur: AppState): Partial<AppState> {
     case 'awards': return { screen: 'about' };
     case 'blogs':
     case 'blog': return { screen: 'blogs', blogIdx: Math.max(0, BLOGS.findIndex((x) => x.id === b)) };
-    // Older links: #/about/networks moved to Experience › Leadership; #/about was the awards page.
+    // Older links: #/about/networks moved to Experience > Leadership; #/about was the awards page.
     case 'about': return b === 'networks' ? { screen: 'experience', expTab: 1 } : { screen: 'about' };
     case 'resume': return { screen: 'resume' };
     case 'profile':
