@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { LoadingScreen, MobilePromptBar } from '../components';
 import { mobileGlows } from '../theme/glowLayout';
 import { AsciiBackdrop } from '../shared/AsciiBackdrop';
+import { FluidBackdrop } from '../shared/FluidBackdrop';
 import { INITIAL, PARENT, fromHash, toHash, type AppState, type ScreenId } from './state';
 import {
   AboutScreen, BlogsScreen, ContactScreen, ExperienceScreen, HomeScreen, MENU, ProfileScreen, ProjectsScreen,
@@ -146,6 +147,7 @@ export function MobileApp({ routing = true, boot = routing, initial }: MobileApp
       {(['home', 'haze', 'dark', 'comms'] as const).map((k) => (
         <div key={k} className={`scene scene--${k}`} style={{ opacity: scene === k ? 1 : 0 }} aria-hidden />
       ))}
+      <FluidBackdrop />
       <AsciiBackdrop />
       <div className="m-screen">
         <main className="m-stage" data-phase={phase} key={s.screen}>

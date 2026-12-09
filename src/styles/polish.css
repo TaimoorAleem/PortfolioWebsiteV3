@@ -246,3 +246,5 @@
 .d-mission .d-para, .m-mission .m-para { margin: 0; line-height: 22px; }
 /* Summary values one size down so each fits on one line ("Hon. BCS, Data Analytics / Sheridan '26"). */
 .d-prof .settings-row__value { font-size: 13px; white-space: nowrap; }
+/* Liquid swirl under the ASCII rain: drawn small, scaled up soft. */
+.fluid-bg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; image-rendering: auto; }
