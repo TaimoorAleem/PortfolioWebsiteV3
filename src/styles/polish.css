@@ -29,8 +29,16 @@
 /* --------------------------------------------- profile stat progress bars */
 /* Segmented bar along the bottom edge of each stat card (the earlier design). */
 .d-pstat, .m-pstat { position: relative; }
-.d-pstat { padding-bottom: calc(var(--row-half) + 8px); }
-.m-pstat { padding-bottom: 16px; }
+/* Even padding on every side (the bar sits in the bottom padding), tight line heights so a
+   two-line caption doesn't open a gap, and content pinned to the top of the card. */
+.d-pstat { padding: 14px 18px 22px; gap: 4px; justify-content: flex-start; }
+.d-pstat__value { line-height: 32px; }
+.d-pstat__label { line-height: 18px; }
+.d-pstat__caption { line-height: 16px; }
+.m-pstat { padding: 12px 12px 20px; gap: 4px; justify-content: flex-start; }
+.m-pstat__value { line-height: 30px; }
+.m-pstat__label { line-height: 18px; }
+.m-pstat__caption { line-height: 16px; }
 .meter {
   position: absolute; left: 0; right: 0; bottom: 0; height: 3px;
   display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 3px;
