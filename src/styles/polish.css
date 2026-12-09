@@ -68,7 +68,11 @@
   position: static; height: auto; min-height: 32px; line-height: 16px; padding: 4px var(--cell-x);
   white-space: normal; background: none; font-size: 11px; line-height: 15px;
 }
-.d-latest { top: 372px; }
+/* Home: the name + menu block and the news panel share one vertical centre, midway
+   between the "currently working on" banner and the prompt bar. */
+.d-hero { top: 276px; }
+.d-menu { top: 444px; }
+.d-latest { top: 283px; }
 /* The news title fits on one line. */
 .d-latest__title { font-size: 13px; letter-spacing: 0.02em; white-space: nowrap; }
 
