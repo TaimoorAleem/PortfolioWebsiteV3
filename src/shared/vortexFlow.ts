@@ -16,6 +16,7 @@ export const STEPS_PER_FRAME = 3;  // lattice steps per drawn frame
 export const WARM_STEPS = 1800;    // steps before the street counts as developed
 export const DYE_FADE = 0.9998;    // per step: flank dye slowly spends itself downstream
 export const RAKE = 9;             // cells between the streak lines of the open current
+export const SPREAD = 0.04;        // sideways drift of the wake, cells/step at full strength (~18 deg at U0)
 /** Cheap stable hash of an integer to [0, 1). */
 const hash = (n: number) => {
   const v = Math.sin(n * 127.1 + 311.7) * 43758.5453;
@@ -25,8 +26,8 @@ const hash = (n: number) => {
 /**
  * Dye strength of the undisturbed current at grid position (x, y) after `steps` steps.
  * The current is marked by thin lines RAKE cells apart, each a train of streaks that
- * travel downstream at the free-stream speed: a bright head, a tail fading behind it,
- * then a gap. Every line has its own streak length, spacing and phase. The solver
+ * travel downstream at the free-stream speed: each line is continuous, with a brighter
+ * band moving along it. Every line has its own band spacing, sharpness and phase. The solver
  * releases exactly this at its inlet, so the same function describes the open current
  * outside the simulated strip.
  */
@@ -37,8 +38,11 @@ export const streak = (x: number, y: number, steps: number) => {
   const period = (28 + 28 * hash(k)) / U0;          // steps between streak heads
   const t = (steps - x / U0) / period + hash(k + 71) * 9;
   const u = t - Math.floor(t);                      // 0 at the head, growing back along the tail
-  const lit = 0.42 + 0.3 * hash(k + 137);
-  return u < lit ? 1 - 0.72 * (u / lit) : 0;
+  // No gaps: the line is always there, and a brighter band travels along it. The band's
+  // sharpness varies per line so the lines don't pulse in step.
+  const sharp = 1.2 + 2.2 * hash(k + 137);
+  const band = Math.pow(0.5 + 0.5 * Math.cos(2 * Math.PI * u), sharp);
+  return 0.3 + 0.7 * band;
 };
 
 /** The flow solver plus its dye. No DOM in here. */
@@ -53,6 +57,7 @@ export function createFlow() {
   const hats = [new Float32Array(N), new Float32Array(N), new Float32Array(N)];
   const outs = [new Float32Array(N), new Float32Array(N), new Float32Array(N)];
   const from = new Int32Array(N);
+  const drift = new Float32Array(N);
   let solidCells: number[] = [];
   let bleedA: number[] = [], bleedB: number[] = [];
   let steps = 0, sinceDye = 0, wander = 0;
@@ -171,7 +176,28 @@ export function createFlow() {
    * step forward, step back, correct by half the round-trip error. Keeps the bands thin
    * where plain semi-Lagrangian advection would smear them out.
    */
+  /**
+   * The wake fans out: dye behind the body drifts away from the centre line, more the
+   * further downstream it is. How strongly varies from lump to lump (a smooth random
+   * value carried along with the eddies), so some lumps swing far out and some stay close.
+   * The drift fades well before the strip's edges, so the open current there stays straight.
+   */
+  const updateDrift = () => {
+    const carry = 0.85 * U0 * steps;                 // eddies travel a little slower than the stream
+    for (let x = 0; x < NX; x++) {
+      const ramp = Math.min(1, Math.max(0, (x - BODY_X - 6) / 55));
+      if (ramp === 0) { for (let y = 0; y < NY; y++) drift[x + y * NX] = 0; continue; }
+      const p = (x - carry) / 14, k = Math.floor(p), f = p - k, sm = f * f * (3 - 2 * f);
+      const vary = 0.25 + 1.1 * (hash(k + 911) * (1 - sm) + hash(k + 912) * sm);
+      for (let y = 0; y < NY; y++) {
+        const off = y - BODY_Y, env = Math.exp(-(off * off) / (2 * 30 * 30));
+        drift[x + y * NX] = SPREAD * Math.tanh(off / 5) * ramp * vary * env;
+      }
+    }
+  };
+
   const advectAll = (dt: number, fadeAB: number) => {
+    updateDrift();
     const f0 = dyes[0], f1 = dyes[1], f2 = dyes[2];
     const h0 = hats[0], h1 = hats[1], h2 = hats[2];
     const o0 = outs[0], o1 = outs[1], o2 = outs[2];
@@ -179,7 +205,7 @@ export function createFlow() {
     // Forward: where did the fluid now at each cell come from?
     for (let y = 1; y < NY - 1; y++) {
       for (let i = 1 + y * NX, x = 1; x < NX - 1; x++, i++) {
-        let fx = x - ux[i] * dt, fy = y - uy[i] * dt;
+        let fx = x - ux[i] * dt, fy = y - (uy[i] + drift[i]) * dt;
         fx = fx < 0 ? 0 : fx > maxX ? maxX : fx;
         fy = fy < 0 ? 0 : fy > maxY ? maxY : fy;
         const x0 = fx | 0, y0 = fy | 0, tx = fx - x0, ty = fy - y0, j = x0 + y0 * NX;
@@ -194,7 +220,7 @@ export function createFlow() {
     for (let y = 1; y < NY - 1; y++) {
       for (let i = 1 + y * NX, x = 1; x < NX - 1; x++, i++) {
         if (solid[i]) { o0[i] = 0; o1[i] = 0; o2[i] = 0; continue; }
-        let fx = x + ux[i] * dt, fy = y + uy[i] * dt;
+        let fx = x + ux[i] * dt, fy = y + (uy[i] + drift[i]) * dt;
         fx = fx < 0 ? 0 : fx > maxX ? maxX : fx;
         fy = fy < 0 ? 0 : fy > maxY ? maxY : fy;
         const x0 = fx | 0, y0 = fy | 0, tx = fx - x0, ty = fy - y0, j = x0 + y0 * NX;
@@ -202,10 +228,12 @@ export function createFlow() {
         const s = from[i];
         let v = h0[i] + 0.5 * (f0[i] - (h0[j] * w00 + h0[j + 1] * w10 + h0[j + NX] * w01 + h0[j + NX + 1] * w11));
         let lo = Math.min(f0[s], f0[s + 1], f0[s + NX], f0[s + NX + 1]), hi = Math.max(f0[s], f0[s + 1], f0[s + NX], f0[s + NX + 1]);
-        o0[i] = (v < lo ? lo : v > hi ? hi : v) * fadeAB;
+        // Spreading thins the dye: scale by the stretch the drift applies here.
+        const thin = Math.max(0.2, 1 - dt * (drift[i + NX] - drift[i - NX]) * 0.5);
+        o0[i] = (v < lo ? lo : v > hi ? hi : v) * fadeAB * thin;
         v = h1[i] + 0.5 * (f1[i] - (h1[j] * w00 + h1[j + 1] * w10 + h1[j + NX] * w01 + h1[j + NX + 1] * w11));
         lo = Math.min(f1[s], f1[s + 1], f1[s + NX], f1[s + NX + 1]); hi = Math.max(f1[s], f1[s + 1], f1[s + NX], f1[s + NX + 1]);
-        o1[i] = (v < lo ? lo : v > hi ? hi : v) * fadeAB;
+        o1[i] = (v < lo ? lo : v > hi ? hi : v) * fadeAB * thin;
         v = h2[i] + 0.5 * (f2[i] - (h2[j] * w00 + h2[j + 1] * w10 + h2[j + NX] * w01 + h2[j + NX + 1] * w11));
         lo = Math.min(f2[s], f2[s + 1], f2[s + NX], f2[s + NX + 1]); hi = Math.max(f2[s], f2[s + 1], f2[s + NX], f2[s + NX + 1]);
         o2[i] = v < lo ? lo : v > hi ? hi : v;

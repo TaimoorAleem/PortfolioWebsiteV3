@@ -10,7 +10,7 @@ import { BODY_D, BODY_X, BODY_Y, NX, NY, STEPS_PER_FRAME, U0, WARM_STEPS, create
  *   along the diagonal. The logo's own box, at its true size and angle, is the solid body.
  *   Reynolds number is about 230, so the wake goes unstable by itself and sheds a von
  *   Karman vortex street: nothing about the eddies is drawn by formula.
- * - The open current is shown as trains of streaks (bright head, fading tail) released
+ * - The open current is shown as continuous lines with a brighter band travelling along them, released
  *   across the whole inflow and carried downstream. They run straight where nothing
  *   disturbs them, split around the logo, and sway and fold where the wake reaches them.
  * - On load the page is empty; the current sweeps in from the top-right corner, and the
@@ -192,7 +192,8 @@ export function VortexBackdrop() {
           const near = 0.3 + 0.7 * smooth(40, 260, Math.hypot(rx, ry));
           const heat = Math.min(1, 2.3 * Math.pow(a + b, 0.75)) * near;
           const wakeAlpha = heat < 0.14 ? 0 : 0.1 + 0.34 * heat;
-          const lineAlpha = c < 0.19 ? 0 : 0.12 + 0.17 * Math.min(1, c);
+          // Open-current lines: always present, opacity rising with the travelling band.
+          const lineAlpha = c < 0.19 ? 0 : 0.05 + 0.3 * Math.min(1, c);
           if (wakeAlpha === 0 && lineAlpha === 0) continue;
 
           // Glyph from the local heading on screen (y runs down).
