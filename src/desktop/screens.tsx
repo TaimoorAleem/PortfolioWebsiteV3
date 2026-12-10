@@ -300,6 +300,7 @@ function DChapters({ set, go, list, idx, tab }: DCtx & { list: Chapter[]; idx: n
         <div className={`d-exp__cols${hasLog && hasEvents ? ' d-exp__cols--2' : ''}`}>
           {hasLog && (
             <div className="d-exp__col">
+              {e.intro && <p className="d-para d-exp__intro">{e.intro}</p>}
               {/* The website button sits on the log's header row, above the log. */}
               <div className="d-exp__head">
                 <span className="section-header">{e.section}</span>

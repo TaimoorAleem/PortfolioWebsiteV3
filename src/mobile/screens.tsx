@@ -288,6 +288,7 @@ export function ExperienceScreen({ s, set }: Ctx) {
             <CutCornerButton href={e.btn.href} disabled={!e.btn.href}>{e.btn.label}</CutCornerButton>
           </div>
         )}
+        {e.intro && <p className="m-para m-exp__intro">{e.intro}</p>}
         {e.cards.length > 0 && <SectionHeader style={{ marginTop: 6 }}>{e.section}</SectionHeader>}
         {e.cards.length > 0 && (
           <div className="m-log">

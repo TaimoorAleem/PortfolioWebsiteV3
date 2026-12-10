@@ -315,6 +315,8 @@ export interface Chapter {
   section: string;
   cards: [string, string][];
   extra?: string;
+  /** A short paragraph shown above the log, e.g. what the company makes. */
+  intro?: string;
   btn?: ActionLink;
   /** Gallery photos, read from media/experience|leadership/<id>/. Placeholders show until set. */
   images?: string[];
@@ -338,7 +340,7 @@ export const EXPERIENCE: Chapter[] = [
   {
     logo: pic('experience/ignisxr', 'logo'),
     images: pics('experience/ignisxr'),
-    lead: true,
+    intro: 'IgnisXR builds Ember, a hands-free heads-up display that clips onto the SCBA masks firefighters already wear. A depth sensor maps the room through smoke where cameras go blind, on-device AI picks out victims, and the incident commander sees what each firefighter sees.',
     name: 'Chapter 3 / IgnisXR', num: '03', company: 'IGNISXR', section: 'MISSION LOG',
     meta: 'Founding Engineer / Mar 2026 to Present / Toronto, ON',
     cards: [
@@ -376,6 +378,7 @@ export const EXPERIENCE: Chapter[] = [
   {
     logo: pic('experience/sheridan-college', 'logo'),
     images: pics('experience/sheridan-college'),
+    lead: true,
     name: 'Prologue / Sheridan College', num: '00', company: 'SHERIDAN COLLEGE', section: 'PROLOGUE',
     meta: 'Honours Bachelor of Computer Science, Data Analytics / Sep 2021 to Apr 2026 / Oakville, ON',
     cards: [

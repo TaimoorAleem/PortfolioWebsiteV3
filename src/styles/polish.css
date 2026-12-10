@@ -535,3 +535,6 @@
 .hobby__items > *:first-child:last-child::before { height: 12px; }
 /* Hobby card cap rule (+-------) in the same amber as the card links (STRAVA ->). */
 .hobby::before { color: var(--c-amber); }
+/* Chapter intro (what the company makes), above the log. */
+.d-exp__intro { margin: 0 0 4px; max-width: 760px; font-size: 13.5px; line-height: 21px; color: var(--c-text); }
+.m-exp__intro { margin: 0; color: var(--c-text); }
