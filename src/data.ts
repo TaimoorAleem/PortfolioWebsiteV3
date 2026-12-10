@@ -406,7 +406,7 @@ export const AWARDS: Award[] = [
   },
   {
     event: 'Google Solution Challenge', result: 'Top 3, North America', team: 'IgnisXR team', year: '2026', project: 'ember', highlight: true,
-    details: 'Ember, our XR firefighter helmet, placed in the top 3 in North America: the only Canadian team and the only hardware project in the top three. Google flew us out to New York City where we presented it to Google Engineers.',
+    details: 'Ember: our XR firefighter helmet, placed in the top 3 in North America: the only Canadian team and the only hardware project in the top three. Google flew us out to New York City where we presented it to Google Engineers.',
     images: pics('awards/gsc-top-3-north-america'),
   },
   {
