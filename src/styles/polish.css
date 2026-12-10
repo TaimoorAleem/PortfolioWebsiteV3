@@ -508,3 +508,4 @@
 .m-links .cc-btn__inner::after { padding-left: 0.4em; }
 /* ACTIVE QUESTS (the NOW list): green ">" markers, like a running process. */
 .d-news .news-row::before, .m-now .news-row::before { color: var(--c-new); }
+.d-news .section-header, .m-now .section-header { color: var(--c-new); }
