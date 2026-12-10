@@ -408,3 +408,14 @@
 /* Buttons: label only, no arrow. */
 .cc-btn__inner::after, .cc-btn:hover .cc-btn__inner::after, .cc-btn:focus-visible .cc-btn__inner::after { content: none; }
 .cc-btn__inner { justify-content: center; }
+/* Mobile project links: up to three share one row at any phone width (more wrap to a second row). */
+.m-links { grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); }
+.m-links .cc-btn__inner { padding: 0 6px; font-size: 12px; letter-spacing: 0.04em; white-space: nowrap; }
+/* Always one row, whatever the count or screen: equal columns, text scales to the column and a
+   long label ("PROJECT REPORT") may break onto a second line inside its own button. */
+.m-links { grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 6px; }
+.m-links .cc-btn { height: auto; min-height: 44px; }
+.m-links .cc-btn__inner {
+  padding: 6px 4px; white-space: normal; text-align: center; line-height: 15px;
+  font-size: clamp(10px, calc((100vw - 40px) / var(--n, 3) / 10), 12px); letter-spacing: 0.03em;
+}

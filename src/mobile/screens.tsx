@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import {
   AbilityCard, ChapterCard, CutCornerButton, InfoBox, Meter, SocialIcons, Diamond, Trophy, TrophyCount, MenuItem,
   SectionHeader, SettingsRow, Slideshow, SubOptionRow,
@@ -213,7 +213,7 @@ export function ProjectsScreen({ s, set, go }: Ctx) {
             </p>
           </div>
           {links.length > 0 && (
-            <div className="m-links">
+            <div className="m-links" style={{ '--n': links.length } as CSSProperties}>
               {links.map((b) => <CutCornerButton key={b.label} href={b.href}>{b.label}</CutCornerButton>)}
             </div>
           )}
