@@ -599,7 +599,7 @@ export const BLOGS: Blog[] = [
     href: 'https://dev.to/taimooraleem/building-proprio-bbb',
     quote: 'A number that good deserves a hard second look before I build anything on top of it.',
     summary:
-      'Part 0 of my build-in-public series on turning a machine learning research project into a real smartwatch product. ' +
+      'Part 1 of my build-in-public series on turning a machine learning research project into a real smartwatch product. ' +
       'It starts from a study that recognized barbell exercises and counted reps from a wrist sensor, and from my own rebuild of its pipeline, ' +
       'whose 99.9% accuracy made me suspicious rather than happy. Then it covers the gap between a study and a product, ' +
       'who actually needs one, the five parts of Proprio, and the roadmap from proving it works on a real Galaxy Watch to making it useful.',
