@@ -14,7 +14,7 @@ export const VISCOSITY = 0.0034;   // Re = U0 * BODY_D / VISCOSITY = 212
 export const OMEGA = 1 / (3 * VISCOSITY + 0.5);
 export const STEPS_PER_FRAME = 3;  // lattice steps per drawn frame
 export const WARM_STEPS = 1800;    // steps before the street counts as developed
-export const DYE_FADE = 0.9998;    // per step: flank dye slowly spends itself downstream
+export const DYE_FADE = 1;         // per step: the shed dye keeps its strength all the way downstream
 export const RAKE = 9;             // cells between the streak lines of the open current
 export const SPREAD = 0.04;        // sideways drift of the wake, cells/step at full strength (~18 deg at U0)
 /** Cheap stable hash of an integer to [0, 1). */

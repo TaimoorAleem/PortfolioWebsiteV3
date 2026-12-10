@@ -13,10 +13,10 @@ import { BODY_D, BODY_X, BODY_Y, NX, NY, STEPS_PER_FRAME, U0, WARM_STEPS, create
  * - The open current is shown as continuous lines with a brighter band travelling along them, released
  *   across the whole inflow and carried downstream. They run straight where nothing
  *   disturbs them, split around the logo, and sway and fold where the wake reaches them.
- * - On load the page is empty; the current sweeps in from the top-right corner, and the
- *   wake then grows out from the logo.
+ * - On load the page is empty; once the wake has developed out of sight, the current and its
+ *   swirls sweep in together from the top-right corner (one front for both).
  * - The wake itself is dye bleeding off the logo's two flanks (one colour per flank),
- *   carried by the simulated velocity: it winds up into the eddies, smears and fades.
+ *   carried by the simulated velocity: it winds up into the eddies and fans out, keeping its colour.
  * - The inflow direction sways slowly and irregularly, so the wake swings from side to
  *   side and each eddy ends up a different distance off the centreline.
  */
@@ -190,7 +190,10 @@ export function VortexBackdrop() {
           // Dye shed by the body, lifted so the thin far wake still registers. It is held
           // down right behind the logo, where the caption sits.
           const near = 0.3 + 0.7 * smooth(40, 260, Math.hypot(rx, ry));
-          const heat = Math.min(1, 2.3 * Math.pow(a + b, 0.75)) * near;
+          // Make up for the thinning as the wake spreads, so its colour carries all the way down.
+          const downstream = Math.min(1, Math.max(0, (sx - BODY_X) / 140));
+          const heat = Math.min(1, 2.3 * Math.pow((a + b) * (1 + 1.8 * downstream), 0.75)) * near;
+          const raw = Math.min(1, 2.3 * Math.pow(a + b, 0.75)) * near;   // picks the glyph weight
           const wakeAlpha = heat < 0.14 ? 0 : 0.1 + 0.34 * heat;
           // Open-current lines: always present, opacity rising with the travelling band.
           const lineAlpha = c < 0.19 ? 0 : 0.05 + 0.3 * Math.min(1, c);
@@ -207,10 +210,11 @@ export function VortexBackdrop() {
             // flow, and only its densest core as a heavier mark.
             if (heat < 0.2) glyph = G_DOT;
             else if (heat < 0.33) glyph = G_COLON;
-            else if (heat > 0.95) glyph = G_STAR;
-            else if (heat > 0.84) glyph = G_PLUS;
+            else if (raw > 0.95) glyph = G_STAR;
+            else if (raw > 0.84) glyph = G_PLUS;
             // Mostly ink; the two flanks' dye shows its own colour where it is thick.
-            colour = heat < 0.3 ? 0 : heat > 0.95 ? 3 : a > b ? 1 : 2;
+            // The wake keeps its flank colour however thin it gets; gold marks the densest cores.
+            colour = raw > 0.95 ? 3 : a > b ? 1 : 2;
             ctx.globalAlpha = wakeAlpha * reveal;
           } else {
             // A shallow line climbs through a row of cells: low, middle, then high in the
@@ -258,7 +262,7 @@ export function VortexBackdrop() {
         if (document.hidden) return;
         // The wake develops out of sight: until the solver is level with the clock, spare
         // time in every frame goes to fast-forwarding it.
-        const level = flow.steps >= clock || catchUp(11);
+        const level = flow.steps >= clock || catchUp(14);
         if (ts - last < 1000 / FPS - 2) return;
         last = ts;
         if (++frame % REMEASURE_EVERY === 0) locate();
@@ -266,13 +270,11 @@ export function VortexBackdrop() {
         if (level) flow.step(clock - flow.steps);
         // The current sweeps in from the top-right corner, crossing the screen in about 4 s.
         const diag = Math.hypot(w, h);
-        // (It waits for the boot screen, which would otherwise hide the arrival.)
-        if (arrived < 0 && document.querySelector(BOOT)) arrived = -90;
+        // It waits for the boot screen (which would hide the arrival) and for the solver to
+        // have developed the wake, so the swirls arrive with the same front as the current.
+        if (arrived < 0 && (document.querySelector(BOOT) || !level)) arrived = -90;
         else if (arrived < diag + 200) arrived += diag / (4 * FPS);
-        // Once it is well past the logo and the solver is ready, the wake grows out from
-        // the logo down the diagonal over about 3.5 s.
-        if (level && wakeFront === NEVER && arrived > diag * 0.45) wakeFront = BODY_X - 6;
-        else if (wakeFront !== NEVER && wakeFront < NX + 30) wakeFront += NX / (3.5 * FPS);
+        if (level && wakeFront === NEVER) wakeFront = DONE;
         draw();
       };
       raf = requestAnimationFrame(tick);
