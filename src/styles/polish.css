@@ -57,7 +57,7 @@
 
 /* --------------------------------------------------------- media in frames */
 /* Photos fill their frame; the theme's "everything relative" rule pushed them out of place. */
-.d-latest__hero > .d-img, .d-latest__tile > .d-img, .d-tile__media > .d-img, .d-brief__hero > .d-img,
+.d-tile__media > .d-img, .d-brief__hero > .d-img,
 .d-proj-media__frame > .d-img, .d-id__portrait > .d-img, .d-award__img > .d-img {
   position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1;
 }
@@ -67,22 +67,10 @@
 /* -------------------------------------------------------- animated backdrop */
 .ascii-bg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
 
-/* ------------------------------------------------------------ home tiles */
-/* The caption sits under the photo, not over it, so the whole photo shows. */
-.d-latest__tile { height: auto; display: flex; flex-direction: column; text-align: left; }
-.d-latest__tile::before { content: none; }
-.d-latest__tile > .d-img { position: relative; inset: auto; display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
-.d-latest__tile > span {
-  position: static; height: auto; min-height: 32px; line-height: 16px; padding: 4px var(--cell-x);
-  white-space: normal; background: none; font-size: 11px; line-height: 15px;
-}
 /* Home: the name + menu block and the news panel share one vertical centre, midway
    between the "currently working on" banner and the prompt bar. */
 .d-hero { top: 276px; }
 .d-menu { top: 444px; }
-.d-latest { top: 283px; }
-/* The news title fits on one line. */
-.d-latest__title { font-size: 13px; letter-spacing: 0.02em; white-space: nowrap; }
 
 /* -------------------------------------------------------------- home menu */
 /* Option buttons start under the first letter of their parent (past the "> " caret column). */
@@ -197,47 +185,88 @@
 /* Profile portrait opens full size. */
 .is-zoom { cursor: zoom-in; display: block; padding: 0; }
 
-/* ------------------------------------------------- currently working on */
-/* A terminal process list: "$ now --active ...... 3 running", then one [RUN] row per item. */
-.now {
-  display: flex; flex-direction: column; gap: 0;
-  background: var(--c-panel-soft); outline: 1px solid var(--c-hair); outline-offset: -1px;
-  font-family: var(--f-ui);
+/* ------------------------------------------------------ home: the news */
+/* NOW and LATEST are one component in two places, drawn in the grammar the rest of
+   the site already speaks: a SectionHeader with its dashed leader, then one row per
+   story - marker column, name, muted sub-label - the same shape as a ListBar row or
+   an award row on the projects screen.
+   Deliberately gone: the "$ now --active / [RUN] / 3 running" shell-and-process
+   conceit (the site's terminal-ness is typographic - cells, markers, brackets,
+   leaders - it never pretends to run commands), and the hero-photo + headline +
+   promo-tile layout. The LATEST photos stay, but in the row's own framed slot, the
+   way media is framed everywhere else; what made the block read as an advertisement
+   was the full-bleed hero shot and the captions laid over images, not the pictures. */
+/* --news-mark is the menu's marker column, so the labels and markers sit on the home
+   screen's left margin and the row names start where the menu words start. */
+.news-panel { display: flex; flex-direction: column; --news-mark: calc(20px * 1.2); }
+.news-panel .section-header { font-size: 12px; font-weight: 700; letter-spacing: 0.16em; color: var(--c-text); }
+.news-panel__list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; background: var(--c-media); }
+.news-panel__list > li + li { border-top: 1px dotted var(--c-ghost); }
+/* Marker column, then the text column; extra lines stack under the name. */
+.news-row {
+  width: 100%; display: grid; grid-template-columns: var(--news-mark) minmax(0, 1fr);
+  column-gap: 0; padding: var(--row-half) var(--cell-x) var(--row-half) 0;
+  text-align: left; align-items: baseline;
 }
-.now__head {
-  display: flex; align-items: baseline; gap: var(--cell-x); height: var(--row); line-height: var(--row);
-  padding: 0 var(--cell-x); font-size: 12px; letter-spacing: 0.08em; color: var(--c-faint);
-  border-bottom: 1px solid var(--c-hair);
+.news-row > * { grid-column: 2; min-width: 0; }
+/* The lines of a row live in one text block, so a thumbnail beside them never
+   pushes the name away from its sub-label. */
+.news-row__text { display: flex; flex-direction: column; min-width: 0; overflow-wrap: break-word; }
+/* "*" for what is notable, ">" for what is running: the same two marker characters
+   ListBar uses, in the same gold. */
+.news-row::before {
+  content: attr(data-mark); grid-column: 1; grid-row: 1;
+  color: var(--c-gold); font-size: 15px; line-height: 20px; letter-spacing: 0; user-select: none;
 }
-.now__prompt { color: var(--c-amber); font-weight: 700; }
-.now__cmd { color: var(--c-muted); }
-.now__fill { flex: 1; min-width: 2ch; align-self: center; border-bottom: 1px dotted var(--c-ghost); }
-.now__count { color: var(--a-green, #53d66f); }
-.now__list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; }
-.now__row {
-  width: 100%; display: flex; align-items: baseline; gap: calc(var(--cell-x) * 2);
-  padding: 0 var(--cell-x); min-height: var(--row); line-height: var(--row); text-align: left; font-size: 14px;
-}
-.now__row:hover, .now__row:focus-visible { background: var(--c-selected); color: var(--c-on-selected); outline: none; }
-.now__row:hover > *, .now__row:focus-visible > * { color: inherit; }
-.now__tag { flex: none; font-size: 12px; letter-spacing: 0.06em; color: var(--a-green, #53d66f); }
-.now__name { flex: none; width: 18ch; font-weight: 700; color: var(--c-text); }
-.now__desc { flex: 1; min-width: 0; color: var(--c-muted); }
-.now__go { flex: none; color: var(--c-amber); }
+.news-row__name { font-size: 14px; line-height: 20px; font-weight: 700; letter-spacing: 0.04em; color: var(--c-text); }
+.news-row__desc { font-size: 13px; line-height: 18px; color: var(--c-muted); }
+.news-row__note { font-size: 12px; line-height: 18px; color: var(--c-faint); }
+.news-row:hover, .news-row:active { background: var(--c-hover); }
+.news-row:focus-visible { background: var(--c-hover); outline: 1px solid var(--c-amber); outline-offset: -1px; }
 
-/* Desktop: a box at the top left, in line with the page edge, instead of a bleeding strip. */
-.d-news.now {
-  left: 80px; top: 105px; width: max-content; max-width: 1000px; padding: 0;
-  -webkit-mask-image: none; mask-image: none; backdrop-filter: none; -webkit-backdrop-filter: none;
+/* Desktop NOW: a strip above the name. Wide enough that each row keeps its
+   description on the same line as its name. */
+.d-news.news-panel {
+  position: absolute; left: 80px; top: 104px; width: 840px; padding: 0; background: none;
+  backdrop-filter: none; -webkit-backdrop-filter: none; -webkit-mask-image: none; mask-image: none;
 }
-/* Mobile: the same box, name above its description. */
-.m-now.now { padding: 0; gap: 0; }
-.m-now .now__row { flex-wrap: wrap; column-gap: var(--cell-x); row-gap: 0; padding: 6px var(--cell-x); line-height: 20px; }
-.m-now .now__name { width: auto; flex: 1; }
-.m-now .now__go { order: 2; }
-.m-now .now__desc { order: 3; flex-basis: 100%; padding-left: 0; font-size: 13px; line-height: 18px; }
-.m-now .now__list li + li { border-top: 1px dotted var(--c-ghost); }
-.m-now.now { margin-left: 0; background: var(--c-panel-soft); -webkit-mask-image: none; mask-image: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.d-news .news-row { padding: 0 var(--cell-x) 0 0; min-height: var(--row); }
+.d-news .news-row::before { line-height: var(--row); }
+.d-news .news-row__text { display: grid; grid-template-columns: 18ch minmax(0, 1fr); align-items: baseline; }
+.d-news .news-row__name, .d-news .news-row__desc { line-height: var(--row); }
+.d-news .news-panel__list > li + li { border-top: 0; }
+
+/* Desktop LATEST: the right-hand column keeps its place; rows stack name over
+   sub-label because 440px is too narrow for one line. */
+.d-latest.news-panel {
+  position: absolute; right: 70px; top: 283px; width: 440px; padding: 0; background: none; gap: 0;
+}
+
+/* LATEST rows carry their photo: marker | framed thumbnail | text. The frame is the
+   slot treatment media gets everywhere else on the site (.d-tile__media, .d-award__img):
+   a hatched ground the photo fills. Small and in its own column, the picture reads as
+   part of the row instead of as a card with a headline on it. */
+.news-row__media {
+  position: relative; align-self: start; overflow: hidden;
+  width: 96px; aspect-ratio: 16 / 9; background: var(--hatch), var(--c-media);
+  margin-right: calc(var(--cell-x) * 1.5);
+}
+.news-row__media img { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* "auto" collapses the media column to nothing when MEDIA has no picture, so a
+   text-only row keeps exactly the same margins. */
+.d-latest .news-row, .m-latest .news-row { grid-template-columns: var(--news-mark) auto minmax(0, 1fr); }
+.d-latest .news-row > *, .m-latest .news-row > * { grid-column: 3; }
+.d-latest .news-row > .news-row__media, .m-latest .news-row > .news-row__media { grid-column: 2; }
+
+/* Mobile: both blocks are the same stacked rows, on the mobile marker column. */
+.m-now.news-panel, .m-latest.news-panel {
+  --news-mark: calc(18px * 1.2);
+  position: static; margin: 0; padding: 0; background: none;
+  backdrop-filter: none; -webkit-backdrop-filter: none; -webkit-mask-image: none; mask-image: none;
+}
+.m-latest.news-panel { margin-top: var(--gap-2); }
+/* A narrower thumbnail on a phone, so the sub-label still gets a usable measure at 320px. */
+.m-latest .news-row__media { width: 76px; margin-right: var(--cell-x); }
 
 /* Current role card: same padding as the stat cards above it. */
 .d-mission { padding: 14px 18px 18px; gap: 8px; }
@@ -260,18 +289,6 @@
 .m-fixed { position: sticky; top: 0; z-index: 3; background: var(--c-page); padding-top: 10px; }
 .m-footer { flex: none; }
 
-/* ------------------------------------------------- mobile: latest news */
-.m-latest { display: flex; flex-direction: column; gap: 8px; margin-top: 24px; }
-.m-latest__hero { display: flex; flex-direction: column; background: var(--c-panel-soft); text-align: left; }
-.m-latest__hero img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
-.m-latest__body { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px 10px; }
-.m-latest__title { font-size: 14px; line-height: 20px; font-weight: 700; color: var(--c-text); }
-.m-latest__sub { font-size: 12px; line-height: 17px; color: var(--c-muted); }
-.m-latest__tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.m-latest__tile { display: flex; flex-direction: column; background: var(--c-panel-soft); text-align: left; }
-.m-latest__tile img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
-.m-latest__tile > span { padding: 6px 8px 8px; font-size: 11px; line-height: 15px; color: var(--c-text); }
-.m-latest__hero:active, .m-latest__tile:active { outline: 1px solid var(--c-hair); }
 .m-home__news { margin-top: 0; }
 
 /* ---------------------------------------------- darker inside a page */
@@ -289,26 +306,6 @@
 /* Desktop project awards: each award on one line ("Top 3, North America  Google Solution Challenge"). */
 .d-brief .proj-award { font-size: 12.5px; }
 .d-brief .proj-award__event { white-space: nowrap; }
-/* News cards: the name of each story in amber. */
-.news-name { color: var(--c-amber); }
-/* News cards: the lead story's caption sits on the same dark ground as the two tiles' captions. */
-.d-latest { background: none; }
-.d-latest__body { background: var(--c-media); }
-.m-latest__hero, .m-latest__tile { background: var(--c-media); }
-/* News cards: one padding scale (lead caption 12/16, tile captions 8/12); the cards touch. */
-.d-latest { gap: 0; }
-.d-latest__body { padding: 12px 16px 14px; gap: 4px; }
-.d-latest__tiles { gap: 0; }
-.d-latest__tile > span { padding: 8px 12px 10px; }
-.m-latest__body { padding: 12px 14px 14px; gap: 4px; }
-.m-latest__tile > span { padding: 8px 10px 10px; }
-.m-latest { gap: 0; }
-.m-latest .section-header { margin-bottom: 8px; }
-.m-latest__tiles { gap: 0; }
-/* The photos fill their slots edge to edge (cropped to fit), so the three cards read as one block. */
-.d-latest__hero > .d-img, .m-latest__hero img { object-fit: cover; object-position: center; }
-/* "$ now --active" box: on the dark media ground, like the news cards. */
-.now, .m-now.now { background: var(--c-media); }
 
 /* Top right: TAIMOOR followed by its initials in a small box. */
 .player-block__row { align-items: center; gap: 8px; }

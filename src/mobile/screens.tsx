@@ -10,6 +10,7 @@ import {
 import { Gallery, Hobbies } from '../shared/Hobbies';
 import { EventRow } from '../shared/EventRow';
 import { useLightbox } from '../shared/Lightbox';
+import { NewsPanel } from '../shared/NewsPanel';
 import { NowPanel } from '../shared/NowPanel';
 import { EXP_TABS, currentProjectId, openProject, type AppState } from './state';
 
@@ -131,27 +132,31 @@ export function HomeScreen(ctx: Ctx) {
           onOpen={(n) => go(n.project ? openProject(n.project, s.projTab) : n.experience !== undefined ? { screen: 'experience', expTab: 0, expIdx: n.experience } : { screen: 'experience', expTab: 1, leadIdx: n.leadership ?? 0 })}
         />
       </div>
-      {/* Latest news, as on the desktop home: a lead story and two smaller tiles. */}
-      <section className="m-latest" aria-label="Latest">
-        <span className="section-header">LATEST</span>
-        <button type="button" className="btn-reset m-latest__hero" onClick={() => go(openProject('ember', s.projTab))}>
-          {MEDIA.latest && <img src={MEDIA.latest} alt="Ember team" />}
-          <span className="m-latest__body">
-            <span className="m-latest__title"><span className="news-name">Ember</span>: An XR helmet system for firefighters</span>
-            <span className="m-latest__sub">Top 3 in North America at the Google Solution Challenge.</span>
-          </span>
-        </button>
-        <div className="m-latest__tiles">
-          <button type="button" className="btn-reset m-latest__tile" onClick={() => go({ screen: 'experience', expTab: 1, leadIdx: leadershipIndex('BearHacks 2026') })}>
-            {MEDIA.bearhacks && <img src={MEDIA.bearhacks} alt="" />}
-            <span><span className="news-name">BearHacks 2026</span>: Mississauga's largest hackathon</span>
-          </button>
-          <button type="button" className="btn-reset m-latest__tile" onClick={() => go(openProject('cricket', s.projTab))}>
-            {MEDIA.cricket && <img src={MEDIA.cricket} alt="" />}
-            <span><span className="news-name">AI Cricket Coach</span>: First Place Capstone</span>
-          </button>
-        </div>
-      </section>
+      {/* Latest news, as on the desktop home: the same list grammar as NOW above. */}
+      <NewsPanel
+        className="m-latest"
+        title="LATEST"
+        mark="*"
+        label="Latest"
+        items={[
+          {
+            label: 'Ember: An XR helmet system for firefighters',
+            note: 'Top 3 in North America at the Google Solution Challenge.',
+            img: MEDIA.latest ? { src: MEDIA.latest, alt: 'Ember team' } : undefined,
+            onOpen: () => go(openProject('ember', s.projTab)),
+          },
+          {
+            label: "BearHacks 2026: Mississauga's largest hackathon",
+            img: MEDIA.bearhacks ? { src: MEDIA.bearhacks, alt: '' } : undefined,
+            onOpen: () => go({ screen: 'experience', expTab: 1, leadIdx: leadershipIndex('BearHacks 2026') }),
+          },
+          {
+            label: 'AI Cricket Coach: First Place Capstone',
+            img: MEDIA.cricket ? { src: MEDIA.cricket, alt: '' } : undefined,
+            onOpen: () => go(openProject('cricket', s.projTab)),
+          },
+        ]}
+      />
     </div>
   );
 }

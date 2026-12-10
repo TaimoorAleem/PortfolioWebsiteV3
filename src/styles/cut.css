@@ -21,8 +21,8 @@
 /* Hover colours change instantly on every button and clickable cell: a
    terminal repaints, it does not fade. */
 .cc-btn, .cc-btn__inner, .list-bar, .sub-opt, .settings-row, .hobby, .proj-award, .gallery__thumb, .blog-cover,
-.d-tile, .d-latest__hero, .d-latest__tile, .d-award, .m-award, .d-send, .m-send, .ss__arrow, .ss__open-tag,
-.ability, .menu-item, .media-btn, .d-event, .ss-overlay__close, .hobby__items a { transition: none !important; }
+.d-tile, .d-award, .m-award, .d-send, .m-send, .ss__arrow, .ss__open-tag,
+.ability, .menu-item, .media-btn, .d-event, .news-row, .ss-overlay__close, .hobby__items a { transition: none !important; }
 .menu-item::before { transition: none !important; }
 
 /* One asterisk per award. */

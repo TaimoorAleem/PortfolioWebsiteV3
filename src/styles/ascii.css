@@ -188,15 +188,13 @@
 .d-menu__subs { margin-top: 0; transition: height 90ms steps(3, end); }
 .d-menu__subs .sub-row { height: var(--row); }
 
-/* "Latest" panel: a hatched slot, no scanline sandwich, no chromatic type. */
-.d-latest { background: var(--c-panel-soft); }
-.d-latest__hero, .d-latest__tile, .d-tile__media, .d-brief__hero,
+.d-tile__media, .d-brief__hero, .news-row__media,
 .d-proj-media__frame, .d-id__portrait, .d-award__img {
   position: relative;
   background: var(--c-media);
   overflow: hidden;
 }
-.d-latest__hero::before, .d-latest__tile::before, .d-tile__media::before, .d-brief__hero::before,
+.d-tile__media::before, .d-brief__hero::before, .news-row__media::before,
 .d-proj-media__frame::before, .d-id__portrait::before, .d-award__img::before {
   content: var(--ascii-fill);
   position: absolute;
@@ -213,18 +211,8 @@
   user-select: none;
   pointer-events: none;
 }
-.d-latest__hero > *, .d-latest__tile > *, .d-tile__media > *, .d-brief__hero > *,
+.d-tile__media > *, .d-brief__hero > *, .news-row__media > *,
 .d-proj-media__frame > *, .d-id__portrait > *, .d-award__img > * { position: relative; z-index: 1; }
-.d-latest__word { font-size: 28px; line-height: 28px; letter-spacing: 0; color: var(--c-new); left: var(--cell-x); top: var(--row); }
-.d-latest__scan { display: none; }
-.d-latest__cap { right: 0; bottom: 0; height: var(--row); line-height: var(--row); padding: 0 var(--cell-x); background: var(--c-page); font-size: 11px; letter-spacing: 0.12em; }
-.d-latest__body { padding: 0 calc(var(--cell-x) * 2) var(--row-half); gap: 0; }
-.d-latest__title { font-size: 15px; line-height: var(--row); font-weight: 700; letter-spacing: 0.08em; }
-.d-latest__sub { font-size: 12px; line-height: 16px; }
-.d-latest__tiles { gap: var(--gap-1); }
-.d-latest__tile { height: calc(var(--row) * 3); outline: 1px solid transparent; }
-.d-latest__tile > span { left: var(--cell-x); right: var(--cell-x); bottom: 0; height: var(--row); line-height: var(--row); font-size: 13px; background: var(--c-page); }
-.d-latest__tile:hover, .d-latest__hero:hover { outline-color: var(--c-hair); }
 .d-sig { font-size: 11px; line-height: 16px; letter-spacing: 0.12em; color: var(--c-faint); }
 .d-proj-media__shadow { display: none; }
 

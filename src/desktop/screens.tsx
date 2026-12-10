@@ -10,6 +10,7 @@ import {
 import { EventRow } from '../shared/EventRow';
 import { Gallery, Hobbies } from '../shared/Hobbies';
 import { useLightbox } from '../shared/Lightbox';
+import { NewsPanel } from '../shared/NewsPanel';
 import { NowPanel } from '../shared/NowPanel';
 import { D_MENU, EXP_TABS, openProjectPatch, skillRows, titleCase, type DState } from './state';
 
@@ -139,28 +140,31 @@ export function DHome({ s, set, activate, go }: DCtx) {
         })}
       </nav>
 
-      <div className="d-latest">
-        <button type="button" className="btn-reset d-latest__hero" onClick={() => go(openProjectPatch('ember', s.projTab))}>
-          {MEDIA.latest && <img className="d-img" src={MEDIA.latest} alt="Ember team" />}
-          {!MEDIA.latest && <span className="d-latest__word">LATEST</span>}
-          {!MEDIA.latest && <span className="d-latest__scan" />}
-          {!MEDIA.latest && <span className="d-latest__cap">ember team photo</span>}
-        </button>
-        <div className="d-latest__body">
-          <span className="d-latest__title"><span className="news-name">Ember</span>: An XR helmet system for firefighters</span>
-          <span className="d-latest__sub">Top 3 in North America at the Google Solution Challenge.</span>
-        </div>
-        <div className="d-latest__tiles">
-          <button type="button" className="btn-reset d-latest__tile" onClick={() => go({ screen: 'leadership', leadIdx: leadershipIndex('BearHacks 2026') })}>
-            {MEDIA.bearhacks && <img className="d-img" src={MEDIA.bearhacks} alt="" />}
-            <span><span className="news-name">BearHacks 2026</span>: Mississauga's largest hackathon</span>
-          </button>
-          <button type="button" className="btn-reset d-latest__tile" onClick={() => go(openProjectPatch('cricket', s.projTab))}>
-            {MEDIA.cricket && <img className="d-img" src={MEDIA.cricket} alt="" />}
-            <span><span className="news-name">AI Cricket Coach</span>: First Place Capstone</span>
-          </button>
-        </div>
-      </div>
+      {/* Latest news: the same list grammar as NOW above, so the two blocks read as one voice. */}
+      <NewsPanel
+        className="d-latest"
+        title="LATEST"
+        mark="*"
+        label="Latest"
+        items={[
+          {
+            label: 'Ember: An XR helmet system for firefighters',
+            note: 'Top 3 in North America at the Google Solution Challenge.',
+            img: MEDIA.latest ? { src: MEDIA.latest, alt: 'Ember team' } : undefined,
+            onOpen: () => go(openProjectPatch('ember', s.projTab)),
+          },
+          {
+            label: "BearHacks 2026: Mississauga's largest hackathon",
+            img: MEDIA.bearhacks ? { src: MEDIA.bearhacks, alt: '' } : undefined,
+            onOpen: () => go({ screen: 'leadership', leadIdx: leadershipIndex('BearHacks 2026') }),
+          },
+          {
+            label: 'AI Cricket Coach: First Place Capstone',
+            img: MEDIA.cricket ? { src: MEDIA.cricket, alt: '' } : undefined,
+            onOpen: () => go(openProjectPatch('cricket', s.projTab)),
+          },
+        ]}
+      />
 
       <div className="d-sig">
         <span>(c) 2026 Taimoor Aleem</span>
