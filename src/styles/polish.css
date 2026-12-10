@@ -515,3 +515,21 @@
 .d-latest .section-header, .m-latest .section-header { color: color-mix(in oklch, var(--c-gold) 72%, var(--c-muted)); }
 /* Profile stat bars: soft amber (amber eased toward the muted text). */
 .meter > span.is-on { background: color-mix(in oklch, var(--c-amber) 78%, var(--c-muted)); }
+
+/* Hobby sub-items hang off the card title like a file tree:
+   Music
+   |- Indie Rock
+   |- Metal Rock
+   '- Psychedelic Rock
+   A vertical stem from the title, a short branch into each item, the stem ending at the last. */
+.hobby__items { margin-top: 2px; }
+.hobby__items > * { position: relative; padding-left: 16px; }
+.hobby__items > *::before {
+  content: ""; position: absolute; left: 4px; top: 0; bottom: 0; border-left: 1px solid var(--c-hair);
+}
+.hobby__items > *::after {
+  content: ""; position: absolute; left: 4px; top: 8px; width: 8px; border-top: 1px solid var(--c-hair);
+}
+.hobby__items > *:last-child::before { bottom: auto; height: 8px; }
+.hobby__items > *:first-child::before { top: -4px; }
+.hobby__items > *:first-child:last-child::before { height: 12px; }
