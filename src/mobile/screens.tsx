@@ -47,7 +47,7 @@ function Picker({ items, selected, onPick, label }: {
       <label className="m-picker__current">
         <span className="m-picker__text">{cur?.text}</span>
         {cur?.extra}
-        <span className="m-picker__count">{pad(selected + 1)}/{pad(n)} v</span>
+        <span className="m-picker__count">{pad(selected + 1)}/{pad(n)}</span>
         <select aria-label={label} value={selected} onChange={(e) => onPick(Number(e.target.value))}>
           {items.map((it, i) => <option key={it.key} value={i}>{it.text}</option>)}
         </select>
