@@ -492,7 +492,8 @@
 /* Red-orange stays on fills, edges and focus rings; text accents are amber (tokens.css). */
 :focus-visible { outline-color: var(--c-accent); }
 .meter > span.is-on { background: var(--c-accent); }
-.d-slider::before, .d-award::before, .m-award::before { background: var(--c-accent); }
+/* Mobile award rows keep a red-orange edge bar; the desktop award ">" is a plain amber glyph, no fill. */
+.m-award::before { background: var(--c-accent); }
 .m-tabs .sub-opt.is-selected, .m-tabs .sub-opt.is-selected:hover { border-bottom-color: var(--c-accent); }
 .m-skill.is-open, .ability--core, .m-feat.is-open { border-left-color: var(--c-accent); }
 .news-row:focus-visible, .m-picker__current:focus-within { outline-color: var(--c-accent); }
