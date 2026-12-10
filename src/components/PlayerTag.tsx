@@ -58,7 +58,10 @@ export function PlayerBlock({ name = 'TAIMOOR', initials = 'TA', status = 'Toron
     <>
       <div className="player-block__row">
         <span className="player-block__name">{name}</span>
-        <span className="player-block__avatar" aria-hidden>{initials}</span>
+        {/* The logo: a terminal prompt, ">TA_" - amber prompt, the initials, a blinking cursor. */}
+        <span className="player-block__avatar logo-prompt" aria-hidden>
+          <span className="logo-prompt__mark">&gt;</span>{initials}<span className="logo-prompt__cursor">_</span>
+        </span>
       </div>
       <span className="player-block__status">{status}</span>
     </>

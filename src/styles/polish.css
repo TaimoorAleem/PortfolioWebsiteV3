@@ -543,3 +543,14 @@
 .d-hero__roles span:not(.d-hero__sep), .m-hero__role span, .d-latest .section-header, .m-latest .section-header {
   color: color-mix(in oklch, color-mix(in oklch, var(--c-accent) 50%, var(--c-amber)) 80%, var(--c-muted));
 }
+
+/* Logo: >TA_ - a terminal prompt in place of the boxed initials. */
+.player-block__avatar.logo-prompt {
+  outline: 0; background: none; padding: 0; min-width: 0; height: auto;
+  font-size: 18px; line-height: 24px; font-weight: 700; letter-spacing: 0.02em; color: var(--c-text);
+}
+.logo-prompt__mark { color: var(--c-amber); margin-right: 1px; }
+.logo-prompt__cursor { color: var(--c-accent); animation: term-blink 1.1s steps(1, end) infinite; }
+@media (prefers-reduced-motion: reduce) { .logo-prompt__cursor { animation: none; } }
+.player-block--link:hover .player-block__avatar.logo-prompt { outline: 0; }
+.player-block--link:hover .logo-prompt__mark { color: var(--c-accent); }
