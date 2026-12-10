@@ -165,6 +165,8 @@ export function ProjectsScreen({ s, set, go }: Ctx) {
   const p = projId ? projectById(projId) : undefined;
   const idx = projId ? ids.indexOf(projId) : 0;
   const links = p ? projectLinks(p) : [];
+  const [openFeat, setOpenFeat] = useState(-1);
+  useEffect(() => setOpenFeat(-1), [projId]);
   return (
     <>
       <Head title="PROJECTS" />
@@ -210,11 +212,8 @@ export function ProjectsScreen({ s, set, go }: Ctx) {
                 : d.hl ? <span key={k} className="m-hl">{d.t}</span> : d.t))}
             </p>
           </div>
-          <div className="m-chips">
-            {p.stack.map((t) => <span key={t} className="m-chip">{t}</span>)}
-          </div>
           {links.length > 0 && (
-            <div className="m-btns m-btns--row">
+            <div className="m-links">
               {links.map((b) => <CutCornerButton key={b.label} href={b.href}>{b.label}</CutCornerButton>)}
             </div>
           )}
@@ -229,11 +228,25 @@ export function ProjectsScreen({ s, set, go }: Ctx) {
               ))}
             </div>
           )}
-          <SectionHeader style={{ marginTop: 6 }}>FEATURES</SectionHeader>
-          <div className="m-features">
-            {p.cards.map(([t, d]) => (
-              <AbilityCard key={t} title={t} desc={d} />
-            ))}
+          <div className="m-stack">
+            <span className="m-label">BUILT WITH</span>
+            <div className="m-stack__list">{p.stack.join(' / ')}</div>
+          </div>
+          {/* Features as a tap-to-open list: titles first, detail on demand. */}
+          <div className="m-feats">
+            <span className="m-label">FEATURES</span>
+            {p.cards.map(([t, d], k) => {
+              const open = openFeat === k;
+              return (
+                <div key={t} className={open ? 'm-feat is-open' : 'm-feat'}>
+                  <button type="button" className="btn-reset m-feat__head" aria-expanded={open} onClick={() => setOpenFeat(open ? -1 : k)}>
+                    <span className="m-feat__title">{t}</span>
+                    <span className="m-feat__sign" aria-hidden>{open ? '-' : '+'}</span>
+                  </button>
+                  {open && <p className="m-feat__desc">{d}</p>}
+                </div>
+              );
+            })}
           </div>
           {lightbox.element}
         </div>
