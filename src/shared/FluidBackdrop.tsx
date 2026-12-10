@@ -59,25 +59,48 @@ export function FluidBackdrop() {
       grid = new Float32Array(cols * rows);
       const wide = w > h;
       // The eclipse sits a little right of and above centre on wide screens; centred on phones.
-      // In the open space: between the menu and LATEST on desktop, right of the menu on phones.
-      ex = w * (wide ? 0.36 : 0.74); ey = h * (wide ? 0.56 : 0.3);
-      R = Math.min(w, h) * (wide ? 0.11 : 0.15);
+      // A small sphere in the middle; the current flows left to right past it.
+      // Desktop: just right of the menu, so the wake trails across the open middle of the page.
+      ex = w * (wide ? 0.25 : 0.3); ey = h * (wide ? 0.6 : 0.36);
+      R = Math.min(w, h) * (wide ? 0.045 : 0.06);
       unit = Math.min(w, h);
-      lines = wide ? 22 : 18;
+      lines = wide ? 30 : 26;
     };
 
-    // Field: distance from the eclipse, so its isolines are rings around it. The rings are made
-    // wavy by sines around the circle, and they travel outward over time: waves drifting away
-    // from the eclipse.
+    // Field: the stream function of a current flowing left to right past a small sphere, plus a
+    // vortex street the sphere sheds behind it (alternating swirls above and below the wake that
+    // are born at the sphere and carried downstream, fading as they go). The isolines of a stream
+    // function are the streamlines, so the drawn lines bend around the sphere and curl in the wake.
     const field = (px: number, py: number, t: number) => {
-      const dx = (px - ex) / unit, dy = (py - ey) / unit;
-      const d = Math.hypot(dx, dy * 1.15);
-      const ang = Math.atan2(dy, dx);
-      return d
-        - t * 0.045
-        + 0.028 * Math.sin(ang * 5 + d * 9 - t * 0.8)
-        + 0.016 * Math.sin(ang * 9 - d * 5 + t * 0.6)
-        + 0.02 * (noise(Math.cos(ang) * 1.6 + d * 2 + 7, Math.sin(ang) * 1.6 + t * 0.1) - 0.5);
+      const x = (px - ex) / unit, y = (py - ey) / unit;
+      const r = R / unit;
+      const r2 = x * x + y * y;
+      // Uniform flow past a cylinder (zero inside the body so lines never cross it).
+      // The current bends as if around a body a little larger than the drawn sphere, so the
+      // deflection reads at this size.
+      const re = r * 2.2;
+      let psi = r2 > r * r ? y * (1 - (re * re) / Math.max(r2, re * re * 0.35)) : 0;
+      // A slow undulation across the whole current.
+      psi += 0.012 * Math.sin(x * 4.2 - t * 0.5) * Math.exp(-Math.abs(y) * 1.2);
+      // Shed vortices: a new one every half period, alternating sign and side.
+      const spacing = r * 5;          // distance between vortices along the wake
+      const half = r * 1.8;             // offset above / below the wake centre line
+      const drift = t * 0.05;           // how far the street has moved downstream
+      const n = 12;
+      for (let k = 0; k < n; k++) {
+        const along = ((k * spacing + drift) % (n * spacing));
+        const vx = r * 1.6 + along;
+        const sign = k % 2 === 0 ? 1 : -1;
+        const vy = sign * half;
+        const born = Math.min(1, along / (spacing * 0.8));     // grows in as it leaves the sphere
+        const fade = Math.exp(-along / (n * spacing * 0.45));  // weakens downstream
+        const g = 0.13 * sign * born * fade;
+        const dx = x - vx, dy = y - vy;
+        psi += g * 0.5 * Math.log(dx * dx + dy * dy + (r * 1.1) ** 2);
+      }
+      // A little slow noise so the current never looks machined.
+      psi += 0.004 * (noise(x * 3 + t * 0.1, y * 3) - 0.5);
+      return psi;
     };
 
     const draw = (time: number) => {
@@ -120,7 +143,7 @@ export function FluidBackdrop() {
       ctx.globalAlpha = 0.85;
       ctx.fillStyle = '#000';
       ctx.beginPath(); ctx.arc(ex, ey, R, 0, Math.PI * 2); ctx.fill();
-      const reach = R * 0.55;
+      const reach = R * 0.9;
       for (let j = Math.floor((ey - R - reach) / CH); j <= Math.ceil((ey + R + reach) / CH); j++) {
         for (let i = Math.floor((ex - R - reach) / CW); i <= Math.ceil((ex + R + reach) / CW); i++) {
           const cx = i * CW + CW / 2, cy = j * CH + CH / 2;
