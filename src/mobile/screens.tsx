@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import {
   AbilityCard, ChapterCard, CutCornerButton, InfoBox, Meter, SocialIcons, Diamond, Trophy, TrophyCount, MenuItem,
   SectionHeader, SettingsRow, Slideshow, SubOptionRow,
@@ -200,7 +200,6 @@ export function ProjectsScreen({ s, set, go }: Ctx) {
       </div>
       {p ? (
         <div className="m-body m-body--tight" key={p.id}>
-          <span className="m-name">{p.short}</span>
           <Slideshow contain barBelow ratio="4 / 3" slides={projectSlides(p)} onOpen={(i) => lightbox.open(p.short, projectSlides(p), i, p.gold)} />
           <div className="m-stack6">
             <span className="m-gold m-gold--lg">{p.gold}</span>
@@ -245,11 +244,16 @@ export function ProjectsScreen({ s, set, go }: Ctx) {
 
 /* ------------------------------------------------------------ experience */
 
+const EVENTS_PREVIEW = 6;
+
 export function ExperienceScreen({ s, set }: Ctx) {
   const list = s.expTab === 1 ? LEADERSHIP : EXPERIENCE;
   const idx = Math.min(s.expTab === 1 ? s.leadIdx : s.expIdx, list.length - 1);
   const e = list[idx];
   const pick = (i: number) => set(s.expTab === 1 ? { leadIdx: i } : { expIdx: i });
+  // Long event lists start collapsed; the toggle resets whenever the chapter changes.
+  const [showAll, setShowAll] = useState(false);
+  useEffect(() => setShowAll(false), [s.expTab, idx]);
   return (
     <>
       <Head title={s.expTab === 1 ? 'MULTIPLAYER' : 'CAMPAIGN'} />
@@ -271,8 +275,13 @@ export function ExperienceScreen({ s, set }: Ctx) {
           <>
             <SectionHeader style={{ marginTop: 6 }}>EVENTS ORGANIZED / {e.events.length}</SectionHeader>
             <ol className="d-events m-events">
-              {e.events.map((ev) => <EventRow key={ev.name} ev={ev} />)}
+              {(showAll ? e.events : e.events.slice(0, EVENTS_PREVIEW)).map((ev) => <EventRow key={ev.name} ev={ev} />)}
             </ol>
+            {e.events.length > EVENTS_PREVIEW && (
+              <button type="button" className="btn-reset m-more" onClick={() => setShowAll((v) => !v)}>
+                {showAll ? '[ SHOW FEWER ]' : `[ SHOW ALL ${e.events.length} ]`}
+              </button>
+            )}
           </>
         )}
         <SectionHeader style={{ marginTop: 6 }}>GALLERY</SectionHeader>

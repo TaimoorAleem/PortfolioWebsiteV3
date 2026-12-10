@@ -322,3 +322,36 @@
 .player-block--link:hover .player-block__avatar { outline-color: var(--c-amber); }
 /* Home: the ground colour itself goes nearly black; the swirl and rain above it keep their colours. */
 .d-stage:not([data-inner]) .d-scene, .m-app:not([data-inner]) .scene { filter: brightness(0.35); transition: filter 400ms ease; }
+
+/* ============================================ experience + projects revamp */
+/* Fewer lines: cards are a block of colour with a title and text, not a box plus a dashed rule
+   plus an indent bar. The lead card gets an amber edge instead of extra ornament. */
+.ability__rule { display: none; }
+.ability { padding: 10px 14px 12px; gap: 4px; border-left: 2px solid transparent; }
+.ability--core { border-left-color: var(--c-amber); }
+.ability__head { height: auto; min-height: 0; }
+.ability__title { line-height: 20px; }
+.ability__body { min-height: 0; }
+.ability__icon { display: none; }
+.ability__desc { padding-left: 0; font-size: 13px; line-height: 20px; }
+.ability--inline { padding: 8px 14px; border-left: 0; }
+/* The big drawn chapter number competed with the logo and title. */
+.chapter__num, .d-chapter__num { display: none; }
+
+/* Desktop: the chapter header lines up with the content under it, edge to edge. */
+.d-chapter { left: 400px; right: 70px; padding-left: 20px; }
+
+/* Mobile: the gallery is a swipeable strip of equal tiles, not a column of full-size photos. */
+.m-gallery {
+  display: flex; grid-template-columns: none; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory;
+  margin: 0 -20px; padding: 0 20px; scroll-padding: 0 20px; scrollbar-width: none;
+}
+.m-gallery::-webkit-scrollbar { display: none; }
+.m-gallery .gallery__thumb, .m-gallery .gallery__thumb:has(img) {
+  flex: none; width: 72%; aspect-ratio: 4 / 3; display: block; position: relative; scroll-snap-align: start;
+}
+.m-gallery .gallery__thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+
+/* Mobile: long event lists collapse behind a toggle. */
+.m-more { align-self: flex-start; font-size: 13px; letter-spacing: 0.08em; color: var(--c-muted); padding: 6px 0; }
+.m-more:active, .m-more:hover { color: var(--c-amber); }
