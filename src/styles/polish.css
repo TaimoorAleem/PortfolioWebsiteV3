@@ -504,3 +504,11 @@
 .m-latest .news-row__media { width: 168px; margin-right: 12px; }
 .d-latest.news-panel { top: auto; bottom: 128px; }
 .d-exp__cols { flex: 0 1 auto; min-height: 0; }
+/* LATEST spans exactly the hero block: its top lines up with the top of the TAIMOOR ALEEM
+   letters (290px) and its bottom with the bottom of RESUME when Experience is expanded
+   (724px). The three rows share that height evenly. */
+.d-latest.news-panel { top: 283px; bottom: 176px; height: auto; }
+.d-latest .news-panel__list { flex: 1 1 auto; min-height: 0; }
+.d-latest .news-panel__list > li { flex: 1 1 0; display: flex; }
+.d-latest .news-row { align-items: center; }
+.d-latest .news-row__media { width: 200px; align-self: center; }
