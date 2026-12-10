@@ -309,3 +309,14 @@
 .d-latest__hero > .d-img, .m-latest__hero img { object-fit: cover; object-position: center; }
 /* "$ now --active" box: on the dark media ground, like the news cards. */
 .now, .m-now.now { background: var(--c-media); }
+
+/* Top right: TAIMOOR followed by its initials in a small box. */
+.player-block__row { align-items: center; gap: 8px; }
+.player-block__avatar {
+  display: inline-flex; align-items: center; justify-content: center;
+  height: 22px; min-width: 30px; padding: 0 5px;
+  outline: 1px solid var(--c-hair); outline-offset: -1px; background: var(--c-media);
+  font-size: 12px; line-height: 22px; font-weight: 700; letter-spacing: 0.08em; color: var(--c-amber);
+}
+.player-block__avatar::before, .player-block__avatar::after { content: none; }
+.player-block--link:hover .player-block__avatar { outline-color: var(--c-amber); }
