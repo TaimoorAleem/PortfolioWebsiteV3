@@ -512,3 +512,4 @@
 /* Home roles (SOFTWARE ENGINEER / COMMUNITY BUILDER): yellow, toned down toward the muted text
    so it sits under the name without competing with it or with RESUME. */
 .d-hero__roles span:not(.d-hero__sep), .m-hero__role span { color: color-mix(in oklch, var(--c-gold) 72%, var(--c-muted)); }
+.d-latest .section-header, .m-latest .section-header { color: color-mix(in oklch, var(--c-gold) 72%, var(--c-muted)); }
