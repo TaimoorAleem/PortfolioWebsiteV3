@@ -600,3 +600,4 @@
 .logo-bracket__b { display: inline-block; transform: scaleY(1.32); transform-origin: 50% 55%; }
 /* LATEST: breathing room between the strip edge and each photo. */
 .d-latest .news-row, .m-latest .news-row { padding-left: 12px; }
+.logo-bracket__b { transform: translateY(-2px) scaleY(1.32); }
