@@ -626,3 +626,7 @@
 /* Outfit is proportional: a touch more tracking for the small all-caps headings. */
 .section-header, .m-label { letter-spacing: 0.14em; }
 .d-gold.d-gold--24, .m-gold.m-gold--lg { font-family: var(--f-title); letter-spacing: 0.01em; }
+/* [TA] after the Azeret switch: brackets re-centred on the letters, with a little side room. */
+.logo-bracket__b { transform: translateY(-0.75px) scaleY(1.32); }
+.logo-bracket__b:first-child { margin-right: 3px; }
+.logo-bracket__b:last-child { margin-left: 3px; }
