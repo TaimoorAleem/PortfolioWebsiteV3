@@ -437,3 +437,54 @@
 .m-body .proj-award { flex-wrap: nowrap; font-size: clamp(8.5px, calc((100vw - 64px) / 32), 13px); gap: 6px; }
 .m-body .proj-award__result, .m-body .proj-award__event { white-space: nowrap; }
 .m-body .proj-award__event { overflow: hidden; text-overflow: ellipsis; }
+
+/* ==================== home news photos: bigger, easier to see ==================== */
+.d-latest .news-row__media { width: 168px; margin-right: calc(var(--cell-x) * 1.5); }
+.m-latest .news-row__media { width: 136px; margin-right: 10px; }
+.d-latest .news-row, .m-latest .news-row { padding-top: 10px; padding-bottom: 10px; }
+
+/* ========== experience + projects in the home screen's list grammar ==========
+   Section header with its dashed leader, then rows on one dark strip: gold marker,
+   bold name, muted text, dotted rules between rows. No floating cards, no filled
+   panels - the same shape as NOW / LATEST on the home screen. */
+.d-cards--panel, .m-log, .d-features__list {
+  display: flex; flex-direction: column; gap: 0; background: var(--c-media);
+}
+.d-cards--panel .ability, .m-log .ability, .d-features__list .ability {
+  display: grid; grid-template-columns: calc(18px * 1.2) minmax(0, 1fr); align-items: baseline;
+  background: none; border-left: 0; padding: 10px 12px 10px 0; gap: 2px 0;
+}
+.d-cards--panel .ability + .ability, .m-log .ability + .ability, .d-features__list .ability + .ability { border-top: 1px dotted var(--c-ghost); }
+.d-cards--panel .ability::before, .m-log .ability::before, .d-features__list .ability::before {
+  content: ">"; grid-column: 1; grid-row: 1 / span 2; color: var(--c-gold); font-size: 14px; line-height: 20px; text-align: center;
+}
+.d-cards--panel .ability > *, .m-log .ability > * { grid-column: 2; }
+.ability__title { font-size: 13.5px; letter-spacing: 0.06em; color: var(--c-text); }
+.ability--core .ability__title { color: var(--c-gold); }
+.ability__desc { color: var(--c-muted); }
+/* Desktop project features keep name | text on one row, after the marker. */
+.d-features__list .ability--inline { grid-template-columns: calc(18px * 1.2) calc(var(--cell-x) * 20) minmax(0, 1fr); padding: 8px 12px 8px 0; }
+.d-features__list .ability--inline::before { grid-row: 1; }
+.d-features__list .ability--inline > .ability__title { grid-column: 2; }
+.d-features__list .ability--inline > .ability__desc { grid-column: 3; }
+
+/* Mobile project features: the same strip, rows open in place. */
+.m-feats .m-label { margin-bottom: 2px; }
+.m-feat { background: var(--c-media); border-left: 0; }
+.m-feat + .m-feat { border-top: 1px dotted var(--c-ghost); }
+.m-feats { gap: 0; }
+.m-feat__head { padding: 0 12px 0 0; }
+.m-feat__head::before { content: ">"; width: calc(18px * 1.2); flex: none; text-align: center; color: var(--c-gold); }
+.m-feat__title { flex: 1; }
+.m-feat__desc { padding-left: calc(18px * 1.2); }
+
+/* Panels lose their fill: the chapter / project header sits on the page like the home
+   screen's blocks, with one dashed rule under the chapter header. */
+.d-chapter { background: none; border-bottom: 1px dashed var(--c-ghost); padding-left: 0; }
+.d-brief { background: none; padding-left: 0; padding-right: 0; }
+.m-body .chapter { background: none; padding-left: 0; border-bottom: 1px dashed var(--c-ghost); }
+
+/* Events organized: the same dark strip with dotted rules instead of a grid of boxes. */
+.d-events { background: var(--c-media); gap: 0 !important; }
+.d-events .d-event, .m-events .d-event { background: none; border-bottom: 1px dotted var(--c-ghost); }
+.m-events { background: var(--c-media); gap: 0; }
