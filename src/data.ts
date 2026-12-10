@@ -113,7 +113,11 @@ export const PROJECTS: Project[] = [
       { label: 'Wearable', value: '1 Hz', caption: 'biometric stream', tech: ['Kotlin', 'Wear OS'] },
     ],
     stack: ['Next.js', 'TypeScript', 'FastAPI', 'WebRTC', 'Three.js', 'Kotlin', 'Wear OS', 'Coral'],
-    links: { github: `${GH}/Ember`, devpost: 'https://devpost.com/software/ember-xwdyzl' },
+    links: {
+      github: `${GH}/Ember`, devpost: 'https://devpost.com/software/ember-xwdyzl',
+      // Sheridan newsroom feature on Ember and the Google Solution Challenge top-three finish.
+      article: 'https://www.sheridancollege.ca/newsroom/articles/science-technology/ignisxr-student-team-ember-firefighting-lidar-helmet-google-award',
+    },
     media: 'Ember', groups: ['hackathons'], images: pics('projects/ember'),
   },
   {
