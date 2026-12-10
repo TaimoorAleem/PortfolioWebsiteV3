@@ -291,7 +291,7 @@ export function ExperienceScreen({ s, set }: Ctx) {
         {e.cards.length > 0 && <SectionHeader style={{ marginTop: 6 }}>{e.section}</SectionHeader>}
         {e.cards.length > 0 && (
           <div className="m-log">
-            {e.cards.map(([t, d], k) => <AbilityCard key={t} title={t} desc={d} core={k === 0} />)}
+            {e.cards.map(([t, d], k) => <AbilityCard key={t} title={t} desc={d} core={k === 0 && !!e.lead} />)}
           </div>
         )}
         {e.extra && <p className="m-para">{e.extra}</p>}

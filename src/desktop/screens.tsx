@@ -308,7 +308,7 @@ function DChapters({ set, go, list, idx, tab }: DCtx & { list: Chapter[]; idx: n
               <div className="d-exp__scroll">
                 {e.cards.length > 0 && (
                   <div className="d-cards d-cards--panel">
-                    {e.cards.map(([t, d], k) => <AbilityCard key={t} icon title={t} desc={d} core={k === 0} />)}
+                    {e.cards.map(([t, d], k) => <AbilityCard key={t} icon title={t} desc={d} core={k === 0 && !!e.lead} />)}
                   </div>
                 )}
                 {e.extra && <span className="d-para">{e.extra}</span>}

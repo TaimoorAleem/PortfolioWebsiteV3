@@ -307,6 +307,8 @@ export const projectSlides = (p: Project): SlideData[] =>
 
 export interface Chapter {
   name: string;
+  /** Highlight the first log entry in gold: only when it clearly outranks the rest. */
+  lead?: boolean;
   num: string;
   company: string;
   meta: string;
@@ -336,6 +338,7 @@ export const EXPERIENCE: Chapter[] = [
   {
     logo: pic('experience/ignisxr', 'logo'),
     images: pics('experience/ignisxr'),
+    lead: true,
     name: 'Chapter 3 / IgnisXR', num: '03', company: 'IGNISXR', section: 'MISSION LOG',
     meta: 'Founding Engineer / Mar 2026 to Present / Toronto, ON',
     cards: [
@@ -516,6 +519,7 @@ export const LEADERSHIP: Chapter[] = [
   {
     logo: pic('leadership/bearhacks-2026', 'logo'),
     images: pics('leadership/bearhacks-2026'),
+    lead: true,
     name: 'BearHacks 2026', num: '04', company: 'BEARHACKS 2026', section: 'COMMAND LOG',
     meta: 'Co-Director',
     cards: [
@@ -530,6 +534,7 @@ export const LEADERSHIP: Chapter[] = [
   {
     logo: pic('leadership/sheridan-datathon-2025', 'logo'),
     images: pics('leadership/sheridan-datathon-2025'),
+    lead: true,
     name: 'Sheridan Datathon 2025', num: '03', company: 'SHERIDAN DATATHON 2025', section: 'COMMAND LOG',
     meta: 'Founder',
     cards: [
@@ -544,6 +549,7 @@ export const LEADERSHIP: Chapter[] = [
   {
     logo: pic('leadership/bearhacks-2025', 'logo'),
     images: pics('leadership/bearhacks-2025'),
+    lead: true,
     name: 'BearHacks 2025', num: '02', company: 'BEARHACKS 2025', section: 'COMMAND LOG',
     meta: 'Co-organizer and mentor / GDG Sheridan Outreach Lead / Apr 2025',
     cards: [
