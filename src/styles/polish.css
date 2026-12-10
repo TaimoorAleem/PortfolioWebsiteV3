@@ -517,3 +517,13 @@
 .d-news.news-panel { top: 98px; }
 .d-news .news-row { min-height: 22px; }
 .d-news .news-row::before, .d-news .news-row__name, .d-news .news-row__desc { line-height: 22px; }
+
+/* Red-orange stays on fills, edges and focus rings; text accents are amber (tokens.css). */
+:focus-visible { outline-color: var(--c-accent); }
+.meter > span.is-on { background: var(--c-accent); }
+.d-slider::before, .d-award::before, .m-award::before { background: var(--c-accent); }
+.m-tabs .sub-opt.is-selected, .m-tabs .sub-opt.is-selected:hover { border-bottom-color: var(--c-accent); }
+.m-skill.is-open, .ability--core, .m-feat.is-open { border-left-color: var(--c-accent); }
+.news-row:focus-visible, .m-picker__current:focus-within { outline-color: var(--c-accent); }
+.player-block--link:hover .player-block__avatar { outline-color: var(--c-accent); }
+.cc-btn:hover .cc-btn__inner, .cc-btn:focus-visible .cc-btn__inner { background: var(--c-accent); outline-color: var(--c-accent); color: var(--c-on-selected); }

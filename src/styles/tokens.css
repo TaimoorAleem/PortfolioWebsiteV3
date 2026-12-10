@@ -51,7 +51,8 @@
 
   --a-amber: #ff5a36;      /* the accent: red-orange (titles, markers, cursor, selection edge) */
   --a-amber-dim: #c2401f;
-  --a-gold: #ffb35c;       /* soft amber: awards and trophies */
+  --a-amber-text: #ffa31a; /* amber: accent text (markers, RESUME, cursor, active labels) */
+  --a-gold: #ffd23f;       /* yellow: awards, trophies, project names, stat bars */
   --a-cyan: #ffd2a6;       /* links only (kept under the old token name) */
   --a-green: #7bd88f;
   --a-red: #ff4d4d;
@@ -155,7 +156,7 @@
   --c-muted: var(--a-ink-dim);
   --c-faint: var(--a-ink-faint);
   --c-ghost: var(--a-rule-dim);
-  --c-cursor: var(--a-amber);
+  --c-cursor: var(--a-amber-text);
 
   /* ---------------------------------------------------- surfaces */
   --c-page: var(--a-bg);
@@ -171,14 +172,15 @@
   --c-hair: var(--a-rule);
 
   /* ---------------------------------------------------- accents */
-  /* One brand ink. Gold, special, focus and highlight were four names for
-     the same amber, so they are one value now. */
-  --c-amber: var(--a-amber);
+  /* Text accents are amber; secondary (awards, names, bars) is yellow; red-orange is kept
+     for fills, edges and focus rings (--c-accent) and the animated background. */
+  --c-amber: var(--a-amber-text);
   --c-gold: var(--a-gold);
-  --c-special: var(--a-amber);
-  --c-special-focus: var(--a-amber);
-  --c-focus: var(--a-amber);
-  --c-highlight: var(--a-amber);
+  --c-special: var(--a-amber-text);
+  --c-special-focus: var(--a-amber-text);
+  --c-focus: var(--a-amber-text);
+  --c-highlight: var(--a-amber-text);
+  --c-accent: var(--a-amber);
   --c-amber-dim: var(--a-amber-dim);
   /* Cyan is for hyperlinks only (--c-link). What used to be the blue sub-label is white. */
   --c-blue: var(--a-ink);
