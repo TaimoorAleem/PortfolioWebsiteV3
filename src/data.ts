@@ -523,7 +523,9 @@ export const LEADERSHIP: Chapter[] = [
       ['RECORD TURNOUT', '700+ applications, and 100+ RSVPs within an hour of sending acceptances, a record for hackathons at Sheridan.'],
       ['SPONSORS', '22 sponsors, including the City of Mississauga, Scotiabank, Tangerine, ElevenLabs, siberX and Red Bull, and $10,000 in prizes.'],
       ['RECOGNITION', 'Nominated for the Bruno Team Leadership Award; covered by INSAUGA. No post-event survey rated it below 4 out of 5.'],
-    ]
+    ],
+    // INSAUGA's coverage of the event.
+    btn: { label: 'INSAUGA ARTICLE', href: 'https://www.insauga.com/36-hour-hackathon-draws-200-participants-to-mississauga/' },
   },
   {
     logo: pic('leadership/sheridan-datathon-2025', 'logo'),
