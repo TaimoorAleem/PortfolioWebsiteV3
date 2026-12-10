@@ -266,7 +266,7 @@
 .m-latest__hero img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
 .m-latest__body { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px 10px; }
 .m-latest__title { font-size: 14px; line-height: 20px; font-weight: 700; color: var(--c-text); }
-.m-latest__sub { font-size: 12px; line-height: 17px; color: var(--c-blue); }
+.m-latest__sub { font-size: 12px; line-height: 17px; color: var(--c-muted); }
 .m-latest__tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .m-latest__tile { display: flex; flex-direction: column; background: var(--c-panel-soft); text-align: left; }
 .m-latest__tile img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
