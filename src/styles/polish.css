@@ -365,21 +365,6 @@
 .d-features .ability--inline { padding: 6px 12px; }
 .d-features__list { max-height: calc(48px * 3 + 6px * 2); }
 
-/* ===================================================== buttons, site-wide */
-/* A link reads as a button: a filled block with an outline and an amber arrow, not a word in
-   brackets. Hover/focus fills amber. */
-.cc-btn { height: 36px; min-width: 0; }
-.cc-btn__inner {
-  align-items: center; gap: 10px; padding: 0 14px;
-  background: var(--c-panel-soft); outline: 1px solid var(--c-hair); outline-offset: -1px;
-  font-size: 13px; line-height: 36px; font-weight: 700; letter-spacing: 0.1em; color: var(--c-text);
-}
-.cc-btn__inner::before { content: none; }
-.cc-btn__inner::after { content: "->"; margin-left: auto; padding-left: 0; color: var(--c-amber); letter-spacing: 0; }
-.cc-btn:hover .cc-btn__inner, .cc-btn:focus-visible .cc-btn__inner { background: var(--c-amber); color: var(--c-on-selected); outline-color: var(--c-amber); }
-.cc-btn:hover .cc-btn__inner::after, .cc-btn:focus-visible .cc-btn__inner::after { color: var(--c-on-selected); }
-.cc-btn[aria-disabled='true'] .cc-btn__inner::after { content: none; }
-
 /* Desktop project stack: a quiet list, not a wall of bracketed chips. */
 .d-stack-tags { gap: 0; }
 .d-stack-tags span, .d-brief__info .d-stack-tags span { padding: 0; border: 0; background: none; font-size: 12px; line-height: 18px; color: var(--c-faint); }
@@ -390,8 +375,6 @@
 /* ================================================ mobile project page */
 .m-label { font-size: 11px; line-height: 16px; font-weight: 700; letter-spacing: 0.14em; color: var(--c-faint); }
 .m-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
-.m-links .cc-btn { width: 100%; height: 44px; }
-.m-links .cc-btn__inner { line-height: 44px; }
 .m-stack { display: flex; flex-direction: column; gap: 4px; }
 .m-stack__list { font-size: 12.5px; line-height: 19px; color: var(--c-muted); }
 .m-feats { display: flex; flex-direction: column; gap: 6px; }
@@ -402,20 +385,8 @@
 .m-feat.is-open .m-feat__title { color: var(--c-amber); }
 .m-feat__sign { flex: none; font-size: 16px; color: var(--c-amber); }
 .m-feat__desc { margin: 0; padding: 0 12px 12px; font-size: 13px; line-height: 19px; color: var(--c-muted); }
-/* Buttons: label only, no arrow. */
-.cc-btn__inner::after, .cc-btn:hover .cc-btn__inner::after, .cc-btn:focus-visible .cc-btn__inner::after { content: none; }
-.cc-btn__inner { justify-content: center; }
 /* Mobile project links: up to three share one row at any phone width (more wrap to a second row). */
 .m-links { grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); }
-.m-links .cc-btn__inner { padding: 0 6px; font-size: 12px; letter-spacing: 0.04em; white-space: nowrap; }
-/* Always one row, whatever the count or screen: equal columns, text scales to the column and a
-   long label ("PROJECT REPORT") may break onto a second line inside its own button. */
-.m-links { grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 6px; }
-.m-links .cc-btn { height: auto; min-height: 44px; }
-.m-links .cc-btn__inner {
-  padding: 6px 4px; white-space: normal; text-align: center; line-height: 15px;
-  font-size: clamp(10px, calc((100vw - 40px) / var(--n, 3) / 10), 12px); letter-spacing: 0.03em;
-}
 
 /* Desktop project photos: the frame grows to the full height of the text column beside it
    (never shorter than 16:9), instead of leaving an empty band under the photo. */
@@ -526,4 +497,12 @@
 .m-skill.is-open, .ability--core, .m-feat.is-open { border-left-color: var(--c-accent); }
 .news-row:focus-visible, .m-picker__current:focus-within { outline-color: var(--c-accent); }
 .player-block--link:hover .player-block__avatar { outline-color: var(--c-accent); }
-.cc-btn:hover .cc-btn__inner, .cc-btn:focus-visible .cc-btn__inner { background: var(--c-accent); outline-color: var(--c-accent); color: var(--c-on-selected); }
+
+/* Buttons are the bracketed [ LABEL ] style again (components.css). On a phone the project
+   links stay on one row: label size scales with the screen and the number of links. */
+.m-links { display: flex; flex-wrap: nowrap; gap: 6px; }
+.m-links .cc-btn__inner {
+  font-size: clamp(7.5px, calc((100vw - 58px) / (var(--n, 3) * 8.4)), 13px); letter-spacing: 0; white-space: nowrap;
+}
+.m-links .cc-btn__inner::before { padding-right: 0.4em; }
+.m-links .cc-btn__inner::after { padding-left: 0.4em; }
