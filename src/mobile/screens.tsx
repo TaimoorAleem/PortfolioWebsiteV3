@@ -204,8 +204,8 @@ export function ProjectsScreen({ s, set, go }: Ctx) {
         <div className="m-body m-body--tight" key={p.id}>
           <Slideshow contain barBelow ratio="4 / 3" slides={projectSlides(p)} onOpen={(i) => lightbox.open(p.short, projectSlides(p), i, p.gold)} />
           <div className="m-stack6">
-            <span className="m-gold m-gold--lg">{p.gold}</span>
-            <span className="m-blue">{p.blue}</span>
+            <span className="m-gold m-gold--lg">{p.short}</span>
+            <span className="m-blue">{p.gold}</span>
             <p className="m-para m-para--first">
               {p.desc.map((d, k) => (d.href
                 ? <a key={k} className="m-hl seg-link" href={d.href} target="_blank" rel="noreferrer">{d.t}</a>

@@ -202,7 +202,6 @@ export function DProjects({ s, set, go }: DCtx) {
         <div className="d-brief" key={p.id}>
           <div className="d-brief__top">
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-              <span className="d-h30">{p.short}</span>
               <Slideshow
                 contain
                 slides={projectSlides(p)}
@@ -212,8 +211,9 @@ export function DProjects({ s, set, go }: DCtx) {
               />
             </div>
             <div className="d-brief__info">
-              <span className="d-gold d-gold--24">{p.gold}</span>
-              <span className="d-blue">{p.blue}</span>
+              {/* The project name is the heading; its one-line tagline sits under it. */}
+              <span className="d-gold d-gold--24">{p.short}</span>
+              <span className="d-blue">{p.gold}</span>
               <p className="d-para">
                 {p.desc.map((d, k) => (d.href
                 ? <a key={k} className="d-hl seg-link" href={d.href} target="_blank" rel="noreferrer">{d.t}</a>
