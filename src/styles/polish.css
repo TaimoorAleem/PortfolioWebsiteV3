@@ -533,3 +533,5 @@
 .hobby__items > *:last-child::before { bottom: auto; height: 8px; }
 .hobby__items > *:first-child::before { top: -4px; }
 .hobby__items > *:first-child:last-child::before { height: 12px; }
+/* Hobby card cap rule (+-------) in the same amber as the card links (STRAVA ->). */
+.hobby::before { color: var(--c-amber); }
