@@ -284,8 +284,12 @@ export function ExperienceScreen({ s, set }: Ctx) {
             )}
           </>
         )}
-        <SectionHeader style={{ marginTop: 6 }}>GALLERY</SectionHeader>
-        <Gallery title={e.company} slides={chapterSlides(e)} className="gallery m-gallery" />
+        {chapterSlides(e).length > 0 && (
+          <>
+            <SectionHeader style={{ marginTop: 6 }}>GALLERY</SectionHeader>
+            <Gallery title={e.company} slides={chapterSlides(e)} className="gallery m-gallery" />
+          </>
+        )}
       </div>
     </>
   );

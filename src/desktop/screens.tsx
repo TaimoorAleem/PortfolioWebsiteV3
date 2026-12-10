@@ -323,10 +323,12 @@ function DChapters({ set, go, list, idx, tab }: DCtx & { list: Chapter[]; idx: n
             </div>
           )}
         </div>
-        <div className="d-exp__gallery">
-          <span className="section-header">GALLERY</span>
-          <Gallery title={e.company} slides={chapterSlides(e)} />
-        </div>
+        {chapterSlides(e).length > 0 && (
+          <div className="d-exp__gallery">
+            <span className="section-header">GALLERY</span>
+            <Gallery title={e.company} slides={chapterSlides(e)} />
+          </div>
+        )}
       </div>
     </div>
   );

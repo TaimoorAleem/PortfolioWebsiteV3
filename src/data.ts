@@ -325,10 +325,10 @@ export interface Chapter {
 }
 
 /** Gallery slides for a chapter (four placeholders until images are added). */
+/** A chapter's gallery: its video (if any) then its photos. Empty when it has neither, and the
+    page then leaves the gallery out. */
 export const chapterSlides = (c: Chapter): SlideData[] => {
-  const photos = c.images?.length
-    ? c.images.map((src, i) => ({ src, label: `${c.name} ${i + 1}` }))
-    : c.video ? [] : [1, 2, 3, 4].map((n) => ({ label: `${c.company.toLowerCase()} photo ${n}` }));
+  const photos = (c.images ?? []).map((src, i) => ({ src, label: `${c.name} ${i + 1}` }));
   return c.video ? [{ label: c.video.label, video: c.video.id }, ...photos] : photos;
 };
 
