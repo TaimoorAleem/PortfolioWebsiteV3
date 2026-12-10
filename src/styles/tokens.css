@@ -209,11 +209,12 @@
   --c-portrait-bg: var(--a-bg-inset);
 
   /* ---------------------------------------------------- type */
-  /* Chivo Mono for text: its 0.6em advance keeps the 9px cell at 15px. B612 Mono (a cockpit
-     display face) for titles and the name. Both draw a plain zero; so does the fallback,
+  /* Azeret Mono for body text and descriptions; Outfit for headings; Unbounded for the name and
+     the big titles (polish.css assigns them). All three draw a plain zero; so does the fallback,
      Courier New. Never use a face whose 0 has a dot or slash (Consolas, Menlo, SF Mono do). */
-  --f-ui: 'Chivo Mono', 'Courier New', monospace;
-  --f-display: 'B612 Mono', var(--f-ui);
+  --f-ui: 'Azeret Mono', 'Courier New', monospace;
+  --f-display: 'Outfit', var(--f-ui);
+  --f-title: 'Unbounded', 'Outfit', var(--f-ui);
   --f-mono: var(--f-ui);
   --f-script: var(--f-ui);   /* there is no script face in a terminal */
   --ts: none;                /* and no text shadow */
