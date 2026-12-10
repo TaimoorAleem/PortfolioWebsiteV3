@@ -14,6 +14,7 @@ export const VISCOSITY = 0.0034;   // Re = U0 * BODY_D / VISCOSITY = 212
 export const OMEGA = 1 / (3 * VISCOSITY + 0.5);
 export const STEPS_PER_FRAME = 3;  // lattice steps per drawn frame
 export const WARM_STEPS = 1800;    // steps before the street counts as developed
+export const DYE_PULSE = 18;       // steps per dye pulse (on, then off) at each flank
 export const DYE_FADE = 1;         // per step: the shed dye keeps its strength all the way downstream
 export const RAKE = 9;             // cells between the streak lines of the open current
 export const SPREAD = 0.04;        // sideways drift of the wake, cells/step at full strength (~18 deg at U0)
@@ -248,9 +249,13 @@ export function createFlow() {
     sinceDye = 0;
     const fade = Math.pow(DYE_FADE, dt);
     advectAll(dt, fade);
-    // Uneven bleeding, like real dye: it is what gives the bands their texture.
-    for (const i of bleedA) dyes[0][i] = 0.55 + 0.45 * Math.random();
-    for (const i of bleedB) dyes[1][i] = 0.55 + 0.45 * Math.random();
+    // Dye is released in pulses, not a steady sheet: thin stripes that the shear layers wind
+    // up, so each eddy shows its spiral arms instead of rolling into one solid blob. The two
+    // flanks pulse out of step, and the bleed is uneven, which gives the bands their texture.
+    const onA = (steps % DYE_PULSE) < DYE_PULSE * 0.45;
+    const onB = ((steps + DYE_PULSE / 2) % DYE_PULSE) < DYE_PULSE * 0.45;
+    for (const i of bleedA) dyes[0][i] = onA ? 0.6 + 0.4 * Math.random() : 0;
+    for (const i of bleedB) dyes[1][i] = onB ? 0.6 + 0.4 * Math.random() : 0;
     // Keep the open current's streak lines fed at the inlet and along the strip's two sides.
     const c = dyes[2];
     for (let y = 0; y < NY; y++) {

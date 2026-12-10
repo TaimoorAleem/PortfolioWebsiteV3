@@ -208,6 +208,22 @@ export function VortexBackdrop() {
           if (wakeAlpha >= lineAlpha) {
             // Thin dye reads as specks, the body of an eddy as streaks lying along the
             // flow, and only its densest core as a heavier mark.
+            if (heat >= 0.33 && inside > 0.5) {
+              // Draw along the dye band, not the flow: the stroke follows the band's own
+              // direction (across its gradient), so the arms of each spiral show their curl.
+              const gx0 = sx | 0, gy0 = sy | 0;
+              const at = (gx: number, gy: number) => {
+                const k = Math.min(NX - 2, Math.max(1, gx)) + Math.min(NY - 2, Math.max(1, gy)) * NX;
+                return A[k] + B[k];
+              };
+              const gX = at(gx0 + 1, gy0) - at(gx0 - 1, gy0), gY = at(gx0, gy0 + 1) - at(gx0, gy0 - 1);
+              if (Math.abs(gX) + Math.abs(gY) > 0.04) {
+                // Band tangent in grid space is (-gY, gX); turn it into a screen heading.
+                const tu = -gY * dx + gX * px, tv = -gY * dy + gX * py;
+                const au2 = Math.abs(tu), av2 = Math.abs(tv);
+                glyph = av2 < au2 * 0.4142 ? G_DASH : av2 > au2 * 2.4142 ? G_BAR : tu * tv < 0 ? G_UP : G_DOWN;
+              }
+            }
             if (heat < 0.2) glyph = G_DOT;
             else if (heat < 0.33) glyph = G_COLON;
             else if (raw > 0.95) glyph = G_STAR;
