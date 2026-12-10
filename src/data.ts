@@ -101,11 +101,12 @@ export const PROJECTS: Project[] = [
       { t: 'Hack Canada', hl: true, href: 'https://hackcanada.org/#last-year' },
       { t: '; we now run detection on a Coral Edge TPU at 70 FPS.' },
     ],
+    // Features from the helmet build: github.com/georgef166/EmberRaspberryPI
     cards: [
-      ['LIVE HELMET FEED', "A phone on the helmet streams video to the commander's HUD over WebRTC, with stream health on screen."],
-      ['OBJECT DETECTION', 'Detections are drawn over the feed and ranked by priority: people first, then vehicles and obstacles.'],
-      ['VITALS FROM THE WRIST', 'A Kotlin Wear OS app streams heart rate, SpO2, skin temperature and heading to the HUD over WebSocket.'],
-      ['WAY BACK OUT', 'Compass guidance and a Three.js return path help the firefighter retrace their route out of a room.'],
+      ['SEES THROUGH SMOKE', "A Time-of-Flight depth camera maps the room's geometry in dense smoke, where optical and thermal cameras fail, drawn as a wireframe on a hands-free helmet HUD."],
+      ['ON-DEVICE VICTIM DETECTION', 'TensorFlow Lite runs person detection fully on the Raspberry Pi with no network; a Google Coral Edge TPU takes it from 8 to 70+ FPS.'],
+      ['THERMAL CHANNEL', 'An MLX90640 thermal array adds a heat overlay, a fire warning above 60 C and a warm-body victim detector, all depth-validated.'],
+      ['COMMANDER CONSOLE', "The HUD streams to the commander's browser, where breadcrumbs, door markers and arrows they draw appear on the firefighter's display."],
     ],
     stats: [
       { label: 'Inference', value: '7x', caption: '10 to 70 FPS', tech: ['Coral', 'OpenCV', 'Linux'] },
