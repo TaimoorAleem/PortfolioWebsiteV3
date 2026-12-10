@@ -320,3 +320,5 @@
 }
 .player-block__avatar::before, .player-block__avatar::after { content: none; }
 .player-block--link:hover .player-block__avatar { outline-color: var(--c-amber); }
+/* Home: the ground colour itself goes nearly black; the swirl and rain above it keep their colours. */
+.d-stage:not([data-inner]) .d-scene, .m-app:not([data-inner]) .scene { filter: brightness(0.35); transition: filter 400ms ease; }
