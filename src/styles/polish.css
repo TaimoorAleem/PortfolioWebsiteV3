@@ -598,3 +598,5 @@
 .d-news .news-row::before, .d-news .news-row__name, .d-news .news-row__desc { line-height: 25px; }
 /* Brackets stretched a little taller than the letters, so TA sits fully between them. */
 .logo-bracket__b { display: inline-block; transform: scaleY(1.32); transform-origin: 50% 55%; }
+/* LATEST: breathing room between the strip edge and each photo. */
+.d-latest .news-row, .m-latest .news-row { padding-left: 12px; }
