@@ -296,7 +296,11 @@ function DChapters({ set, go, list, idx, tab }: DCtx & { list: Chapter[]; idx: n
         <div className={`d-exp__cols${hasLog && hasEvents ? ' d-exp__cols--2' : ''}`}>
           {hasLog && (
             <div className="d-exp__col">
-              <span className="section-header">{e.section}</span>
+              {/* The website button sits on the log's header row, above the log. */}
+              <div className="d-exp__head">
+                <span className="section-header">{e.section}</span>
+                {e.btn && <CutCornerButton href={e.btn.href} disabled={!e.btn.href}>{e.btn.label}</CutCornerButton>}
+              </div>
               <div className="d-exp__scroll">
                 {e.cards.length > 0 && (
                   <div className="d-cards d-cards--panel">
@@ -304,7 +308,6 @@ function DChapters({ set, go, list, idx, tab }: DCtx & { list: Chapter[]; idx: n
                   </div>
                 )}
                 {e.extra && <span className="d-para">{e.extra}</span>}
-                {e.btn && <div><CutCornerButton href={e.btn.href} disabled={!e.btn.href}>{e.btn.label}</CutCornerButton></div>}
               </div>
             </div>
           )}

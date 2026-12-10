@@ -259,14 +259,14 @@ export function ExperienceScreen({ s, set }: Ctx) {
       </div>
       <div className="m-body m-body--tight" key={`${s.expTab}-${idx}`}>
         <ChapterCard compact logo={e.logo ?? ''} num={e.num} company={e.company} meta={e.meta} />
-        {e.cards.length > 0 && <SectionHeader style={{ marginTop: 6 }}>{e.section}</SectionHeader>}
-        {e.cards.map(([t, d], k) => <AbilityCard key={t} index={k + 1} title={t} desc={d} core={k === 0} />)}
-        {e.extra && <p className="m-para">{e.extra}</p>}
         {e.btn && (
           <div className="m-btns">
             <CutCornerButton href={e.btn.href} disabled={!e.btn.href}>{e.btn.label}</CutCornerButton>
           </div>
         )}
+        {e.cards.length > 0 && <SectionHeader style={{ marginTop: 6 }}>{e.section}</SectionHeader>}
+        {e.cards.map(([t, d], k) => <AbilityCard key={t} index={k + 1} title={t} desc={d} core={k === 0} />)}
+        {e.extra && <p className="m-para">{e.extra}</p>}
         {e.events && e.events.length > 0 && (
           <>
             <SectionHeader style={{ marginTop: 6 }}>EVENTS ORGANIZED / {e.events.length}</SectionHeader>
