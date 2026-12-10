@@ -295,10 +295,15 @@
 .d-latest { background: none; }
 .d-latest__body { background: var(--c-media); }
 .m-latest__hero, .m-latest__tile { background: var(--c-media); }
-/* News cards: one padding scale. Lead caption 12/16, tile captions 8/12, 6px between cards. */
-.d-latest { gap: 6px; }
+/* News cards: one padding scale (lead caption 12/16, tile captions 8/12); the cards touch. */
+.d-latest { gap: 0; }
 .d-latest__body { padding: 12px 16px 14px; gap: 4px; }
-.d-latest__tiles { gap: 6px; }
+.d-latest__tiles { gap: 0; }
 .d-latest__tile > span { padding: 8px 12px 10px; }
 .m-latest__body { padding: 12px 14px 14px; gap: 4px; }
 .m-latest__tile > span { padding: 8px 10px 10px; }
+.m-latest { gap: 0; }
+.m-latest .section-header { margin-bottom: 8px; }
+.m-latest__tiles { gap: 0; }
+/* The photos fill their slots edge to edge (cropped to fit), so the three cards read as one block. */
+.d-latest__hero > .d-img, .m-latest__hero img { object-fit: cover; object-position: center; }
