@@ -509,3 +509,6 @@
 /* ACTIVE QUESTS (the NOW list): green ">" markers, like a running process. */
 .d-news .news-row::before, .m-now .news-row::before { color: var(--c-new); }
 .d-news .section-header, .m-now .section-header { color: var(--c-new); }
+/* Home roles (SOFTWARE ENGINEER / COMMUNITY BUILDER): yellow, toned down toward the muted text
+   so it sits under the name without competing with it or with RESUME. */
+.d-hero__roles span:not(.d-hero__sep), .m-hero__role span { color: color-mix(in oklch, var(--c-gold) 72%, var(--c-muted)); }
