@@ -1,7 +1,8 @@
 import { cls } from './cls';
 
 interface AbilityCardProps {
-  index: number;
+  /** Shown as [01], [02]... Leave out for an unnumbered card. */
+  index?: number;
   title: string;
   desc: string;
   /** Gold header + rotated icon. */
@@ -14,17 +15,17 @@ interface AbilityCardProps {
 export function AbilityCard({ index, title, desc, core, icon, inline }: AbilityCardProps) {
   if (inline) {
     return (
-      <div className={cls('ability ability--inline', core && 'ability--core')}>
-        <span className="ability__idx">{String(index).padStart(2, '0')}</span>
+      <div className={cls('ability ability--inline', core && 'ability--core', index === undefined && 'ability--plain')}>
+        {index !== undefined && <span className="ability__idx">{String(index).padStart(2, '0')}</span>}
         <span className="ability__title">{title}</span>
         <span className="ability__desc">{desc}</span>
       </div>
     );
   }
   return (
-    <div className={cls('ability', core && 'ability--core')}>
+    <div className={cls('ability', core && 'ability--core', index === undefined && 'ability--plain')}>
       <div className="ability__head">
-        <span className="ability__idx">{String(index).padStart(2, '0')}</span>
+        {index !== undefined && <span className="ability__idx">{String(index).padStart(2, '0')}</span>}
         <span className="ability__title">{title}</span>
         <span className="ability__rule" />
       </div>

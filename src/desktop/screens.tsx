@@ -231,7 +231,7 @@ export function DProjects({ s, set, go }: DCtx) {
           <div className="d-features">
             <span className="section-header">FEATURES</span>
             <div className="d-features__list">
-              {p.cards.map(([t, d], k) => <AbilityCard key={t} inline index={k + 1} title={t} desc={d} />)}
+              {p.cards.map(([t, d]) => <AbilityCard key={t} inline title={t} desc={d} />)}
             </div>
           </div>
           {lightbox.element}
@@ -304,7 +304,7 @@ function DChapters({ set, go, list, idx, tab }: DCtx & { list: Chapter[]; idx: n
               <div className="d-exp__scroll">
                 {e.cards.length > 0 && (
                   <div className="d-cards d-cards--panel">
-                    {e.cards.map(([t, d], k) => <AbilityCard key={t} icon index={k + 1} title={t} desc={d} core={k === 0} />)}
+                    {e.cards.map(([t, d], k) => <AbilityCard key={t} icon title={t} desc={d} core={k === 0} />)}
                   </div>
                 )}
                 {e.extra && <span className="d-para">{e.extra}</span>}
