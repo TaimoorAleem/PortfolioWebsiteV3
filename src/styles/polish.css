@@ -571,3 +571,28 @@
 .d-news.news-panel { top: 92px; }
 .d-news .news-row { min-height: 26px; }
 .d-news .news-row::before, .d-news .news-row__name, .d-news .news-row__desc { line-height: 26px; }
+/* Logo: pixel-grid TA (5x5 blocks per letter) in amber, inside the square. */
+.logo-pixel { display: block; width: 36px; height: auto; color: var(--c-amber); }
+.player-block--link:hover .logo-pixel { color: var(--c-accent); }
+/* Logo: [TA] - amber initials between grey brackets, in the square. */
+.logo-bracket { font-size: 15px; font-weight: 700; letter-spacing: 0; color: var(--c-amber); }
+.logo-bracket__b { color: var(--c-faint); font-weight: 400; }
+.player-block--link:hover .logo-bracket__b { color: var(--c-accent); }
+.player-block__avatar.logo-bracket { color: var(--c-amber); }
+/* [TA] stands on its own (no square), where the name used to be, with Toronto under it. */
+.player-block__avatar.logo-prompt {
+  width: auto; height: auto; padding: 0; outline: 0; background: none;
+  font-size: 20px; line-height: 24px;
+}
+.player-block--link:hover .player-block__avatar.logo-prompt { outline: 0; }
+.d-player .player-block__id { display: flex; flex-direction: column; align-items: flex-end; gap: 0; }
+.d-player .player-block__status { line-height: inherit; margin-bottom: 0; }
+/* ACTIVE QUESTS back to the height of the original corner block. */
+.d-news.news-panel { top: 98px; }
+.d-news .news-row { min-height: 22px; }
+.d-news .news-row::before, .d-news .news-row__name, .d-news .news-row__desc { line-height: 22px; }
+.d-news.news-panel { top: 95px; }
+.d-news .news-row { min-height: 23px; }
+.d-news .news-row::before, .d-news .news-row__name, .d-news .news-row__desc { line-height: 23px; }
+.d-news .news-row { min-height: 25px; }
+.d-news .news-row::before, .d-news .news-row__name, .d-news .news-row__desc { line-height: 25px; }
