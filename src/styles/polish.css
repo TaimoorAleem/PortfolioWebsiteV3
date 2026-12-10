@@ -512,3 +512,8 @@
 .d-latest .news-panel__list > li { flex: 1 1 0; display: flex; }
 .d-latest .news-row { align-items: center; }
 .d-latest .news-row__media { width: 200px; align-self: center; }
+/* NOW spans the same height as the player block opposite it: its heading's letters start
+   level with TAIMOOR and its last row ends level with the LATEST QUEST caption. */
+.d-news.news-panel { top: 98px; }
+.d-news .news-row { min-height: 22px; }
+.d-news .news-row::before, .d-news .news-row__name, .d-news .news-row__desc { line-height: 22px; }
