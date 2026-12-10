@@ -419,3 +419,8 @@
   padding: 6px 4px; white-space: normal; text-align: center; line-height: 15px;
   font-size: clamp(10px, calc((100vw - 40px) / var(--n, 3) / 10), 12px); letter-spacing: 0.03em;
 }
+
+/* Desktop project photos: the frame grows to the full height of the text column beside it
+   (never shorter than 16:9), instead of leaving an empty band under the photo. */
+.d-brief__top > div:first-child { height: 100%; }
+.d-brief__top > div:first-child > .ss { flex: 1 1 auto; aspect-ratio: auto !important; min-height: 281px; }
