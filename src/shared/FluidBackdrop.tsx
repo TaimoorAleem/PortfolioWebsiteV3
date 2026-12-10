@@ -61,7 +61,7 @@ export function FluidBackdrop() {
       // The eclipse sits a little right of and above centre on wide screens; centred on phones.
       // A small sphere in the middle; the current flows left to right past it.
       // Desktop: just right of the menu, so the wake trails across the open middle of the page.
-      ex = w * (wide ? 0.25 : 0.3); ey = h * (wide ? 0.6 : 0.36);
+      ex = w * (wide ? 0.25 : 0.62); ey = h * (wide ? 0.6 : 0.3);
       R = Math.min(w, h) * (wide ? 0.045 : 0.06);
       unit = Math.min(w, h);
       lines = wide ? 30 : 26;
