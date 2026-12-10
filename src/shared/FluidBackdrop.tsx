@@ -46,8 +46,8 @@ export function FluidBackdrop() {
     const canvas = ref.current;
     const ctx = canvas?.getContext('2d');
     if (!canvas || !ctx) return;
-    const amber = css(canvas, '--a-amber', '#ffb000');
-    const ink = css(canvas, '--a-ink-dim', '#9aab97');
+    const amber = css(canvas, '--a-amber', '#ff5a36');
+    const ink = css(canvas, '--a-ink-dim', '#a8968c');
     const font = `13px ${css(canvas, '--f-ui', 'monospace')}`;
 
     let w = 0, h = 0, cols = 0, rows = 0, ex = 0, ey = 0, unit = 1, lines = LINES, wide = true;

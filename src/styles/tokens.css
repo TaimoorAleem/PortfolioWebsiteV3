@@ -33,25 +33,28 @@
   --gap-6: 54px;
   --gap-8: 72px;
 
-  /* --------------------------------------------------------- phosphor ink */
-  --a-bg: #0a0b0a;
-  --a-bg-inset: #060706;
-  --a-bg-raised: #101311;
-  --a-bg-panel: #151916;
-  --a-bg-hover: #1d231e;
+  /* --------------------------------------------------------- ember ink */
+  /* Warm charcoal ground, warm off-white text, a red-orange accent with soft amber for
+     awards, green for "new", and a pale peach reserved for links. */
+  --a-bg: #0c0908;
+  --a-bg-inset: #070504;
+  --a-bg-raised: #14100e;
+  --a-bg-panel: #1a1512;
+  --a-bg-hover: #251c18;
 
-  --a-ink: #d9e5d6;        /* 15:1 on bg */
-  --a-ink-dim: #9aab97;    /* 7.8:1 */
-  --a-ink-faint: #798a77;  /* 5.3:1 - the dimmest text allowed anywhere */
+  --a-ink: #f1e4dc;        /* ~15:1 on bg */
+  --a-ink-dim: #a8968c;    /* ~7:1 */
+  --a-ink-faint: #8c7b72;  /* ~5:1 - the dimmest text allowed anywhere */
 
-  --a-rule: #5a6458;       /* 3:1 - a frame that carries meaning */
-  --a-rule-dim: #2e352f;   /* decoration only: leaders, hatch, drawn numerals */
+  --a-rule: #6b5a51;       /* 3:1 - a frame that carries meaning */
+  --a-rule-dim: #352925;   /* decoration only: leaders, hatch, drawn numerals */
 
-  --a-amber: #ffb000;
-  --a-amber-dim: #c08400;
-  --a-cyan: #5fd7e8;
-  --a-green: #53d66f;
-  --a-red: #ff5f56;
+  --a-amber: #ff5a36;      /* the accent: red-orange (titles, markers, cursor, selection edge) */
+  --a-amber-dim: #c2401f;
+  --a-gold: #ffb35c;       /* soft amber: awards and trophies */
+  --a-cyan: #ffd2a6;       /* links only (kept under the old token name) */
+  --a-green: #7bd88f;
+  --a-red: #ff4d4d;
 
   --a-scanline: 0.05;
   --a-ghost: 0.35;
@@ -171,7 +174,7 @@
   /* One brand ink. Gold, special, focus and highlight were four names for
      the same amber, so they are one value now. */
   --c-amber: var(--a-amber);
-  --c-gold: var(--a-amber);
+  --c-gold: var(--a-gold);
   --c-special: var(--a-amber);
   --c-special-focus: var(--a-amber);
   --c-focus: var(--a-amber);

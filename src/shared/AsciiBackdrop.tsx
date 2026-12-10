@@ -23,8 +23,8 @@ export function AsciiBackdrop() {
     const ctx = canvas?.getContext('2d');
     if (!canvas || !ctx) return;
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-    const ink = css(canvas, '--a-ink-dim', '#9aab97');
-    const amber = css(canvas, '--a-amber', '#ffb000');
+    const ink = css(canvas, '--a-ink-dim', '#a8968c');
+    const amber = css(canvas, '--a-amber', '#ff5a36');
     const font = `${CELL - 3}px ${css(canvas, '--f-ui', 'monospace')}`;
 
     let w = 0, h = 0, cols = 0;
