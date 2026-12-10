@@ -10,9 +10,11 @@ import { BODY_D, BODY_X, BODY_Y, NX, NY, STEPS_PER_FRAME, U0, WARM_STEPS, create
  *   along the diagonal. The logo's own box, at its true size and angle, is the solid body.
  *   Reynolds number is about 230, so the wake goes unstable by itself and sheds a von
  *   Karman vortex street: nothing about the eddies is drawn by formula.
- * - The open current is shown as thin streak lines released across the whole inflow, each
- *   carrying a slow pulse downstream. They run straight where nothing disturbs them, split
- *   around the logo, and sway and fold where the wake reaches them.
+ * - The open current is shown as trains of streaks (bright head, fading tail) released
+ *   across the whole inflow and carried downstream. They run straight where nothing
+ *   disturbs them, split around the logo, and sway and fold where the wake reaches them.
+ * - On load the page is empty; the current sweeps in from the top-right corner, and the
+ *   wake then grows out from the logo.
  * - The wake itself is dye bleeding off the logo's two flanks (one colour per flank),
  *   carried by the simulated velocity: it winds up into the eddies, smears and fades.
  * - The inflow direction sways slowly and irregularly, so the wake swings from side to
@@ -27,6 +29,8 @@ const FONT_PX = 13;
 const REMEASURE_EVERY = 6;  // frames between checks of where the logo is
 /** The desktop logo; phones have none and use a spot in the same corner instead. */
 const LOGO = '.d-player .logo-bracket';
+/** The loading overlays shown on a first visit. */
+const BOOT = '.d-boot, .loading-screen';
 /** The four headings, then the dye-density marks. */
 const GLYPHS = '-|/\\.:+*_\'';
 const G_DASH = 0, G_BAR = 1, G_UP = 2, G_DOWN = 3, G_DOT = 4, G_COLON = 5, G_PLUS = 6, G_STAR = 7, G_LOW = 8, G_HIGH = 9;
@@ -97,10 +101,16 @@ export function VortexBackdrop() {
       locate();
     };
 
-    // 0 while the solver is still developing its wake out of sight, 1 once it is shown.
-    let shown = reduce ? 1 : 0;
-    // Clock for the open current before the solver takes over, in solver steps.
-    let idle = 0;
+    // The picture's own clock, in solver steps. It starts where a developed wake would be;
+    // the solver fast-forwards out of sight until it has caught up, then keeps pace.
+    let clock = WARM_STEPS;
+    // Load sequence. `arrived`: how far (px, measured down the diagonal from the top-right
+    // corner) the current has swept in; nothing is drawn ahead of that front.
+    // `wakeFront`: how far downstream (grid cells) the solver's picture, with the wake,
+    // has replaced the plain undisturbed current.
+    const NEVER = -1e9, DONE = 1e9;
+    let arrived = reduce ? DONE : -90;
+    let wakeFront = reduce ? DONE : NEVER;
 
     const draw = () => {
       ctx.clearRect(0, 0, w, h);
@@ -119,9 +129,8 @@ export function VortexBackdrop() {
       const across = 2 * (Math.abs(bhw * px) + Math.abs(bhh * py));
       const cell = Math.max(across / BODY_D, (diag * 1.03) / (NX - BODY_X - 8));
       const { a: A, b: B, c: C, ux, uy, solid } = flow;
-      const steps = flow.steps;
-      const mix = shown;
-      const clock = mix > 0 ? steps : idle;
+      const front = wakeFront;
+      const mixAt = (sx: number) => 1 - smooth(front - 24, front, sx);
 
       /** Streak-line dye of the open current at a screen point (solver inside the strip, formula outside). */
       const lineAt = (qx: number, qy: number) => {
@@ -131,7 +140,7 @@ export function VortexBackdrop() {
         const y0 = Math.floor(sy), ty = sy - y0;
         let inside = 0;
         if (sx >= 1 && sx < NX - 2 && sy >= 1 && sy < NY - 2) {
-          inside = mix * smooth(0, 7, Math.min(sx - 1, sy - 1, NY - 2 - sy)) * (1 - smooth(NX - 16, NX - 3, sx));
+          inside = mixAt(sx) * smooth(0, 7, Math.min(sx - 1, sy - 1, NY - 2 - sy)) * (1 - smooth(NX - 16, NX - 3, sx));
         }
         let v = 0;
         if (inside > 0) {
@@ -146,6 +155,9 @@ export function VortexBackdrop() {
         const y = (row + 0.5) * CELL_H;
         for (let col = 0; col < cols; col++) {
           const x = (col + 0.5) * CELL_W;
+          // Nothing exists ahead of the front of the arriving current.
+          const reveal = 1 - smooth(arrived - 110, arrived, dx * (x - w) + dy * y);
+          if (reveal <= 0) continue;
           const rx = x - bx, ry = y - by;
           const sx = BODY_X + (dx * rx + dy * ry) / cell;
           const sy = BODY_Y + (px * rx + py * ry) / cell;
@@ -154,7 +166,7 @@ export function VortexBackdrop() {
           // faded over a few cells so the strip has no visible edge.
           let inside = 0;
           if (sx >= 1 && sx < NX - 2 && sy >= 1 && sy < NY - 2) {
-            inside = mix * smooth(0, 7, Math.min(sx - 1, sy - 1, NY - 2 - sy)) * (1 - smooth(NX - 16, NX - 3, sx));
+            inside = mixAt(sx) * smooth(0, 7, Math.min(sx - 1, sy - 1, NY - 2 - sy)) * (1 - smooth(NX - 16, NX - 3, sx));
           }
 
           let a = 0, b = 0, c = 0, vx = U0, vy = 0;
@@ -180,7 +192,7 @@ export function VortexBackdrop() {
           const near = 0.3 + 0.7 * smooth(40, 260, Math.hypot(rx, ry));
           const heat = Math.min(1, 2.3 * Math.pow(a + b, 0.75)) * near;
           const wakeAlpha = heat < 0.14 ? 0 : 0.1 + 0.34 * heat;
-          const lineAlpha = c < 0.19 ? 0 : 0.14 + 0.06 * Math.min(1, c);
+          const lineAlpha = c < 0.19 ? 0 : 0.12 + 0.17 * Math.min(1, c);
           if (wakeAlpha === 0 && lineAlpha === 0) continue;
 
           // Glyph from the local heading on screen (y runs down).
@@ -198,7 +210,7 @@ export function VortexBackdrop() {
             else if (heat > 0.84) glyph = G_PLUS;
             // Mostly ink; the two flanks' dye shows its own colour where it is thick.
             colour = heat < 0.3 ? 0 : heat > 0.95 ? 3 : a > b ? 1 : 2;
-            ctx.globalAlpha = wakeAlpha;
+            ctx.globalAlpha = wakeAlpha * reveal;
           } else {
             // A shallow line climbs through a row of cells: low, middle, then high in the
             // cell, so it reads as one unbroken stroke rather than a row of dashes.
@@ -206,7 +218,7 @@ export function VortexBackdrop() {
               const up = lineAt(x, y - CELL_H * 0.3), down = lineAt(x, y + CELL_H * 0.3);
               glyph = up > down * 1.3 ? G_HIGH : down > up * 1.3 ? G_LOW : G_DASH;
             }
-            ctx.globalAlpha = lineAlpha;
+            ctx.globalAlpha = lineAlpha * reveal;
           }
           if (colour !== inked) { inked = colour; ctx.fillStyle = COLOURS[colour]; }
           ctx.fillText(GLYPHS[glyph], x, y);
@@ -217,42 +229,49 @@ export function VortexBackdrop() {
 
     resize();
     if (!reduce) draw();
-    const ro = new ResizeObserver(() => { resize(); if (!reduce || flow.steps >= WARM_STEPS) draw(); });
+    const ro = new ResizeObserver(() => { resize(); if (!reduce || flow.steps >= clock) draw(); });
     ro.observe(canvas);
 
-    const relocate = () => { locate(); if (reduce && flow.steps >= WARM_STEPS) draw(); };
+    const relocate = () => { locate(); if (reduce && flow.steps >= clock) draw(); };
     let alive = true;
     document.fonts?.ready.then(() => { if (alive) relocate(); }).catch(() => { /* no font API */ });
     window.addEventListener('resize', relocate);
 
-    /** Runs the solver for up to `ms` or until the street has developed. True when done. */
-    const warm = (ms: number) => {
+    /** Fast-forwards the solver toward the picture's clock for up to `ms`. True once level. */
+    const catchUp = (ms: number) => {
       const until = performance.now() + ms;
-      while (flow.steps < WARM_STEPS && performance.now() < until) flow.step(STEPS_PER_FRAME);
-      return flow.steps >= WARM_STEPS;
+      while (flow.steps < clock && performance.now() < until) flow.step(Math.min(STEPS_PER_FRAME, clock - flow.steps));
+      return flow.steps >= clock;
     };
 
     let raf = 0, timer = 0, last = 0, frame = 0;
     if (reduce) {
-      // One still frame of a developed street: simulate in short slices, then draw once.
+      // One still frame of the developed flow: simulate in short slices, then draw once.
       const slice = () => {
-        if (warm(12)) draw(); else timer = window.setTimeout(slice, 0);
+        if (catchUp(12)) draw(); else timer = window.setTimeout(slice, 0);
       };
       timer = window.setTimeout(slice, 0);
     } else {
       const tick = (ts: number) => {
         raf = requestAnimationFrame(tick);
         if (document.hidden) return;
-        // The wake develops out of sight: until it has, spare time in every frame goes to
-        // fast-forwarding the solver while the page shows only the open current.
-        const ready = flow.steps >= WARM_STEPS || warm(11);
+        // The wake develops out of sight: until the solver is level with the clock, spare
+        // time in every frame goes to fast-forwarding it.
+        const level = flow.steps >= clock || catchUp(11);
         if (ts - last < 1000 / FPS - 2) return;
         last = ts;
         if (++frame % REMEASURE_EVERY === 0) locate();
-        if (ready) {
-          flow.step(STEPS_PER_FRAME);
-          shown = Math.min(1, shown + 1 / 18);      // then it fades in over about 1.5 s
-        } else idle += STEPS_PER_FRAME;
+        clock += STEPS_PER_FRAME;
+        if (level) flow.step(clock - flow.steps);
+        // The current sweeps in from the top-right corner, crossing the screen in about 4 s.
+        const diag = Math.hypot(w, h);
+        // (It waits for the boot screen, which would otherwise hide the arrival.)
+        if (arrived < 0 && document.querySelector(BOOT)) arrived = -90;
+        else if (arrived < diag + 200) arrived += diag / (4 * FPS);
+        // Once it is well past the logo and the solver is ready, the wake grows out from
+        // the logo down the diagonal over about 3.5 s.
+        if (level && wakeFront === NEVER && arrived > diag * 0.45) wakeFront = BODY_X - 6;
+        else if (wakeFront !== NEVER && wakeFront < NX + 30) wakeFront += NX / (3.5 * FPS);
         draw();
       };
       raf = requestAnimationFrame(tick);

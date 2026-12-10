@@ -16,19 +16,29 @@ export const STEPS_PER_FRAME = 3;  // lattice steps per drawn frame
 export const WARM_STEPS = 1800;    // steps before the street counts as developed
 export const DYE_FADE = 0.9998;    // per step: flank dye slowly spends itself downstream
 export const RAKE = 9;             // cells between the streak lines of the open current
-const PULSE = 0.0126;             // rad per step: slow brightening that rides each streak line
+/** Cheap stable hash of an integer to [0, 1). */
+const hash = (n: number) => {
+  const v = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return v - Math.floor(v);
+};
 
 /**
- * Dye strength of the undisturbed current at grid position (x, y) after `steps` steps:
- * thin lines RAKE cells apart, each carrying a slow pulse that travels downstream at the
- * free-stream speed. The solver releases exactly this at its inlet, so the same function
- * describes the open current outside the simulated strip.
+ * Dye strength of the undisturbed current at grid position (x, y) after `steps` steps.
+ * The current is marked by thin lines RAKE cells apart, each a train of streaks that
+ * travel downstream at the free-stream speed: a bright head, a tail fading behind it,
+ * then a gap. Every line has its own streak length, spacing and phase. The solver
+ * releases exactly this at its inlet, so the same function describes the open current
+ * outside the simulated strip.
  */
 export const streak = (x: number, y: number, steps: number) => {
   const f = y - BODY_Y + RAKE / 2;
   const k = Math.floor(f / RAKE);
   if (f - k * RAKE >= 2) return 0;                  // lines are two cells wide
-  return 0.7 + 0.3 * Math.sin(PULSE * (steps - x / U0) + k * 2.4);
+  const period = (28 + 28 * hash(k)) / U0;          // steps between streak heads
+  const t = (steps - x / U0) / period + hash(k + 71) * 9;
+  const u = t - Math.floor(t);                      // 0 at the head, growing back along the tail
+  const lit = 0.42 + 0.3 * hash(k + 137);
+  return u < lit ? 1 - 0.72 * (u / lit) : 0;
 };
 
 /** The flow solver plus its dye. No DOM in here. */
