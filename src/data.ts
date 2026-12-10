@@ -805,17 +805,17 @@ export const HOBBY_PHOTOS = false;
 
 export const HOBBIES: Hobby[] = [
   { label: 'Running', href: SOCIAL.strava, site: 'Strava' },
-  {
-    label: 'Music', href: SOCIAL.spotify, site: 'Spotify',
-    items: [{ name: 'Indie Rock' }, { name: 'Metal Rock' }, { name: 'Psychedelic Rock' }],
-  },
+  { label: 'Sports', items: [{ name: 'Cricket' }, { name: 'Squash' }] },
   {
     label: 'Gaming', href: SOCIAL.youtube, site: 'YouTube',
     items: [
       { name: 'Titanfall 2' }
     ],
   },
-  { label: 'Sports', items: [{ name: 'Cricket' }, { name: 'Squash' }] },
+  {
+    label: 'Music', href: SOCIAL.spotify, site: 'Spotify',
+    items: [{ name: 'Indie Rock' }, { name: 'Metal Rock' }, { name: 'Psychedelic Rock' }],
+  },
   { label: 'Piano', images: pics('hobbies/piano') },
   { label: 'Cooking', images: [] }
 ];
