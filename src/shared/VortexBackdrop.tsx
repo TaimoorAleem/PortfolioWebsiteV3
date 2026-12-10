@@ -1,20 +1,22 @@
 import { useEffect, useRef } from 'react';
-import { BODY_X, BODY_Y, NX, NY, STEPS_PER_FRAME, U0, WARM_STEPS, createFlow } from './vortexFlow';
+import { BODY_D, BODY_X, BODY_Y, NX, NY, STEPS_PER_FRAME, U0, WARM_STEPS, createFlow, streak } from './vortexFlow';
 
 /**
- * Animated ASCII backdrop: a real (if coarse) fluid simulation of a current crossing the
- * page on the diagonal, top-right corner to bottom-left, past the [TA] logo.
+ * Animated ASCII backdrop: a real (if coarse) fluid simulation of a current sweeping across
+ * the page on the diagonal, from the top-right corner to the bottom-left, and running into
+ * the [TA] logo on the way.
  *
- * - The flow is a D2Q9 lattice-Boltzmann solver on a small grid laid along the diagonal
- *   (grid x = downstream, grid y = across). The logo's box, turned to its true angle in
- *   that frame, is the solid body. Reynolds number is about 250, so the wake goes
- *   unstable on its own and sheds a von Karman vortex street: nothing about the eddies
- *   is drawn by formula.
- * - What you see is dye, as in a soap-film or water-tunnel photograph: dye bleeds off the
- *   two flanks of the body (one colour per flank), is carried by the simulated velocity,
- *   winds up into the eddies, smears and fades downstream. A rake of thin dye lines
- *   released upstream shows the surrounding current bending and meandering.
- * - The inflow wanders by a few percent so the shedding never locks into a perfect loop.
+ * - The flow is a D2Q9 lattice-Boltzmann solver (vortexFlow.ts) on a strip of grid laid
+ *   along the diagonal. The logo's own box, at its true size and angle, is the solid body.
+ *   Reynolds number is about 230, so the wake goes unstable by itself and sheds a von
+ *   Karman vortex street: nothing about the eddies is drawn by formula.
+ * - The open current is shown as thin streak lines released across the whole inflow, each
+ *   carrying a slow pulse downstream. They run straight where nothing disturbs them, split
+ *   around the logo, and sway and fold where the wake reaches them.
+ * - The wake itself is dye bleeding off the logo's two flanks (one colour per flank),
+ *   carried by the simulated velocity: it winds up into the eddies, smears and fades.
+ * - The inflow direction sways slowly and irregularly, so the wake swings from side to
+ *   side and each eddy ends up a different distance off the centreline.
  */
 
 // ---- drawing --------------------------------------------------------------------------
@@ -25,6 +27,9 @@ const FONT_PX = 13;
 const REMEASURE_EVERY = 6;  // frames between checks of where the logo is
 /** The desktop logo; phones have none and use a spot in the same corner instead. */
 const LOGO = '.d-player .logo-bracket';
+/** The four headings, then the dye-density marks. */
+const GLYPHS = '-|/\\.:+*_\'';
+const G_DASH = 0, G_BAR = 1, G_UP = 2, G_DOWN = 3, G_DOT = 4, G_COLON = 5, G_PLUS = 6, G_STAR = 7, G_LOW = 8, G_HIGH = 9;
 
 const css = (el: Element, name: string, fallback: string) =>
   getComputedStyle(el).getPropertyValue(name).trim() || fallback;
@@ -47,9 +52,12 @@ export function VortexBackdrop() {
     const red = css(canvas, '--a-amber', '#ff5a36');
     const amber = css(canvas, '--a-amber-text', '#ffa31a');
     const gold = css(canvas, '--a-gold', '#ffd23f');
-    const font = `${FONT_PX}px ${css(canvas, '--f-ui', 'monospace')}`;
+    const fontFamily = css(canvas, '--f-ui', 'monospace');
 
     const flow = createFlow();
+
+    const COLOURS = [ink, red, amber, gold];
+    const font = `${FONT_PX}px ${fontFamily}`;
 
     let w = 0, h = 0, cols = 0, rows = 0;
     // The body on screen, in canvas px: centre and half-size of the logo's box.
@@ -89,85 +97,130 @@ export function VortexBackdrop() {
       locate();
     };
 
+    // 0 while the solver is still developing its wake out of sight, 1 once it is shown.
+    let shown = reduce ? 1 : 0;
+    // Clock for the open current before the solver takes over, in solver steps.
+    let idle = 0;
+
     const draw = () => {
       ctx.clearRect(0, 0, w, h);
       if (w < 2 || h < 2) return;
       ctx.font = font;
       ctx.textBaseline = 'middle';
       ctx.textAlign = 'center';
+      let inked = -1;
 
       // Downstream on screen: along the viewport diagonal, top-right to bottom-left.
       const diag = Math.hypot(w, h);
       const dx = -w / diag, dy = h / diag;
       const px = -dy, py = dx;                    // across the stream (grid +y)
-      // Screen px per lattice cell: the grid spans the whole diagonal.
-      const cell = Math.max(5, (diag * 1.03) / (NX - BODY_X - 8));
+      // Screen px per lattice cell: the body is exactly the logo's box, unless the grid
+      // would then stop short of the far corner.
+      const across = 2 * (Math.abs(bhw * px) + Math.abs(bhh * py));
+      const cell = Math.max(across / BODY_D, (diag * 1.03) / (NX - BODY_X - 8));
       const { a: A, b: B, c: C, ux, uy, solid } = flow;
-      // While the wake is still developing (first seconds), ease the whole picture in.
-      const ready = smooth(WARM_STEPS * 0.15, WARM_STEPS * 0.6, flow.steps);
+      const steps = flow.steps;
+      const mix = shown;
+      const clock = mix > 0 ? steps : idle;
+
+      /** Streak-line dye of the open current at a screen point (solver inside the strip, formula outside). */
+      const lineAt = (qx: number, qy: number) => {
+        const rx = qx - bx, ry = qy - by;
+        const sx = BODY_X + (dx * rx + dy * ry) / cell;
+        const sy = BODY_Y + (px * rx + py * ry) / cell;
+        const y0 = Math.floor(sy), ty = sy - y0;
+        let inside = 0;
+        if (sx >= 1 && sx < NX - 2 && sy >= 1 && sy < NY - 2) {
+          inside = mix * smooth(0, 7, Math.min(sx - 1, sy - 1, NY - 2 - sy)) * (1 - smooth(NX - 16, NX - 3, sx));
+        }
+        let v = 0;
+        if (inside > 0) {
+          const x0 = sx | 0, tx = sx - x0, j = x0 + y0 * NX;
+          v = ((C[j] * (1 - tx) + C[j + 1] * tx) * (1 - ty) + (C[j + NX] * (1 - tx) + C[j + NX + 1] * tx) * ty) * inside;
+        }
+        if (inside < 1) v += (streak(sx, y0, clock) * (1 - ty) + streak(sx, y0 + 1, clock) * ty) * (1 - inside);
+        return v;
+      };
 
       for (let row = 0; row < rows; row++) {
         const y = (row + 0.5) * CELL_H;
         for (let col = 0; col < cols; col++) {
           const x = (col + 0.5) * CELL_W;
           const rx = x - bx, ry = y - by;
-          // Keep the logo itself clear, and hold the dye down around it and its caption.
-          if (Math.abs(rx) < bhw + 8 && Math.abs(ry) < bhh + 8) continue;
-          const calm = 0.18 + 0.82 * smooth(60, 230, Math.hypot(rx, ry));
           const sx = BODY_X + (dx * rx + dy * ry) / cell;
           const sy = BODY_Y + (px * rx + py * ry) / cell;
 
-          let a = 0, b = 0, c = 0, vx = U0, vy = 0;
+          // How far inside the simulated strip this point is (0 outside, 1 well inside),
+          // faded over a few cells so the strip has no visible edge.
+          let inside = 0;
           if (sx >= 1 && sx < NX - 2 && sy >= 1 && sy < NY - 2) {
+            inside = mix * smooth(0, 7, Math.min(sx - 1, sy - 1, NY - 2 - sy)) * (1 - smooth(NX - 16, NX - 3, sx));
+          }
+
+          let a = 0, b = 0, c = 0, vx = U0, vy = 0;
+          if (inside > 0) {
             const x0 = sx | 0, y0 = sy | 0, tx = sx - x0, ty = sy - y0, j = x0 + y0 * NX;
+            // The body is the logo itself: nothing is drawn on it.
             if (solid[x0 + (tx > 0.5 ? 1 : 0) + (y0 + (ty > 0.5 ? 1 : 0)) * NX]) continue;
             const w00 = (1 - tx) * (1 - ty), w10 = tx * (1 - ty), w01 = (1 - tx) * ty, w11 = tx * ty;
-            a = A[j] * w00 + A[j + 1] * w10 + A[j + NX] * w01 + A[j + NX + 1] * w11;
-            b = B[j] * w00 + B[j + 1] * w10 + B[j + NX] * w01 + B[j + NX + 1] * w11;
-            c = C[j] * w00 + C[j + 1] * w10 + C[j + NX] * w01 + C[j + NX + 1] * w11;
-            vx = ux[j] * w00 + ux[j + 1] * w10 + ux[j + NX] * w01 + ux[j + NX + 1] * w11;
-            vy = uy[j] * w00 + uy[j + 1] * w10 + uy[j + NX] * w01 + uy[j + NX + 1] * w11;
-          } else continue;
+            a = (A[j] * w00 + A[j + 1] * w10 + A[j + NX] * w01 + A[j + NX + 1] * w11) * inside;
+            b = (B[j] * w00 + B[j + 1] * w10 + B[j + NX] * w01 + B[j + NX + 1] * w11) * inside;
+            c = (C[j] * w00 + C[j + 1] * w10 + C[j + NX] * w01 + C[j + NX + 1] * w11) * inside;
+            vx = U0 + (ux[j] * w00 + ux[j + 1] * w10 + ux[j + NX] * w01 + ux[j + NX + 1] * w11 - U0) * inside;
+            vy = (uy[j] * w00 + uy[j + 1] * w10 + uy[j + NX] * w01 + uy[j + NX + 1] * w11) * inside;
+          }
+          if (inside < 1) {
+            // Outside the strip the current is undisturbed: the same streak lines, straight.
+            const y0 = Math.floor(sy), ty = sy - y0;
+            c += (streak(sx, y0, clock) * (1 - ty) + streak(sx, y0 + 1, clock) * ty) * (1 - inside);
+          }
 
-          // Dye shed by the body, lifted so the thin far wake still registers.
-          const heat = Math.min(1, 1.15 * Math.pow(a + b, 0.62));
-          // How much the current is disturbed here, as a fraction of the free stream.
-          const stir = Math.hypot(vx - U0, vy) / U0;
-          const line = c * smooth(0.07, 0.32, stir);
-          if (heat < 0.12 && line < 0.25) continue;
+          // Dye shed by the body, lifted so the thin far wake still registers. It is held
+          // down right behind the logo, where the caption sits.
+          const near = 0.3 + 0.7 * smooth(40, 260, Math.hypot(rx, ry));
+          const heat = Math.min(1, 2.3 * Math.pow(a + b, 0.75)) * near;
+          const wakeAlpha = heat < 0.14 ? 0 : 0.1 + 0.34 * heat;
+          const lineAlpha = c < 0.19 ? 0 : 0.14 + 0.06 * Math.min(1, c);
+          if (wakeAlpha === 0 && lineAlpha === 0) continue;
 
           // Glyph from the local heading on screen (y runs down).
           const su = vx * dx + vy * px, sv = vx * dy + vy * py;
           const au = Math.abs(su), av = Math.abs(sv);
-          let glyph = av < au * 0.4142 ? '-' : av > au * 2.4142 ? '|' : su * sv < 0 ? '/' : '\\';
+          let glyph = av < au * 0.4142 ? G_DASH : av > au * 2.4142 ? G_BAR : su * sv < 0 ? G_UP : G_DOWN;
+          let colour = 0;
 
-          if (heat >= 0.12 && heat > line * 0.5) {
-            // Thin dye reads as specks, the hottest as heavy marks; in between, streaks
-            // lying along the flow. Colour runs ink -> red-orange -> amber -> gold.
-            if (heat < 0.22) glyph = '.';
-            else if (heat < 0.34) glyph = ':';
-            else if (heat > 0.9) glyph = '#';
-            else if (heat > 0.76) glyph = '*';
-            // The two flanks' dye keeps its own colour, so the wound-up bands stay distinct.
-            ctx.fillStyle = heat < 0.28 ? ink : heat > 0.84 ? gold : a > b ? red : amber;
-            ctx.globalAlpha = (0.13 + 0.45 * heat) * ready * calm;
+          if (wakeAlpha >= lineAlpha) {
+            // Thin dye reads as specks, the body of an eddy as streaks lying along the
+            // flow, and only its densest core as a heavier mark.
+            if (heat < 0.2) glyph = G_DOT;
+            else if (heat < 0.33) glyph = G_COLON;
+            else if (heat > 0.95) glyph = G_STAR;
+            else if (heat > 0.84) glyph = G_PLUS;
+            // Mostly ink; the two flanks' dye shows its own colour where it is thick.
+            colour = heat < 0.3 ? 0 : heat > 0.95 ? 3 : a > b ? 1 : 2;
+            ctx.globalAlpha = wakeAlpha;
           } else {
-            // Undyed current: only shown where the body and the eddies bend it.
-            ctx.fillStyle = ink;
-            ctx.globalAlpha = 0.16 * Math.min(1, line) * ready * calm;
+            // A shallow line climbs through a row of cells: low, middle, then high in the
+            // cell, so it reads as one unbroken stroke rather than a row of dashes.
+            if (av < au * 1.3) {
+              const up = lineAt(x, y - CELL_H * 0.3), down = lineAt(x, y + CELL_H * 0.3);
+              glyph = up > down * 1.3 ? G_HIGH : down > up * 1.3 ? G_LOW : G_DASH;
+            }
+            ctx.globalAlpha = lineAlpha;
           }
-          ctx.fillText(glyph, x, y);
+          if (colour !== inked) { inked = colour; ctx.fillStyle = COLOURS[colour]; }
+          ctx.fillText(GLYPHS[glyph], x, y);
         }
       }
       ctx.globalAlpha = 1;
     };
 
     resize();
-    draw();
-    const ro = new ResizeObserver(() => { resize(); draw(); });
+    if (!reduce) draw();
+    const ro = new ResizeObserver(() => { resize(); if (!reduce || flow.steps >= WARM_STEPS) draw(); });
     ro.observe(canvas);
 
-    const relocate = () => { locate(); if (reduce) draw(); };
+    const relocate = () => { locate(); if (reduce && flow.steps >= WARM_STEPS) draw(); };
     let alive = true;
     document.fonts?.ready.then(() => { if (alive) relocate(); }).catch(() => { /* no font API */ });
     window.addEventListener('resize', relocate);
@@ -190,12 +243,16 @@ export function VortexBackdrop() {
       const tick = (ts: number) => {
         raf = requestAnimationFrame(tick);
         if (document.hidden) return;
-        // Until the street has formed, use spare time in every frame to fast-forward to it.
-        if (flow.steps < WARM_STEPS) warm(9);
+        // The wake develops out of sight: until it has, spare time in every frame goes to
+        // fast-forwarding the solver while the page shows only the open current.
+        const ready = flow.steps >= WARM_STEPS || warm(11);
         if (ts - last < 1000 / FPS - 2) return;
         last = ts;
         if (++frame % REMEASURE_EVERY === 0) locate();
-        if (flow.steps >= WARM_STEPS) flow.step(STEPS_PER_FRAME);
+        if (ready) {
+          flow.step(STEPS_PER_FRAME);
+          shown = Math.min(1, shown + 1 / 18);      // then it fades in over about 1.5 s
+        } else idle += STEPS_PER_FRAME;
         draw();
       };
       raf = requestAnimationFrame(tick);

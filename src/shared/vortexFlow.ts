@@ -3,25 +3,32 @@
  */
 
 // ---- simulation -----------------------------------------------------------------------
-export const NX = 280;             // lattice cells downstream
-export const NY = 80;              // lattice cells across
+export const NX = 270;             // lattice cells downstream
+export const NY = 88;              // lattice cells across
 export const N = NX * NY;
 export const BODY_X = 24;          // body centre, in cells
 export const BODY_Y = NY / 2;
-export const BODY_D = 10;          // body's cross-stream extent, in cells
-export const U0 = 0.1;             // free-stream speed, cells per step (lattice units)
-export const VISCOSITY = 0.004;    // Re = U0 * BODY_D / VISCOSITY = 250
+export const BODY_D = 6;           // body's cross-stream extent, in cells
+export const U0 = 0.12;            // free-stream speed, cells per step (lattice units)
+export const VISCOSITY = 0.0034;   // Re = U0 * BODY_D / VISCOSITY = 212
 export const OMEGA = 1 / (3 * VISCOSITY + 0.5);
-export const STEPS_PER_FRAME = 5;  // lattice steps per drawn frame
-export const WARM_STEPS = 4800;    // steps before the street counts as developed
+export const STEPS_PER_FRAME = 3;  // lattice steps per drawn frame
+export const WARM_STEPS = 1800;    // steps before the street counts as developed
 export const DYE_FADE = 0.9998;    // per step: flank dye slowly spends itself downstream
-export const RAKE = 10;            // cells between the upstream dye lines
+export const RAKE = 9;             // cells between the streak lines of the open current
+const PULSE = 0.0126;             // rad per step: slow brightening that rides each streak line
 
-/** 1 on an upstream dye line, 0 between them. Lines are two cells wide. */
-export const rake = (y: number) => {
+/**
+ * Dye strength of the undisturbed current at grid position (x, y) after `steps` steps:
+ * thin lines RAKE cells apart, each carrying a slow pulse that travels downstream at the
+ * free-stream speed. The solver releases exactly this at its inlet, so the same function
+ * describes the open current outside the simulated strip.
+ */
+export const streak = (x: number, y: number, steps: number) => {
   const f = y - BODY_Y + RAKE / 2;
-  const m = f - Math.floor(f / RAKE) * RAKE;       // 0..RAKE, the body's axis sits at RAKE/2
-  return m < 2 ? 1 : 0;
+  const k = Math.floor(f / RAKE);
+  if (f - k * RAKE >= 2) return 0;                  // lines are two cells wide
+  return 0.7 + 0.3 * Math.sin(PULSE * (steps - x / U0) + k * 2.4);
 };
 
 /** The flow solver plus its dye. No DOM in here. */
@@ -33,7 +40,9 @@ export function createFlow() {
   const solid = new Uint8Array(N);
   // Dye: a and b bleed from the two flanks of the body, c is the upstream rake.
   const dyes = [new Float32Array(N), new Float32Array(N), new Float32Array(N)];
-  const hat = new Float32Array(N), out = new Float32Array(N);
+  const hats = [new Float32Array(N), new Float32Array(N), new Float32Array(N)];
+  const outs = [new Float32Array(N), new Float32Array(N), new Float32Array(N)];
+  const from = new Int32Array(N);
   let solidCells: number[] = [];
   let bleedA: number[] = [], bleedB: number[] = [];
   let steps = 0, sinceDye = 0, wander = 0;
@@ -57,7 +66,7 @@ export function createFlow() {
     for (let i = 0; i < N; i++) setEq(i, 1, U0, 0);
     for (let y = 0; y < NY; y++) for (let x = 0; x < NX; x++) {
       const i = x + y * NX;
-      dyes[0][i] = 0; dyes[1][i] = 0; dyes[2][i] = rake(y);
+      dyes[0][i] = 0; dyes[1][i] = 0; dyes[2][i] = streak(x, y, 0);
     }
     steps = 0; sinceDye = 0;
   };
@@ -85,10 +94,9 @@ export function createFlow() {
     for (let oy = -R; oy <= R; oy++) for (let ox = -R; ox <= R; ox++) {
       const i = BODY_X + ox + (BODY_Y + oy) * NX;
       if (solid[i]) continue;
-      // Fluid cells touching the body are where the dye bleeds from.
-      let near = false;
-      for (let qy = -2; qy <= 2 && !near; qy++) for (let qx = -2; qx <= 2; qx++) if (solid[i + qx + qy * NX]) { near = true; break; }
-      if (near) (oy < 0 ? bleedA : bleedB).push(i);
+        // Only at the two flanks, where the shear layers peel off: none in front or behind.
+      const touching = solid[i - 1] || solid[i + 1] || solid[i - NX] || solid[i + NX];
+      if (touching && Math.abs(oy) > BODY_D / 2 - 1.3) (oy < 0 ? bleedA : bleedB).push(i);
       if (was[i]) setEq(i, 1, 0, 0);               // newly uncovered: start it at rest
     }
     for (const i of solidCells) { ux[i] = 0; uy[i] = 0; dyes[0][i] = 0; dyes[1][i] = 0; dyes[2][i] = 0; }
@@ -148,66 +156,78 @@ export function createFlow() {
     }
   };
 
-  /** Carries one dye field along the flow for dt steps (MacCormack, clamped: keeps bands thin). */
-  const sampleInto = (src: Float32Array, dst: Float32Array, dt: number) => {
+  /**
+   * Carries all three dye fields along the flow for dt steps. MacCormack with clamping:
+   * step forward, step back, correct by half the round-trip error. Keeps the bands thin
+   * where plain semi-Lagrangian advection would smear them out.
+   */
+  const advectAll = (dt: number, fadeAB: number) => {
+    const f0 = dyes[0], f1 = dyes[1], f2 = dyes[2];
+    const h0 = hats[0], h1 = hats[1], h2 = hats[2];
+    const o0 = outs[0], o1 = outs[1], o2 = outs[2];
+    const maxX = NX - 1.001, maxY = NY - 1.001;
+    // Forward: where did the fluid now at each cell come from?
     for (let y = 1; y < NY - 1; y++) {
-      for (let x = 1; x < NX - 1; x++) {
-        const i = x + y * NX;
-        if (solid[i]) { dst[i] = 0; continue; }
+      for (let i = 1 + y * NX, x = 1; x < NX - 1; x++, i++) {
         let fx = x - ux[i] * dt, fy = y - uy[i] * dt;
-        fx = fx < 0 ? 0 : fx > NX - 1.001 ? NX - 1.001 : fx;
-        fy = fy < 0 ? 0 : fy > NY - 1.001 ? NY - 1.001 : fy;
+        fx = fx < 0 ? 0 : fx > maxX ? maxX : fx;
+        fy = fy < 0 ? 0 : fy > maxY ? maxY : fy;
         const x0 = fx | 0, y0 = fy | 0, tx = fx - x0, ty = fy - y0, j = x0 + y0 * NX;
-        dst[i] = (src[j] * (1 - tx) + src[j + 1] * tx) * (1 - ty) + (src[j + NX] * (1 - tx) + src[j + NX + 1] * tx) * ty;
+        const w00 = (1 - tx) * (1 - ty), w10 = tx * (1 - ty), w01 = (1 - tx) * ty, w11 = tx * ty;
+        from[i] = j;
+        h0[i] = f0[j] * w00 + f0[j + 1] * w10 + f0[j + NX] * w01 + f0[j + NX + 1] * w11;
+        h1[i] = f1[j] * w00 + f1[j + 1] * w10 + f1[j + NX] * w01 + f1[j + NX + 1] * w11;
+        h2[i] = f2[j] * w00 + f2[j + 1] * w10 + f2[j + NX] * w01 + f2[j + NX + 1] * w11;
       }
     }
-  };
-  const advect = (f: Float32Array, dt: number, fade: number) => {
-    hat.set(f); out.set(f);
-    sampleInto(f, hat, dt);          // forward
-    sampleInto(hat, out, -dt);       // and back again: the difference is the error
+    // Back again, correct, and clamp to the values the forward step drew from.
     for (let y = 1; y < NY - 1; y++) {
-      for (let x = 1; x < NX - 1; x++) {
-        const i = x + y * NX;
-        if (solid[i]) { out[i] = 0; continue; }
-        let v = hat[i] + 0.5 * (f[i] - out[i]);
-        // Clamp to the values the forward step drew from, so no new extremes appear.
-        let fx = x - ux[i] * dt, fy = y - uy[i] * dt;
-        fx = fx < 0 ? 0 : fx > NX - 1.001 ? NX - 1.001 : fx;
-        fy = fy < 0 ? 0 : fy > NY - 1.001 ? NY - 1.001 : fy;
-        const j = (fx | 0) + (fy | 0) * NX;
-        const a = f[j], b = f[j + 1], c = f[j + NX], d = f[j + NX + 1];
-        const lo = Math.min(a, b, c, d), hi = Math.max(a, b, c, d);
-        v = v < lo ? lo : v > hi ? hi : v;
-        out[i] = v * fade;
+      for (let i = 1 + y * NX, x = 1; x < NX - 1; x++, i++) {
+        if (solid[i]) { o0[i] = 0; o1[i] = 0; o2[i] = 0; continue; }
+        let fx = x + ux[i] * dt, fy = y + uy[i] * dt;
+        fx = fx < 0 ? 0 : fx > maxX ? maxX : fx;
+        fy = fy < 0 ? 0 : fy > maxY ? maxY : fy;
+        const x0 = fx | 0, y0 = fy | 0, tx = fx - x0, ty = fy - y0, j = x0 + y0 * NX;
+        const w00 = (1 - tx) * (1 - ty), w10 = tx * (1 - ty), w01 = (1 - tx) * ty, w11 = tx * ty;
+        const s = from[i];
+        let v = h0[i] + 0.5 * (f0[i] - (h0[j] * w00 + h0[j + 1] * w10 + h0[j + NX] * w01 + h0[j + NX + 1] * w11));
+        let lo = Math.min(f0[s], f0[s + 1], f0[s + NX], f0[s + NX + 1]), hi = Math.max(f0[s], f0[s + 1], f0[s + NX], f0[s + NX + 1]);
+        o0[i] = (v < lo ? lo : v > hi ? hi : v) * fadeAB;
+        v = h1[i] + 0.5 * (f1[i] - (h1[j] * w00 + h1[j + 1] * w10 + h1[j + NX] * w01 + h1[j + NX + 1] * w11));
+        lo = Math.min(f1[s], f1[s + 1], f1[s + NX], f1[s + NX + 1]); hi = Math.max(f1[s], f1[s + 1], f1[s + NX], f1[s + NX + 1]);
+        o1[i] = (v < lo ? lo : v > hi ? hi : v) * fadeAB;
+        v = h2[i] + 0.5 * (f2[i] - (h2[j] * w00 + h2[j + 1] * w10 + h2[j + NX] * w01 + h2[j + NX + 1] * w11));
+        lo = Math.min(f2[s], f2[s + 1], f2[s + NX], f2[s + NX + 1]); hi = Math.max(f2[s], f2[s + 1], f2[s + NX], f2[s + NX + 1]);
+        o2[i] = v < lo ? lo : v > hi ? hi : v;
       }
     }
-    for (let y = 1; y < NY - 1; y++) {
-      const r = y * NX;
-      f.set(out.subarray(r + 1, r + NX - 1), r + 1);
-    }
+    // The corrected fields become the current ones (their rims are refreshed by the caller).
+    for (let k = 0; k < 3; k++) { const t = dyes[k]; dyes[k] = outs[k]; outs[k] = t; }
   };
 
   const moveDye = () => {
     const dt = sinceDye;
     sinceDye = 0;
     const fade = Math.pow(DYE_FADE, dt);
-    advect(dyes[0], dt, fade);
-    advect(dyes[1], dt, fade);
-    advect(dyes[2], dt, 1);
+    advectAll(dt, fade);
     // Uneven bleeding, like real dye: it is what gives the bands their texture.
     for (const i of bleedA) dyes[0][i] = 0.55 + 0.45 * Math.random();
     for (const i of bleedB) dyes[1][i] = 0.55 + 0.45 * Math.random();
-    // Keep the rake fed at the inlet.
-    for (let y = 1; y < NY - 1; y++) { const v = rake(y); dyes[2][1 + y * NX] = v; dyes[2][2 + y * NX] = v; }
+    // Keep the open current's streak lines fed at the inlet and along the strip's two sides.
+    const c = dyes[2];
+    for (let y = 0; y < NY; y++) {
+      for (let x = 0; x < 3; x++) c[x + y * NX] = streak(x, y, steps);
+      c[NX - 1 + y * NX] = streak(NX - 1, y, steps);
+    }
+    for (let x = 3; x < NX; x++) { c[x] = streak(x, 0, steps); c[x + (NY - 1) * NX] = streak(x, NY - 1, steps); }
   };
 
   /** Advances the flow. The inflow direction wanders a little so shedding stays irregular. */
   const step = (count: number) => {
     for (let k = 0; k < count; k++) {
       if (steps % 16 === 0) {
-        wander += (Math.random() - 0.5) * 0.003 - wander * 0.02;
-        const tilt = wander + 0.006 * Math.sin(steps * 0.0031) + 0.004 * Math.sin(steps * 0.0113 + 1.3);
+        wander += (Math.random() - 0.5) * 0.006 - wander * 0.012;
+        const tilt = wander + 0.011 * Math.sin(steps * 0.0023) + 0.007 * Math.sin(steps * 0.0061 + 1.3);
         for (let y = 1; y < NY - 1; y++) setEq(y * NX, 1, U0, tilt);
       }
       collide();
@@ -223,7 +243,7 @@ export function createFlow() {
   reset();
   return {
     step, setBody, ux, uy, solid,
-    a: dyes[0], b: dyes[1], c: dyes[2],
+    get a() { return dyes[0]; }, get b() { return dyes[1]; }, get c() { return dyes[2]; },
     get steps() { return steps; },
   };
 }
