@@ -554,3 +554,20 @@
 @media (prefers-reduced-motion: reduce) { .logo-prompt__cursor { animation: none; } }
 .player-block--link:hover .player-block__avatar.logo-prompt { outline: 0; }
 .player-block--link:hover .logo-prompt__mark { color: var(--c-accent); }
+/* Top right: the >TA_ logo alone, in a square frame; the TAIMOOR name is dropped. */
+.d-player .player-block__name { display: none; }
+.player-block__avatar.logo-prompt {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 52px; height: 52px; padding: 0 0 2px;
+  outline: 1px solid var(--c-hair); outline-offset: -1px; background: var(--c-media);
+  font-size: 16px; line-height: 1;
+}
+.player-block--link:hover .player-block__avatar.logo-prompt { outline: 1px solid var(--c-accent); outline-offset: -1px; }
+/* "Toronto, ON" sits beside the logo square (bottom-aligned), keeping the block as tall as ACTIVE QUESTS. */
+.d-player .player-block__id { display: flex; flex-direction: row-reverse; align-items: flex-end; gap: 12px; }
+.d-player .player-block__status { line-height: 18px; margin-bottom: -2px; }
+/* Re-level ACTIVE QUESTS with the logo block: heading at the top edge of the square, last row
+   level with the quest caption. */
+.d-news.news-panel { top: 92px; }
+.d-news .news-row { min-height: 26px; }
+.d-news .news-row::before, .d-news .news-row__name, .d-news .news-row__desc { line-height: 26px; }
