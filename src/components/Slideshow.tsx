@@ -108,12 +108,11 @@ export function Slideshow({ slides, index, onIndex, ratio = '16 / 9', contain, f
   return (
     <div className={cls('ss-wrap', className)} style={style}>
       {frame}
-      {(n > 1 || (onOpen && !slides[cur]?.video)) && (
+      {n > 1 && (
         <div className="ss-bar">
           {n > 1 && <button type="button" className="btn-reset ss-bar__btn" aria-label="Previous image" onClick={() => go(cur - 1)}>{'<'}</button>}
-          {onOpen && !slides[cur]?.video
-            ? <button type="button" className="btn-reset ss-bar__btn ss-bar__view" onClick={() => onOpen(cur)}>[+] VIEW</button>
-            : <span className="ss-bar__view" />}
+          {/* Tapping the image opens it full size; the bar only steps and counts. */}
+          <span className="ss-bar__view" />
           {n > 1 && <span className="ss-bar__count">{pad(cur + 1)} / {pad(n)}</span>}
           {n > 1 && <button type="button" className="btn-reset ss-bar__btn" aria-label="Next image" onClick={() => go(cur + 1)}>{'>'}</button>}
         </div>

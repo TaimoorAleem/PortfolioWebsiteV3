@@ -405,3 +405,6 @@
 .m-feat.is-open .m-feat__title { color: var(--c-amber); }
 .m-feat__sign { flex: none; font-size: 16px; color: var(--c-amber); }
 .m-feat__desc { margin: 0; padding: 0 12px 12px; font-size: 13px; line-height: 19px; color: var(--c-muted); }
+/* Buttons: label only, no arrow. */
+.cc-btn__inner::after, .cc-btn:hover .cc-btn__inner::after, .cc-btn:focus-visible .cc-btn__inner::after { content: none; }
+.cc-btn__inner { justify-content: center; }
