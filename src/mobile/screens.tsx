@@ -137,18 +137,18 @@ export function HomeScreen(ctx: Ctx) {
         <button type="button" className="btn-reset m-latest__hero" onClick={() => go(openProject('ember', s.projTab))}>
           {MEDIA.latest && <img src={MEDIA.latest} alt="Ember team" />}
           <span className="m-latest__body">
-            <span className="m-latest__title">Ember, an XR helmet system for firefighters</span>
+            <span className="m-latest__title"><span className="news-name">Ember</span>, an XR helmet system for firefighters</span>
             <span className="m-latest__sub">Top 3 in North America at the Google Solution Challenge.</span>
           </span>
         </button>
         <div className="m-latest__tiles">
           <button type="button" className="btn-reset m-latest__tile" onClick={() => go({ screen: 'experience', expTab: 1, leadIdx: leadershipIndex('BearHacks 2026') })}>
             {MEDIA.bearhacks && <img src={MEDIA.bearhacks} alt="" />}
-            <span>BearHacks 2026: Mississauga's largest hackathon</span>
+            <span><span className="news-name">BearHacks 2026</span>: Mississauga's largest hackathon</span>
           </button>
           <button type="button" className="btn-reset m-latest__tile" onClick={() => go(openProject('cricket', s.projTab))}>
             {MEDIA.cricket && <img src={MEDIA.cricket} alt="" />}
-            <span>AI Cricket Coach: First Place Capstone</span>
+            <span><span className="news-name">AI Cricket Coach</span>: First Place Capstone</span>
           </button>
         </div>
       </section>

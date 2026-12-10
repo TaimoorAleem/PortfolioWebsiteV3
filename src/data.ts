@@ -749,7 +749,7 @@ export const PROFILE = {
   bio: '',
   now: {
     title: 'Founding Engineer, IgnisXR',
-    text: 'Building Ember, an XR helmet for firefighters: edge AI, multi threaded sensor fusion and AR-powered navigation.',
+    text: 'Building Ember: an XR helmet for firefighters: edge AI, multi threaded sensor fusion and AR-powered navigation.',
   },
   stats: [
     // meter: how many of the 10 bar segments under the tile light up.

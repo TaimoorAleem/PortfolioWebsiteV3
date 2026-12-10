@@ -147,17 +147,17 @@ export function DHome({ s, set, activate, go }: DCtx) {
           {!MEDIA.latest && <span className="d-latest__cap">ember team photo</span>}
         </button>
         <div className="d-latest__body">
-          <span className="d-latest__title">Ember, an XR helmet system for firefighters</span>
+          <span className="d-latest__title"><span className="news-name">Ember</span>, an XR helmet system for firefighters</span>
           <span className="d-latest__sub">Top 3 in North America at the Google Solution Challenge.</span>
         </div>
         <div className="d-latest__tiles">
           <button type="button" className="btn-reset d-latest__tile" onClick={() => go({ screen: 'leadership', leadIdx: leadershipIndex('BearHacks 2026') })}>
             {MEDIA.bearhacks && <img className="d-img" src={MEDIA.bearhacks} alt="" />}
-            <span>BearHacks 2026: Mississauga's largest hackathon</span>
+            <span><span className="news-name">BearHacks 2026</span>: Mississauga's largest hackathon</span>
           </button>
           <button type="button" className="btn-reset d-latest__tile" onClick={() => go(openProjectPatch('cricket', s.projTab))}>
             {MEDIA.cricket && <img className="d-img" src={MEDIA.cricket} alt="" />}
-            <span>AI Cricket Coach: First Place Capstone</span>
+            <span><span className="news-name">AI Cricket Coach</span>: First Place Capstone</span>
           </button>
         </div>
       </div>

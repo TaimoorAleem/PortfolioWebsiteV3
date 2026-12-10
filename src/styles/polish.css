@@ -270,7 +270,7 @@
 .m-latest__tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .m-latest__tile { display: flex; flex-direction: column; background: var(--c-panel-soft); text-align: left; }
 .m-latest__tile img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
-.m-latest__tile span { padding: 6px 8px 8px; font-size: 11px; line-height: 15px; color: var(--c-text); }
+.m-latest__tile > span { padding: 6px 8px 8px; font-size: 11px; line-height: 15px; color: var(--c-text); }
 .m-latest__hero:active, .m-latest__tile:active { outline: 1px solid var(--c-hair); }
 .m-home__news { margin-top: 0; }
 
@@ -289,3 +289,5 @@
 /* Desktop project awards: each award on one line ("Top 3, North America  Google Solution Challenge"). */
 .d-brief .proj-award { font-size: 12.5px; }
 .d-brief .proj-award__event { white-space: nowrap; }
+/* News cards: the name of each story in amber. */
+.news-name { color: var(--c-amber); }
