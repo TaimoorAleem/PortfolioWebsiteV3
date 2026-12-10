@@ -434,3 +434,9 @@
 /* Skills: each place a skill was used links to it (links are the one thing that stays cyan). */
 .d-skill-place, .m-skill__place { display: inline; padding: 0; font: inherit; font-weight: 700; cursor: pointer; }
 .m-skill__place { margin-right: 4px; }
+
+/* Mobile project awards: one line each at any phone width; the text shrinks with the screen
+   (sized so ~48 characters fit, e.g. "Top 3, North America  Google Solution Challenge"). */
+.m-body .proj-award { flex-wrap: nowrap; font-size: clamp(8.5px, calc((100vw - 64px) / 32), 13px); gap: 6px; }
+.m-body .proj-award__result, .m-body .proj-award__event { white-space: nowrap; }
+.m-body .proj-award__event { overflow: hidden; text-overflow: ellipsis; }
