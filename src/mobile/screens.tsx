@@ -5,7 +5,7 @@ import {
 } from '../components';
 import {
   AWARDS, BLOGS, PROFILE_LINKS, EMAIL, EXPERIENCE, LEADERSHIP, LINKS, MEDIA, PROFILE, PROJECT_TABS, RESUME, SKILLS,
-  awardSlides, leadershipIndex, blogCover, blogDate, blogSlides, chapterSlides, projectAwards, projectById, projectLinks, projectSlides, skillUse, tabIds,
+  awardSlides, leadershipIndex, blogCover, blogDate, blogSlides, chapterSlides, projectAwards, projectById, projectLinks, projectSlides, skillPlace, skillUse, tabIds,
 } from '../data';
 import { Gallery, Hobbies } from '../shared/Hobbies';
 import { EventRow } from '../shared/EventRow';
@@ -339,7 +339,6 @@ export function AboutScreen({ s, set, go }: Ctx) {
                     onClick={() => lightbox.open(a.event, slides, 0, a.result)}
                   >
                     {slides[0].src ? <img src={slides[0].src} alt={a.event} /> : <span>event photo</span>}
-                    <span className="m-award__zoom">[+] VIEW{slides.length > 1 ? ` / ${slides.length}` : ''}</span>
                   </button>
                   <p className="m-para">{a.details}</p>
                   {a.project && (
@@ -462,8 +461,16 @@ export function ProfileScreen({ s, go }: Ctx) {
 
 /* ---------------------------------------------------------------- skills */
 
-export function SkillsScreen({ s, set }: Ctx) {
+export function SkillsScreen({ s, set, go }: Ctx) {
   let flat = 0;
+  // A "used in" name opens that project or chapter.
+  const open = (v: string) => {
+    const at = skillPlace(v);
+    if (!at) return;
+    if ('project' in at) go(openProject(at.project, s.projTab));
+    else if ('experience' in at) go({ screen: 'experience', expTab: 0, expIdx: at.experience });
+    else go({ screen: 'experience', expTab: 1, leadIdx: at.leadership });
+  };
   return (
     <>
       <Head title="LOADOUT CONFIG" />
@@ -486,7 +493,12 @@ export function SkillsScreen({ s, set }: Ctx) {
                   {sel && (
                     <ul className="m-skill__uses">
                       {vals.map((v) => (
-                        <li key={v}><b>{v}</b> {skillUse(name, v)}</li>
+                        <li key={v}>
+                          {skillPlace(v)
+                            ? <button type="button" className="btn-reset seg-link m-skill__place" onClick={() => open(v)}>{v}</button>
+                            : <b>{v}</b>}{' '}
+                          {skillUse(name, v)}
+                        </li>
                       ))}
                     </ul>
                   )}

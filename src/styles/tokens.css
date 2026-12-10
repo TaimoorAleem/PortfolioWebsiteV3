@@ -177,10 +177,11 @@
   --c-focus: var(--a-amber);
   --c-highlight: var(--a-amber);
   --c-amber-dim: var(--a-amber-dim);
-  --c-blue: var(--a-cyan);
+  /* Cyan is for hyperlinks only (--c-link). What used to be the blue sub-label is white. */
+  --c-blue: var(--a-ink);
   --c-link: var(--a-cyan);
   --c-hero-rule: var(--a-rule);
-  --c-logbook-gem: var(--a-cyan);
+  --c-logbook-gem: var(--a-amber);
   --c-new: var(--a-green);
   --c-alert: var(--a-red);
 

@@ -424,3 +424,13 @@
    (never shorter than 16:9), instead of leaving an empty band under the photo. */
 .d-brief__top > div:first-child { height: 100%; }
 .d-brief__top > div:first-child > .ss { flex: 1 1 auto; aspect-ratio: auto !important; min-height: 281px; }
+
+/* ---------------------------------------------- no blue except links */
+/* Blue is reserved for hyperlinks. Sub-labels are white (via --c-blue in tokens.css); where a
+   colour carries meaning it is yellow (skills and where they were used) or green (dates). */
+.m-tag { color: var(--c-amber); background: color-mix(in oklch, var(--c-amber) 10%, transparent); outline-color: color-mix(in oklch, var(--c-amber) 35%, transparent); }
+.m-skill__uses b { color: var(--c-amber); }
+.blog-meta { color: var(--a-green, #53d66f); }
+/* Skills: each place a skill was used links to it (links are the one thing that stays cyan). */
+.d-skill-place, .m-skill__place { display: inline; padding: 0; font: inherit; font-weight: 700; cursor: pointer; }
+.m-skill__place { margin-right: 4px; }

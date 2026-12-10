@@ -5,7 +5,7 @@ import {
 } from '../components';
 import {
   AWARDS, BLOGS, PROFILE_LINKS, EXPERIENCE, LEADERSHIP, LINKS, MEDIA, PROFILE, PROJECT_TABS, RESUME, SKILLS,
-  awardSlides, leadershipIndex, blogCover, blogDate, blogSlides, chapterSlides, projectAwards, projectById, projectLinks, projectSlides, skillUse, tabIds, type Chapter,
+  awardSlides, leadershipIndex, blogCover, blogDate, blogSlides, chapterSlides, projectAwards, projectById, projectLinks, projectSlides, skillPlace, skillUse, tabIds, type Chapter,
 } from '../data';
 import { EventRow } from '../shared/EventRow';
 import { Gallery, Hobbies } from '../shared/Hobbies';
@@ -375,7 +375,6 @@ export function DAwards({ s, set, go }: DCtx) {
                       onClick={() => lightbox.open(a.event, slides, 0, a.result)}
                     >
                       {slides[0].src ? <img className="d-img" src={slides[0].src} alt={a.event} /> : <span>event photo</span>}
-                      <span className="d-award__zoom">[+] VIEW</span>
                     </button>
                     <div className="d-award__detail">
                       <p className="d-para">{a.details}</p>
@@ -397,7 +396,15 @@ export function DAwards({ s, set, go }: DCtx) {
 
 /* ---------------------------------------------------------------- skills */
 
-export function DSkills({ s, set }: DCtx) {
+export function DSkills({ s, set, go }: DCtx) {
+  // A "used in" name opens that project or chapter.
+  const open = (v: string) => {
+    const at = skillPlace(v);
+    if (!at) return;
+    if ('project' in at) go(openProjectPatch(at.project, s.projTab));
+    else if ('experience' in at) go({ screen: 'experience', expIdx: at.experience });
+    else go({ screen: 'leadership', leadIdx: at.leadership });
+  };
   const rows = skillRows();
   const sr = rows[s.skillIdx];
   const cur = sr.vals[s.skillVal % sr.vals.length];
@@ -445,7 +452,10 @@ export function DSkills({ s, set }: DCtx) {
         </div>
         {sr.vals.map((v) => (
           <p key={v} className="d-skill-para" style={{ opacity: v === cur ? 1 : 0.5 }}>
-            <span className="d-hl" style={{ fontWeight: 600 }}>{v}:</span> {skillUse(sr.name, v)}
+            {skillPlace(v)
+              ? <button type="button" className="btn-reset seg-link d-skill-place" onClick={() => open(v)}>{v}</button>
+              : <span className="d-hl" style={{ fontWeight: 600 }}>{v}</span>}
+            : {skillUse(sr.name, v)}
           </p>
         ))}
       </div>

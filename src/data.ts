@@ -95,11 +95,11 @@ export const PROJECTS: Project[] = [
     id: 'ember', name: 'Ember (IgnisXR)', short: 'Ember', featured: true,
     gold: 'XR FIREFIGHTER HELMET', blue: 'Edge ML and sensor fusion',
     desc: [
-      { t: 'A helmet system that lets firefighters see through smoke, and lets their commander see what they see. Built with the ' },
-      { t: 'IgnisXR', hl: true, href: IGNISXR_SITE },
-      { t: ' team at ' },
+      { t: 'A helmet system that lets firefighters see through smoke. Built at ' },
       { t: 'Hack Canada', hl: true, href: 'https://hackcanada.org/#last-year' },
-      { t: '; we now run detection on a Coral Edge TPU at 70 FPS.' },
+      { t: ' and now scaling into a startup called ' },
+      { t: 'IgnisXR', hl: true, href: IGNISXR_SITE },
+      { t: '.' },
     ],
     // Features from the helmet build: github.com/georgef166/EmberRaspberryPI
     cards: [
@@ -241,7 +241,7 @@ export const PROJECTS: Project[] = [
   },
   {
     id: 'cricket', name: 'AI Cricket Coach', short: 'AI Cricket Coach', featured: true,
-    gold: 'CAPSTONE, FIRST PLACE', blue: 'Computer vision coaching app',
+    gold: 'FIRST PLACE CAPSTONE', blue: 'Computer vision coaching app',
     desc: [{ t: 'A mobile app that watches a practice delivery and tells the batter which shot to play. I led our team of four as project lead and lead mobile developer.' }],
     cards: [
       ['VIDEO UPLOAD', "Players record practice deliveries from the umpire's view and upload them straight from the app."],
@@ -728,6 +728,19 @@ export const SKILL_USE: Record<string, string> = {
 };
 
 export const skillUse = (skill: string, where: string) => SKILL_USE[`${skill}|${where}`] ?? '';
+
+/** Where a "used in" name on the Skills page leads: a project, an Experience chapter or a Leadership chapter. */
+export type Place = { project: string } | { experience: number } | { leadership: number };
+export function skillPlace(name: string): Place | undefined {
+  const project: Record<string, string> = {
+    Ember: 'ember', Proprio: 'proprio', Mercato: 'mercato', Rocky: 'rocky', Prismarine: 'prismarine', Voxel: 'voxel', 'Cricket Coach': 'cricket',
+  };
+  if (project[name]) return { project: project[name] };
+  if (name === 'Dayforce') return { experience: experienceIndex('DAYFORCE') };
+  if (name === 'Skill Squirrel') return { experience: experienceIndex('SKILL SQUIRREL') };
+  if (name === 'BearHacks site') return { leadership: leadershipIndex('BearHacks 2026') };
+  return undefined;
+}
 
 export const SKILLS: [string, [string, string[]][]][] = [
   ['LANGUAGES', [
