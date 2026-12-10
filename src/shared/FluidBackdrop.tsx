@@ -3,10 +3,9 @@ import { useEffect, useRef } from 'react';
 /**
  * Background: slow ASCII waves with an eclipse near the middle.
  *
- * The waves are the isolines of a field that runs top to bottom and is bent by a few
- * travelling sine waves; each line is drawn with the character that matches its direction
- * (- / | \), so they read as hand-typed terminal lines. Near the eclipse the field is pushed
- * apart, so the lines part and flow around the disc. The eclipse is a dark disc with a
+ * The waves are wavy rings around the eclipse that travel outward, drifting away from it; each
+ * ring is drawn with the character that matches its direction (- / | \), so they read as
+ * hand-typed terminal lines. The eclipse is a dark disc with a
  * flickering amber corona of characters and a thin bright rim.
  *
  * Original artwork (a nod to psychedelic album art, not a copy of any cover). Dim on purpose;
@@ -60,24 +59,25 @@ export function FluidBackdrop() {
       grid = new Float32Array(cols * rows);
       const wide = w > h;
       // The eclipse sits a little right of and above centre on wide screens; centred on phones.
-      ex = w * (wide ? 0.56 : 0.5); ey = h * (wide ? 0.46 : 0.42);
-      R = Math.min(w, h) * (wide ? 0.13 : 0.16);
-      unit = h;
-      lines = wide ? 16 : 13;
+      // In the open space: between the menu and LATEST on desktop, right of the menu on phones.
+      ex = w * (wide ? 0.36 : 0.74); ey = h * (wide ? 0.56 : 0.3);
+      R = Math.min(w, h) * (wide ? 0.11 : 0.15);
+      unit = Math.min(w, h);
+      lines = wide ? 22 : 18;
     };
 
-    // Field: height down the screen, bent by travelling waves, pushed apart around the eclipse.
+    // Field: distance from the eclipse, so its isolines are rings around it. The rings are made
+    // wavy by sines around the circle, and they travel outward over time: waves drifting away
+    // from the eclipse.
     const field = (px: number, py: number, t: number) => {
-      const x = px / unit, y = py / unit;
-      let f = y
-        + 0.035 * Math.sin(x * 5.2 + t * 0.9)
-        + 0.022 * Math.sin(x * 9.1 - t * 1.3 + y * 3.0)
-        + 0.03 * (noise(x * 2.2 + t * 0.15, y * 2.2) - 0.5);
-      const dx = (px - ex) / R, dy = (py - ey) / R;
-      const d2 = dx * dx + dy * dy;
-      // Lines above the disc bow upward, lines below bow downward.
-      f += 0.06 * (dy / (d2 + 0.6)) * (R / unit) * 6;
-      return f;
+      const dx = (px - ex) / unit, dy = (py - ey) / unit;
+      const d = Math.hypot(dx, dy * 1.15);
+      const ang = Math.atan2(dy, dx);
+      return d
+        - t * 0.045
+        + 0.028 * Math.sin(ang * 5 + d * 9 - t * 0.8)
+        + 0.016 * Math.sin(ang * 9 - d * 5 + t * 0.6)
+        + 0.02 * (noise(Math.cos(ang) * 1.6 + d * 2 + 7, Math.sin(ang) * 1.6 + t * 0.1) - 0.5);
     };
 
     const draw = (time: number) => {
@@ -110,7 +110,7 @@ export function FluidBackdrop() {
           // Brighter near the eclipse, fading toward the edges of the screen.
           const glow = Math.max(0, 1 - (dist - R) / (Math.min(w, h) * 0.9));
           const close = 1 - off / (CW * 0.7);
-          ctx.globalAlpha = (major ? 0.36 : 0.16) * (0.4 + 0.6 * close) * (0.35 + 0.65 * glow);
+          ctx.globalAlpha = (major ? 0.55 : 0.26) * (0.45 + 0.55 * close) * (0.45 + 0.55 * glow);
           ctx.fillStyle = major ? accent : ink;
           ctx.fillText(ch, cx + CW / 2, cy + CH / 2);
         }
