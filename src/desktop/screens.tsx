@@ -147,7 +147,7 @@ export function DHome({ s, set, activate, go }: DCtx) {
           {!MEDIA.latest && <span className="d-latest__cap">ember team photo</span>}
         </button>
         <div className="d-latest__body">
-          <span className="d-latest__title"><span className="news-name">Ember</span>, an XR helmet system for firefighters</span>
+          <span className="d-latest__title"><span className="news-name">Ember</span>: An XR helmet system for firefighters</span>
           <span className="d-latest__sub">Top 3 in North America at the Google Solution Challenge.</span>
         </div>
         <div className="d-latest__tiles">

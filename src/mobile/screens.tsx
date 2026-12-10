@@ -137,7 +137,7 @@ export function HomeScreen(ctx: Ctx) {
         <button type="button" className="btn-reset m-latest__hero" onClick={() => go(openProject('ember', s.projTab))}>
           {MEDIA.latest && <img src={MEDIA.latest} alt="Ember team" />}
           <span className="m-latest__body">
-            <span className="m-latest__title"><span className="news-name">Ember</span>, an XR helmet system for firefighters</span>
+            <span className="m-latest__title"><span className="news-name">Ember</span>: An XR helmet system for firefighters</span>
             <span className="m-latest__sub">Top 3 in North America at the Google Solution Challenge.</span>
           </span>
         </button>
