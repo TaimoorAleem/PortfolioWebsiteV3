@@ -285,4 +285,7 @@
 @media (prefers-reduced-motion: reduce) { .bg-dim, .fluid-bg, .ascii-bg { transition: none; } }
 /* Finalist / placement results get a cut-gem icon instead of a trophy. */
 .diamond { display: inline-block; vertical-align: -2px; flex: none; }
-.proj-award__icon--diamond { color: var(--c-blue); }
+.proj-award__icon--diamond { color: var(--c-gold); width: 11px; height: 11px; align-self: center; margin: 0 1px 0 2px; }
+/* Desktop project awards: each award on one line ("Top 3, North America  Google Solution Challenge"). */
+.d-brief .proj-award { font-size: 12.5px; }
+.d-brief .proj-award__event { white-space: nowrap; }
