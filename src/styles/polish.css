@@ -307,3 +307,5 @@
 .m-latest__tiles { gap: 0; }
 /* The photos fill their slots edge to edge (cropped to fit), so the three cards read as one block. */
 .d-latest__hero > .d-img, .m-latest__hero img { object-fit: cover; object-position: center; }
+/* "$ now --active" box: on the dark media ground, like the news cards. */
+.now, .m-now.now { background: var(--c-media); }
