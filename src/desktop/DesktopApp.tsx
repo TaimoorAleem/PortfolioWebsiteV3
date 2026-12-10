@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { LoadingBar, PlayerBlock, PromptBar, type Prompt } from '../components';
 import { desktopGlows } from '../theme/glowLayout';
-import { AsciiBackdrop } from '../shared/AsciiBackdrop';
-import { FluidBackdrop } from '../shared/FluidBackdrop';
+import { VortexBackdrop } from '../shared/VortexBackdrop';
 import { AWARDS, BLOGS, EMAIL, PROFILE, EXPERIENCE, LEADERSHIP, LINKS, projectById, projectSlides, tabIds } from '../data';
 import {
   DAwards, DBlogs, DContact, DExperience, DHome, DLeadership, DProfile, DProjects, DResume, DSkills, FIELDS,
@@ -244,8 +243,7 @@ export function DesktopApp({ grain = true, bootScreen = true }: { grain?: boolea
         <div className="d-scene d-scene--a" style={{ opacity: scene === 'A' ? 1 : 0 }} />
         <div className="d-scene d-scene--b" style={{ opacity: scene === 'B' ? 1 : 0 }} />
         <div className="d-scene d-scene--c" style={{ opacity: scene === 'C' ? 1 : 0 }} />
-        <FluidBackdrop />
-        <AsciiBackdrop />
+        <VortexBackdrop />
         <div className="d-vignette" />
         <div className="bg-dim" aria-hidden />
         {grain && <div className="d-grain" />}
