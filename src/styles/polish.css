@@ -488,3 +488,19 @@
 .d-events { background: var(--c-media); gap: 0 !important; }
 .d-events .d-event, .m-events .d-event { background: none; border-bottom: 1px dotted var(--c-ghost); }
 .m-events { background: var(--c-media); gap: 0; }
+
+/* Chapter header: no rule under it, and only as tall as its logo, so the log moves up. */
+.d-chapter { border-bottom: 0; min-height: 0; height: auto; padding-top: 0; padding-bottom: 0; }
+.m-body .chapter { border-bottom: 0; }
+.d-exp { top: 296px; height: 464px; }
+
+/* LATEST: no star marker, bigger photos, and the block sits in the bottom-right corner,
+   just above the signature line. */
+.d-latest .news-row::before, .m-latest .news-row::before { content: none; }
+.d-latest .news-row, .m-latest .news-row { grid-template-columns: auto minmax(0, 1fr); padding-left: 0; }
+.d-latest .news-row > *, .m-latest .news-row > * { grid-column: 2; }
+.d-latest .news-row > .news-row__media, .m-latest .news-row > .news-row__media { grid-column: 1; }
+.d-latest .news-row__media { width: 216px; margin-right: 14px; }
+.m-latest .news-row__media { width: 168px; margin-right: 12px; }
+.d-latest.news-panel { top: auto; bottom: 128px; }
+.d-exp__cols { flex: 0 1 auto; min-height: 0; }
