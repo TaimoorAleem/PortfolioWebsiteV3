@@ -230,9 +230,11 @@ export function ProjectsScreen({ s, set, go }: Ctx) {
             </div>
           )}
           <SectionHeader style={{ marginTop: 6 }}>FEATURES</SectionHeader>
-          {p.cards.map(([t, d]) => (
-            <AbilityCard key={t} title={t} desc={d} />
-          ))}
+          <div className="m-features">
+            {p.cards.map(([t, d]) => (
+              <AbilityCard key={t} title={t} desc={d} />
+            ))}
+          </div>
           {lightbox.element}
         </div>
       ) : (

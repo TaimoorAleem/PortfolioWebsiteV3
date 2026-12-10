@@ -359,7 +359,6 @@ export const EXPERIENCE: Chapter[] = [
       ['AUTOMATION', 'Cut manual recovery by 80% with Azure Functions automation.'],
     ],
     extra: 'Demoed features to 50+ senior engineers and managers; ran Agile ceremonies in Jira and Confluence.',
-    btn: { label: 'LETTER OF RECOMMENDATION' },
   },
   {
     logo: pic('experience/skill-squirrel', 'logo'),
