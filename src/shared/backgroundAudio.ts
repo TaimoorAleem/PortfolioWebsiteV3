@@ -70,8 +70,11 @@ export const isPlaying = () => !!el && !el.paused;
 
 /** Seconds into the track where the beat drops, after the slow intro (measured from the waveform). */
 export const BEAT_AT = 5.25;
-/** True while the music is playing past its intro: the background's swirls follow this. */
-export const beatIsOn = () => !!el && !el.paused && el.currentTime >= BEAT_AT;
+/** The swirls start this much before the drop: they take about 1.5 s to fade in and a moment
+    to grow out from the logo, so they are already turning when the beat lands. */
+export const SWIRL_LEAD = 1.75;
+/** True while the music is playing past its intro (less the lead): the background's swirls follow this. */
+export const beatIsOn = () => !!el && !el.paused && el.currentTime >= BEAT_AT - SWIRL_LEAD;
 
 /** Call once when the app mounts: starts the music on the first interaction, unless switched off. */
 let armed = false;
