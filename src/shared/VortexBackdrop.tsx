@@ -64,6 +64,42 @@ export function VortexBackdrop() {
 
     const flow = createFlow();
 
+    // The grey lines outside the swirls are nudged by them, the way a passing eddy rocks
+    // the water beside it: every line is shifted across the stream by the wake's own
+    // sideways swing at that point downstream, less the further it lies from the swirls.
+    const SWAY = 14;                              // cells of shift per (wake's sideways speed / U0)
+    const SWAY_MAX = 3;                         // cells: the most any line is shifted
+    const SWAY_REACH = 30;                        // cells beyond the swirls' edge where it has halved
+    const swaySig = new Float32Array(NX), swayHw = new Float32Array(NX), swayTmp = new Float32Array(NX);
+    const smoothX = (f: Float32Array, r: number) => {
+      for (let pass = 0; pass < 2; pass++) {
+        swayTmp.set(f);
+        for (let x = 0; x < NX; x++) {
+          let acc = 0;
+          for (let k = -r; k <= r; k++) acc += swayTmp[Math.min(NX - 1, Math.max(0, x + k))];
+          f[x] = acc / (2 * r + 1);
+        }
+      }
+    };
+    /** Refreshes the wake's swing and width per column; false while the swirls are off. */
+    const updateSway = (gain: number) => {
+      if (gain <= 0) return false;
+      const { uy, a, b } = flow;
+      for (let x = 0; x < NX; x++) {
+        let swing = 0, wsum = 0, w2 = 0;
+        for (let y = BODY_Y - 15; y <= BODY_Y + 15; y++) swing += uy[x + y * NX];
+        for (let y = 1; y < NY - 1; y++) {
+          const wgt = a[x + y * NX] + b[x + y * NX], off = y - BODY_Y;
+          wsum += wgt; w2 += wgt * off * off;
+        }
+        const ramp = smooth(BODY_X + 4, BODY_X + 30, x) * (1 - smooth(NX - 40, NX - 3, x));
+        swaySig[x] = (swing / 31 / U0) * gain * ramp;
+        swayHw[x] = wsum > 0.5 ? 1.6 * Math.sqrt(w2 / wsum) : 8;   // half-width of the swirls
+      }
+      smoothX(swaySig, 6); smoothX(swayHw, 8);
+      return true;
+    };
+
     const COLOURS = [ink, red, amber, gold];
     const font = `${FONT_PX}px ${fontFamily}`;
 
@@ -156,16 +192,31 @@ export function VortexBackdrop() {
       const { a: A, b: B, c: C, ux, uy, solid } = flow;
       const front = wakeFront;
       const mixAt = (sx: number) => 1 - smooth(front - 24, front, sx);
+      const swaying = updateSway(wakeGain * liveGain);
+      /** Sideways shift of the grey lines at a grid point (also outside the simulated strip). */
+      const swayAt = (sx: number, sy: number) => {
+        if (!swaying || sx < 0 || sx >= NX - 1) return 0;
+        const x0 = sx | 0, tx = sx - x0;
+        const sig = swaySig[x0] * (1 - tx) + swaySig[x0 + 1] * tx;
+        const hw = swayHw[x0] * (1 - tx) + swayHw[x0 + 1] * tx;
+        const out = Math.max(0, Math.abs(sy - BODY_Y) - hw) / SWAY_REACH;
+        const v = (SWAY * sig * mixAt(sx)) / (1 + out * out);
+        return SWAY_MAX * Math.tanh(v / SWAY_MAX);
+      };
 
-      /** Streak-line dye of the open current at a screen point (solver inside the strip, formula outside). */
+      /** Streak-line dye of the open current at a screen point (solver near the logo, formula elsewhere). */
       const lineAt = (qx: number, qy: number) => {
         const rx = qx - bx, ry = qy - by;
         const sx = BODY_X + (dx * rx + dy * ry) / cell;
-        const sy = BODY_Y + (px * rx + py * ry) / cell;
+        const sy0 = BODY_Y + (px * rx + py * ry) / cell;
+        const sy = sy0 - swayAt(sx, sy0);
         const y0 = Math.floor(sy), ty = sy - y0;
         let inside = 0;
         if (sx >= 1 && sx < NX - 2 && sy >= 1 && sy < NY - 2) {
-          inside = mixAt(sx) * smooth(0, 7, Math.min(sx - 1, sy - 1, NY - 2 - sy)) * (1 - smooth(NX - 16, NX - 3, sx));
+          // The solver's own lines only around the logo, where they split around it. Further
+          // down they would be churned into the wake and vanish, so there the lines stay the
+          // clean formula ones, only swayed by the swirls.
+          inside = mixAt(sx) * smooth(0, 7, Math.min(sx - 1, sy - 1, NY - 2 - sy)) * (1 - smooth(BODY_X + 22, BODY_X + 55, sx));
         }
         let v = 0;
         if (inside > 0) {
@@ -202,15 +253,11 @@ export function VortexBackdrop() {
             const w00 = (1 - tx) * (1 - ty), w10 = tx * (1 - ty), w01 = (1 - tx) * ty, w11 = tx * ty;
             a = (A[j] * w00 + A[j + 1] * w10 + A[j + NX] * w01 + A[j + NX + 1] * w11) * inside;
             b = (B[j] * w00 + B[j + 1] * w10 + B[j + NX] * w01 + B[j + NX + 1] * w11) * inside;
-            c = (C[j] * w00 + C[j + 1] * w10 + C[j + NX] * w01 + C[j + NX + 1] * w11) * inside;
             vx = U0 + (ux[j] * w00 + ux[j + 1] * w10 + ux[j + NX] * w01 + ux[j + NX + 1] * w11 - U0) * inside;
             vy = (uy[j] * w00 + uy[j + 1] * w10 + uy[j + NX] * w01 + uy[j + NX + 1] * w11) * inside;
           }
-          if (inside < 1) {
-            // Outside the strip the current is undisturbed: the same streak lines, straight.
-            const y0 = Math.floor(sy), ty = sy - y0;
-            c += (streak(sx, y0, clock) * (1 - ty) + streak(sx, y0 + 1, clock) * ty) * (1 - inside);
-          }
+          // The grey lines: the solver's inside the strip, the formula's outside, nudged by the swirls.
+          c = lineAt(x, y);
 
           // Dye shed by the body, lifted so the thin far wake still registers. It is held
           // down right behind the logo, where the caption sits.
