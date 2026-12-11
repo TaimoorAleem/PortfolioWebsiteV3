@@ -11,9 +11,12 @@ site track's timeline. The original is only ever read here: it is not part of th
 
     python -I scripts/visualizer-decode.py public/audio/slowed-and-muffled.mp3 site.wav
     python -I scripts/visualizer-decode.py "<the original>.mp3" orig.wav
-    python -I scripts/visualizer-map.py orig.wav site.wav [--plots <dir>]
+    python -I scripts/visualizer-map.py orig.wav site.wav [--plots <dir>] [--align 0.85 -6.163]
 
 (both WAVs mono, same sample rate, 32 kHz; needs numpy and scipy, matplotlib for --plots).
+--align skips the search of step 1 (most of the two minutes this takes) and uses the given
+factor and offset, for re-runs while tuning the parts. scripts/visualizer-listen.py then checks
+the result against what the page really plays.
 
 What it does
   1. Alignment. The site track is the original played slower (a plain resample: pitch drops
@@ -23,7 +26,9 @@ What it does
          site_time = original_time / FACTOR + OFFSET
   2. Parts, from the original (frequencies below are the original's):
        kick    sudden rises of the 45-130 Hz band, well above what a bass note makes, that
-               are not a snare; timed on the 45-800 Hz band (what is still heard on the site)
+               are not a snare; timed on the 45-800 Hz band (what is still heard on the site),
+               at the START of its rise (10% of the way up; some 15 ms before its steepest
+               point), which is when the hit begins to be heard. Snares and notes likewise.
        snare   a sharp rise in 1.8-5 kHz that rings on there and in 7.5-14 kHz for a tenth of a
                second, with a rise in 160-300 Hz and none in the kick's band
        hats    the remaining sharp rises of the 7.5-14 kHz band
@@ -31,6 +36,14 @@ What it does
                short kicks don't lift)
        lead    voice / lead line: the harmonic part (median-filter separation) of 600-3500 Hz,
                less its own slow floor (the pads hold; a voice comes and goes)
+       melody  the main tune's pitch, 100 times a second: the strongest harmonic series
+               (fundamental 185-1250 Hz) in the harmonic part of the spectrum, less what holds
+               for seconds on end (pads and drones), followed through time by the cheapest path
+               (Viterbi); "voiced" where that series stands clear. Per frame: the pitch, as a
+               height between the song's lowest and highest notes (0 = no tune just now). Its
+               notes (a start after silence, or a step of a semitone or more that then holds)
+               are kept as events, timed where the 250-820 Hz band (what the site still plays of
+               it) starts its rise nearby.
        chords  12-bin chroma of 250-2000 Hz averaged per beat; its centre on the circle of
                fifths is one number that steps when the chord changes
        energy  loudness over a few beats
@@ -41,9 +54,10 @@ What it does
      beat, in step with this grid, and the per-frame channels below are sampled on it.
 
 File layout (little-endian), see src/shared/beatMap.ts:
-  u32 'VIZ1', u32 frames, u32 kicks, u32 snares, u32 hats, f32 first beat (s), f32 beat period (s),
-  f32 seconds of the track, then f32 times of kicks, snares, hats (s, site track), then u8
-  strengths of kicks, snares, hats, then u8 per frame: bass, lead, chord, energy, mode.
+  u32 'VIZ2', u32 frames, u32 kicks, u32 snares, u32 hats, u32 notes, f32 first beat (s),
+  f32 beat period (s), f32 seconds of the track, then f32 times of kicks, snares, hats, notes
+  (s, site track), then u8 strengths of kicks, snares, hats, notes, then u8 per frame: bass,
+  lead, chord, energy, mode, pitch (0 = no tune; 1..255 = low..high).
 """
 import struct
 import sys
@@ -63,8 +77,17 @@ SNARE_MIN = 0.8      # ring in the two top bands less the thump under it
 HAT_MIN = 0.16
 MODE_PLAIN, MODE_INTRO, MODE_BREAK, MODE_LOOP, MODE_HARD, MODE_OUT = 0, 1, 2, 3, 4, 5
 
-args = [a for a in sys.argv[1:] if not a.startswith('--')]
-plots = Path(sys.argv[sys.argv.index('--plots') + 1]) if '--plots' in sys.argv else None
+argv = sys.argv[1:]
+plots = given = None
+if '--plots' in argv:
+    i = argv.index('--plots')
+    plots = Path(argv[i + 1])
+    del argv[i: i + 2]
+if '--align' in argv:
+    i = argv.index('--align')
+    given = (float(argv[i + 1]), float(argv[i + 2]))
+    del argv[i: i + 3]
+args = argv
 sr, orig = wavfile.read(args[0])
 sr2, site = wavfile.read(args[1])
 assert sr == sr2 and orig.ndim == 1 and site.ndim == 1
@@ -93,64 +116,69 @@ def rise(e, rate):
 
 
 # ---- 1. alignment -----------------------------------------------------------------------
-R = 200
-rs = rise(envelope(site, 40, 150, 30, R), R)
-best = (-1.0, 0.0, 0.0)
-for f0 in (0.85, 0.80, 0.90, 0.75, 0.95, 1.0):          # the bands follow the pitch, so try a few
-    ro = rise(envelope(orig, 40 / f0, 150 / f0, 30, R), R)
-    for f in np.arange(f0 - 0.025, f0 + 0.025, 0.0005):
-        stretched = np.interp(np.arange(int(len(ro) / f)) * f, np.arange(len(ro)), ro)
-        n = 1 << int(np.ceil(np.log2(len(rs) + len(stretched))))
-        cc = np.fft.irfft(np.fft.rfft(rs - rs.mean(), n) * np.conj(np.fft.rfft(stretched - stretched.mean(), n)))
-        k = int(np.argmax(cc))
-        score = cc[k] / np.sqrt((rs ** 2).sum() * (stretched ** 2).sum())
-        if score > best[0]:
-            best = (score, f, (k if k < n // 2 else k - n) / R)
-    if best[0] > 0.5:
-        break
-FACTOR = round(best[1], 4)
-print('alignment: factor %.4f, coarse offset %.3f s, correlation %.3f' % (FACTOR, best[2], best[0]))
-
-R = 1000
-report = []
 offsets = {}
-for name, lo, hi in (('40-150 Hz', 40, 150), ('250-600 Hz', 250, 600)):
-    rs = rise(envelope(site, lo, hi, 60, R), R)
-    ro = rise(envelope(orig, lo / FACTOR, hi / FACTOR, 60, R), R)
-    rows = []
-    for c in np.arange(15, site_dur - 20, 15):
-        a = rs[int((c - 10) * R): int((c + 10) * R)]
-        ts = c - 10 + np.arange(len(a)) / R
-        cands = np.arange(best[2] - 0.15, best[2] + 0.15, 0.001)
-        sc = []
-        for off in cands:
-            b = np.interp((ts - off) * FACTOR * R, np.arange(len(ro)), ro, left=0, right=0)
-            sc.append((a * b).sum() / np.sqrt((a * a).sum() * (b * b).sum() + 1e-12))
-        k = int(np.argmax(sc))
-        rows.append((c, cands[k], sc[k]))
-    rows = np.array(rows)
-    good = rows[:, 2] > 0.4
-    slope = np.polyfit(rows[good, 0], rows[good, 1], 1)[0]
-    offsets[name] = rows
-    report.append('  %s: offset %.4f s (median of %d windows, spread %.1f ms, drift %.2f ms over the song)'
-                  % (name, np.median(rows[good, 1]), good.sum(), rows[good, 1].std() * 1e3, slope * site_dur * 1e3))
-OFFSET = float(np.median(offsets['40-150 Hz'][offsets['40-150 Hz'][:, 2] > 0.4, 1]))
-print('\n'.join(report))
-print('site_time = original_time / %.4f %+.4f' % (FACTOR, OFFSET))
+if given:
+    FACTOR, OFFSET = given
+    print('alignment as given: site_time = original_time / %.4f %+.4f' % (FACTOR, OFFSET))
+else:
+    R = 200
+    rs = rise(envelope(site, 40, 150, 30, R), R)
+    best = (-1.0, 0.0, 0.0)
+    for f0 in (0.85, 0.80, 0.90, 0.75, 0.95, 1.0):          # the bands follow the pitch, so try a few
+        ro = rise(envelope(orig, 40 / f0, 150 / f0, 30, R), R)
+        for f in np.arange(f0 - 0.025, f0 + 0.025, 0.0005):
+            stretched = np.interp(np.arange(int(len(ro) / f)) * f, np.arange(len(ro)), ro)
+            n = 1 << int(np.ceil(np.log2(len(rs) + len(stretched))))
+            cc = np.fft.irfft(np.fft.rfft(rs - rs.mean(), n) * np.conj(np.fft.rfft(stretched - stretched.mean(), n)))
+            k = int(np.argmax(cc))
+            score = cc[k] / np.sqrt((rs ** 2).sum() * (stretched ** 2).sum())
+            if score > best[0]:
+                best = (score, f, (k if k < n // 2 else k - n) / R)
+        if best[0] > 0.5:
+            break
+    FACTOR = round(best[1], 4)
+    print('alignment: factor %.4f, coarse offset %.3f s, correlation %.3f' % (FACTOR, best[2], best[0]))
 
-# A plain resample or a time-stretch? Compare the two spectra with the frequency axis scaled.
-for c in (60, 250, 445):
-    n = 1 << 16
-    a = site[int(c * sr): int(c * sr) + n]
-    b = orig[int((c - OFFSET) * FACTOR * sr):][: int(n * FACTOR)]
-    A, B = np.abs(np.fft.rfft(a * np.hanning(len(a)))), np.abs(np.fft.rfft(b * np.hanning(len(b))))
-    fa, fb = np.fft.rfftfreq(len(a), 1 / sr), np.fft.rfftfreq(len(b), 1 / sr)
-    grid = np.geomspace(60, 500, 2000)
-    la = np.log(np.interp(grid, fa, A) + 1e-6)
-    corr = lambda r: np.corrcoef(la, np.log(np.interp(grid / r, fb, B) + 1e-6))[0, 1]
-    ratios = np.arange(0.7, 1.1, 0.001)
-    r = ratios[int(np.argmax([corr(q) for q in ratios]))]
-    print('  pitch at %3d s: site/original frequency ratio %.3f (corr %.2f; at ratio 1: %.2f)' % (c, r, corr(r), corr(1.0)))
+    R = 1000
+    report = []
+    offsets = {}
+    for name, lo, hi in (('40-150 Hz', 40, 150), ('250-600 Hz', 250, 600)):
+        rs = rise(envelope(site, lo, hi, 60, R), R)
+        ro = rise(envelope(orig, lo / FACTOR, hi / FACTOR, 60, R), R)
+        rows = []
+        for c in np.arange(15, site_dur - 20, 15):
+            a = rs[int((c - 10) * R): int((c + 10) * R)]
+            ts = c - 10 + np.arange(len(a)) / R
+            cands = np.arange(best[2] - 0.15, best[2] + 0.15, 0.001)
+            sc = []
+            for off in cands:
+                b = np.interp((ts - off) * FACTOR * R, np.arange(len(ro)), ro, left=0, right=0)
+                sc.append((a * b).sum() / np.sqrt((a * a).sum() * (b * b).sum() + 1e-12))
+            k = int(np.argmax(sc))
+            rows.append((c, cands[k], sc[k]))
+        rows = np.array(rows)
+        good = rows[:, 2] > 0.4
+        slope = np.polyfit(rows[good, 0], rows[good, 1], 1)[0]
+        offsets[name] = rows
+        report.append('  %s: offset %.4f s (median of %d windows, spread %.1f ms, drift %.2f ms over the song)'
+                      % (name, np.median(rows[good, 1]), good.sum(), rows[good, 1].std() * 1e3, slope * site_dur * 1e3))
+    OFFSET = float(np.median(offsets['40-150 Hz'][offsets['40-150 Hz'][:, 2] > 0.4, 1]))
+    print('\n'.join(report))
+    print('site_time = original_time / %.4f %+.4f' % (FACTOR, OFFSET))
+
+    # A plain resample or a time-stretch? Compare the two spectra with the frequency axis scaled.
+    for c in (60, 250, 445):
+        n = 1 << 16
+        a = site[int(c * sr): int(c * sr) + n]
+        b = orig[int((c - OFFSET) * FACTOR * sr):][: int(n * FACTOR)]
+        A, B = np.abs(np.fft.rfft(a * np.hanning(len(a)))), np.abs(np.fft.rfft(b * np.hanning(len(b))))
+        fa, fb = np.fft.rfftfreq(len(a), 1 / sr), np.fft.rfftfreq(len(b), 1 / sr)
+        grid = np.geomspace(60, 500, 2000)
+        la = np.log(np.interp(grid, fa, A) + 1e-6)
+        corr = lambda r: np.corrcoef(la, np.log(np.interp(grid / r, fb, B) + 1e-6))[0, 1]
+        ratios = np.arange(0.7, 1.1, 0.001)
+        r = ratios[int(np.argmax([corr(q) for q in ratios]))]
+        print('  pitch at %3d s: site/original frequency ratio %.3f (corr %.2f; at ratio 1: %.2f)' % (c, r, corr(r), corr(1.0)))
 
 
 def to_site(t):
@@ -185,6 +213,22 @@ def near_arg(r, p, before, after):
     return np.array([max(0, q - before) + int(np.argmax(r[max(0, q - before): q + after + 1])) for q in p])
 
 
+def attack_start(e, p, back=30):
+    """Where the rise that is steepest at each index in p begins: the last moment the envelope
+    is within 10% of the way up from its low just before to its peak just after (at most `back`
+    ms earlier). That is when a hit starts to be heard; the picture is timed to it."""
+    out = []
+    for q in p:
+        q = int(q)
+        base = e[max(0, q - 60): q + 1].min()
+        top = e[q: q + 70].max()
+        on = q
+        while on > q - back and on > 0 and e[on] - base > 0.1 * (top - base):
+            on -= 1
+        out.append(on)
+    return np.array(out, int)
+
+
 # Scales: a "typical strong hit" of each band.
 s_low, s_body, s_snr, s_hat = (np.percentile(r[peaks(r, np.percentile(r, 99) * 0.2, 0.06)], 90) for r in (r_low, r_body, r_snr, r_hat))
 
@@ -207,17 +251,22 @@ p = p[(p > 60) & (p < len(e_snr) - 100)]
 ring = (level(e_snr, p, 10, 80) + level(e_hat, p, 10, 80)) / 2
 keep = (2 * ring - jump(e_low, p, -10, 60) > SNARE_MIN) & (jump(e_body, p, -15, 50) > 0.5)
 snare_i, snare_s = p[keep], ring[keep]
+snare_mark = snare_i                                    # (the crack; kept for telling hats and kicks from snares)
+# On the site only the snare's body is left: time it where that starts.
+e_aud = envelope(orig, 140, 800, 120, R)
+snare_i = attack_start(e_aud, near_arg(rise(e_aud, R), snare_i, 25, 15))
 
 # Kick: a strong low rise (a bass note's is weaker) that is not under a snare.
 p = peaks(r_low, 0.3 * s_low, 0.1)
 strength = r_low[p] / s_low
-keep = (strength > KICK_MIN) & np.array([np.abs(snare_i - q).min() > 45 for q in p])
-kick_i = near_arg(r_wide, p[keep], 30, 10)              # timed where the audible thump rises fastest
+keep = (strength > KICK_MIN) & np.array([np.abs(snare_mark - q).min() > 45 for q in p])
+kick_i = near_arg(r_wide, p[keep], 30, 10)              # where the audible thump rises fastest,
+kick_i = attack_start(e_wide, kick_i)                   # and back from there to where it starts
 kick_s = strength[keep]
 
 # Hats: what is left of the top band's sharp rises.
 p = peaks(r_hat, HAT_MIN * s_hat, 0.05)
-far = np.array([np.abs(snare_i - q).min() > 30 for q in p])
+far = np.array([np.abs(snare_mark - q).min() > 30 for q in p])
 hat_i, hat_s = p[far], r_hat[p[far]] / s_hat
 
 kick_t, snare_t, hat_t = to_site(kick_i / R), to_site(snare_i / R), to_site(hat_i / R)
@@ -279,6 +328,109 @@ lead_raw = np.concatenate([np.full(int(512 / 160), lead_raw[0]), lead_raw])     
 floor = ndi.percentile_filter(lead_raw, 15, size=int(8 * RL))
 lead_env = ndi.uniform_filter1d(np.maximum(lead_raw - 1.15 * floor, 0), int(0.12 * RL))
 lead = unit(per_frame(lead_env, RL))
+
+# Melody: the main tune's pitch. A salience map (how strongly each candidate fundamental's
+# harmonic series stands in the harmonic part of the spectrum), less what holds for seconds
+# (pads, drones), then the cheapest path through it.
+MEL_LO, MEL_HI, MEL_BINS = 185.0, 1250.0, 3            # Hz (original pitch); bins per semitone
+RM = 100                                                # pitch frames a second
+fm, _, Zm = sg.stft(x16, sr // 2, nperseg=2048, noverlap=2048 - 160, padded=False, boundary=None)
+Mm = np.abs(Zm).astype(np.float32)
+del Zm
+Hm = ndi.median_filter(Mm, size=(1, 21))
+Pm2 = ndi.median_filter(Mm, size=(21, 1))
+Mh = np.sqrt(Hm ** 2 / (Hm ** 2 + Pm2 ** 2 + 1e-12) * Mm)   # harmonic part, compressed
+del Hm, Pm2, Mm
+cand = MEL_LO * 2 ** (np.arange(int(12 * MEL_BINS * np.log2(MEL_HI / MEL_LO)) + 1) / (12 * MEL_BINS))
+sal = np.zeros((len(cand), Mh.shape[1]), np.float32)
+df = fm[1] - fm[0]
+for h in range(1, 6):
+    pos = cand * h / df
+    i0 = np.clip(pos.astype(int), 0, len(fm) - 2)
+    w = (pos - i0)[:, None].astype(np.float32)
+    sal += 0.8 ** (h - 1) * (Mh[i0] * (1 - w) + Mh[i0 + 1] * w)
+# A fundamental an octave below a real one scores on its even harmonics alone: take those off.
+up = np.searchsorted(cand, cand * 2)
+ok = up < len(cand)
+sal[ok] -= 0.35 * sal[up[ok]]
+# What holds for seconds is not the tune.
+slow = ndi.percentile_filter(sal[:, ::10], 20, size=(1, 60))
+sal = np.maximum(sal - 1.2 * np.repeat(slow, 10, axis=1)[:, : sal.shape[1]], 0)
+sal = ndi.uniform_filter1d(sal, 5, axis=1)
+obs = sal / (np.percentile(sal.max(axis=0), 95) + 1e-9)
+# Viterbi: stay near the last pitch. A leap of an octave costs about what three frames of a
+# clear note are worth (and a bigger one no more than an octave and a half does), so the path
+# only leaves a note for one that lasts.
+hop = np.abs(np.arange(len(cand))[:, None] - np.arange(len(cand))[None, :]).astype(np.float32)
+trans = -0.07 * np.minimum(hop, 18 * MEL_BINS)
+score = obs[:, 0].copy()
+back = np.zeros(obs.shape, np.int16)
+for t in range(1, obs.shape[1]):
+    m = score[None, :] + trans
+    back[:, t] = m.argmax(axis=1)
+    score = m.max(axis=1) + obs[:, t]
+path = np.zeros(obs.shape[1], int)
+path[-1] = int(score.argmax())
+for t in range(obs.shape[1] - 1, 0, -1):
+    path[t - 1] = back[path[t], t]
+pad = int(1024 / 160)                                   # frame centres -> time
+mel_bin = np.concatenate([np.full(pad, path[0]), path]).astype(float)
+mel_sal = np.concatenate([np.zeros(pad), obs[path, np.arange(len(path))]])
+semi = mel_bin / MEL_BINS                               # semitones above MEL_LO
+# Voiced: the series stands clear, for a tenth of a second at least.
+voiced = ndi.binary_opening(mel_sal > 0.33, np.ones(8))
+voiced = ndi.binary_closing(voiced, np.ones(6))
+# Notes: runs of one semitone (the path, median-filtered and rounded).
+step = np.round(ndi.median_filter(semi, size=9, mode='nearest')).astype(int)
+e_mel = envelope(orig, 250, 820, 60, R)                 # the part of the tune's band still heard on the site
+r_mel = rise(e_mel, R)
+note_i, note_s, last = [], [], -10 ** 9
+change = np.flatnonzero(voiced[1:] & ((step[1:] != step[:-1]) | ~voiced[:-1])) + 1
+for c in change:
+    run = np.flatnonzero(~voiced[c: c + 60] | (step[c: c + 60] != step[c]))
+    held = run[0] if len(run) else 60
+    if held < 8 or c - last < 9:                        # a note holds 80 ms, and they come 90 ms apart or more
+        continue
+    q = int(c * R / RM)
+    a = max(0, q - 60)
+    q = a + int(np.argmax(r_mel[a: q + 40]))            # where it is heard to start
+    note_i.append(attack_start(e_mel, [q])[0])
+    note_s.append(mel_sal[c: c + held].mean() * (1.0 if not voiced[c - 1] else 0.75))
+    last = c
+note_i, note_s = np.array(note_i), np.array(note_s)
+note_t = to_site(note_i / R)
+# A short leap of an octave or more away from where the tune is, and back, is nearly always a
+# harmonic taken for the note: fold those back by octaves toward the tune's own running middle.
+around = np.interp(np.arange(len(semi)), np.flatnonzero(voiced), semi[voiced])
+around = ndi.median_filter(around, size=3 * RM, mode='nearest')
+far = np.abs(semi - around) > 9
+semi[far] -= 12 * np.round((semi[far] - around[far]) / 12)
+vs = semi[voiced]
+p_lo, p_hi = np.percentile(vs, [5, 95])              # the band's travel: the odd note beyond sits at the end
+
+
+ranked = np.sort(vs)
+
+
+def per_frame_pitch():
+    i = np.clip((to_orig(np.append(frame_t, frame_t[-1] + FP)) * RM).astype(int), 0, len(semi) - 1)
+    out = np.zeros(frames)
+    for n, (a, b) in enumerate(zip(i[:-1], i[1:])):
+        b = max(b, a + 1)
+        v = voiced[a:b]
+        if v.mean() >= 0.5:
+            m = np.median(semi[a:b][v])
+            # Half by the note itself, half by how high it ranks among all the tune's notes, so
+            # the stretch of the scale the tune mostly moves in gets most of the band's travel.
+            out[n] = 1 + 254 * (0.5 * np.clip((m - p_lo) / (p_hi - p_lo), 0, 1) + 0.5 * np.searchsorted(ranked, m) / len(ranked))
+    return np.round(out).astype(np.uint8)
+
+
+pitch = per_frame_pitch()
+hist = np.bincount(np.round(vs).astype(int) % 12, minlength=12) / len(vs)
+print('melody: voiced %.0f%% of the track, %d notes; range %.1f-%.1f semitones above %.0f Hz (%.0f-%.0f Hz, original pitch)'
+      % (100 * voiced.mean(), len(note_t), p_lo, p_hi, MEL_LO, MEL_LO * 2 ** (p_lo / 12), MEL_LO * 2 ** (p_hi / 12)))
+print('  time by pitch class (from %.0f Hz up): %s' % (MEL_LO, ' '.join('%2.0f' % (100 * v) for v in hist)))
 
 # Chords: per-beat chroma, its centre on the circle of fifths.
 f, _, Z = sg.stft(x16, sr // 2, nperseg=4096, noverlap=4096 - 640, padded=False, boundary=None)
@@ -364,12 +516,13 @@ print('first kick (the drop) at %.3f s' % drop)
 # ---- 4. write ---------------------------------------------------------------------------
 byte = lambda v: np.clip(np.round(v * 255), 0, 255).astype(np.uint8)
 out = Path(__file__).resolve().parent.parent / 'public' / 'visualizer.bin'
-blob = struct.pack('<4sIIIIfff', b'VIZ1', frames, len(kick_t), len(snare_t), len(hat_t), FIRST, P, site_dur)
-blob += kick_t.astype('<f4').tobytes() + snare_t.astype('<f4').tobytes() + hat_t.astype('<f4').tobytes()
-blob += byte(kick_s / np.percentile(kick_s, 95)).tobytes() + byte(snare_s / np.percentile(snare_s, 95)).tobytes() + byte(hat_s / np.percentile(hat_s, 95)).tobytes()
-blob += byte(bass).tobytes() + byte(lead).tobytes() + byte(chord * 0.5 + 0.5).tobytes() + byte(energy).tobytes() + mode.tobytes()
+hits = ((kick_t, kick_s), (snare_t, snare_s), (hat_t, hat_s), (note_t, note_s))
+blob = struct.pack('<4sIIIIIfff', b'VIZ2', frames, *(len(t) for t, _ in hits), FIRST, P, site_dur)
+blob += b''.join(t.astype('<f4').tobytes() for t, _ in hits)
+blob += b''.join(byte(v / np.percentile(v, 95)).tobytes() for _, v in hits)
+blob += byte(bass).tobytes() + byte(lead).tobytes() + byte(chord * 0.5 + 0.5).tobytes() + byte(energy).tobytes() + mode.tobytes() + pitch.tobytes()
 out.write_bytes(blob)
-print('wrote %s: %d bytes, %d frames (%d a beat), %d kicks, %d snares, %d hats' % (out, len(blob), frames, FRAMES_PER_BEAT, len(kick_t), len(snare_t), len(hat_t)))
+print('wrote %s: %d bytes, %d frames (%d a beat), %d kicks, %d snares, %d hats, %d notes' % (out, len(blob), frames, FRAMES_PER_BEAT, len(kick_t), len(snare_t), len(hat_t), len(note_t)))
 
 # ---- 5. plots ---------------------------------------------------------------------------
 if plots:
@@ -379,14 +532,15 @@ if plots:
     plots.mkdir(parents=True, exist_ok=True)
     np.savez(plots / 'map.npz', kick_t=kick_t, snare_t=snare_t, hat_t=hat_t, kick_s=kick_s, snare_s=snare_s, hat_s=hat_s,
              frame_t=frame_t, bass=bass, lead=lead, chord=chord, energy=energy, mode=mode, first=FIRST, period=P,
+             note_t=note_t, note_s=note_s, pitch=pitch,
              factor=FACTOR, offset=OFFSET)
 
     fig, ax = plt.subplots(3, 1, figsize=(13, 10))
-    for name, rows in offsets.items():
+    for name, rows in offsets.items():                   # (nothing to show with --align)
         ax[0].plot(rows[:, 0], rows[:, 1] * 1e3, 'o-', label=name)
         ax[1].plot(rows[:, 0], rows[:, 2], 'o-', label=name)
     ax[0].set_title('site_time = original_time / %.4f %+.4f s: local offset in 20 s windows (onset envelopes)' % (FACTOR, OFFSET))
-    ax[0].set_ylabel('offset (ms)'); ax[0].legend(); ax[1].set_ylabel('correlation'); ax[1].set_xlabel('site time (s)')
+    ax[0].set_ylabel('offset (ms)'); ax[1].set_ylabel('correlation'); ax[1].set_xlabel('site time (s)')
     rs = rise(envelope(site, 40, 150, 60, R), R)
     ts = 441 + np.arange(6 * R) / R
     ax[2].plot(ts, rs[441 * R: 447 * R] / rs.max(), label='site track, low-band onsets')
@@ -415,6 +569,25 @@ if plots:
                 a.axvline(FIRST + b * P, color='k', alpha=0.18, lw=0.8)
         ax[-1].set_xlabel('site time (s); grey: beats')
         plt.tight_layout(); plt.savefig(plots / name, dpi=80); plt.close()
+
+    def tune(t0, t1, name):
+        fig, ax = plt.subplots(2, 1, figsize=(20, 9), sharex=True, gridspec_kw={'height_ratios': [3, 1]})
+        a, z = int(to_orig(t0) * RM) - pad, int(to_orig(t1) * RM) - pad
+        ax[0].imshow(obs[:, a:z], origin='lower', aspect='auto', cmap='magma', vmax=1.2,
+                     extent=(t0, t1, 0, len(cand) / MEL_BINS))
+        ts = to_site(np.arange(a + pad, z + pad) / RM)
+        v = voiced[a + pad: z + pad]
+        ax[0].plot(ts, np.where(v, semi[a + pad: z + pad], np.nan), 'c', lw=1.5)   # (after folding)
+        m = (note_t >= t0) & (note_t < t1)
+        ax[0].vlines(note_t[m], 0, 2, color='w', lw=1.5)
+        ax[0].set_ylabel('semitones above %.0f Hz (original pitch)' % MEL_LO)
+        fmk = (frame_t >= t0) & (frame_t < t1)
+        ax[1].step(frame_t[fmk], np.where(pitch[fmk] > 0, pitch[fmk], np.nan), where='post')
+        ax[1].set_ylabel('pitch byte per frame'); ax[1].set_xlabel('site time (s); cyan: the tune; white ticks: notes')
+        plt.tight_layout(); plt.savefig(plots / name, dpi=80); plt.close()
+
+    for a, z in ((20, 40), (60, 80), (150, 170), (262, 292), (300, 320), (395, 415), (441, 461)):
+        tune(a, z, 'tune-%03d.png' % a)
 
     window(18, 44, 'parts-018.png')
     window(262, 292, 'parts-262-loop.png')

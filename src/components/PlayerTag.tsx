@@ -1,3 +1,8 @@
+import { Sphere } from '../shared/SphereViz';
+
+/** The logo: a silver sphere drawn live in ASCII, which is also the music's visualizer (SphereViz.tsx). */
+export { Sphere };
+
 export function Level({ value = 7, size = 'sm', suffix }: { value?: number; size?: 'sm' | 'lg'; suffix?: string }) {
   return (
     <span className={size === 'lg' ? 'level level--lg' : 'level'} aria-label={suffix ? `${value} ${suffix}` : `Level ${value}`}>
@@ -27,15 +32,6 @@ export function PlayerTag({ name = 'TAIMOOR', level, onClick }: PlayerTagProps) 
   return onClick
     ? <button type="button" className="btn-reset player-tag player-tag--link" onClick={onClick} aria-label="Open profile">{inner}</button>
     : <div className="player-tag">{inner}</div>;
-}
-
-/** The logo: a silver sphere drawn in ASCII. The background current treats it as its obstacle. */
-export function Sphere({ className }: { className?: string }) {
-  return (
-    <span className={className ? `vortex-sphere ${className}` : 'vortex-sphere'} aria-hidden>
-      <img src="/sphere.png" alt="" draggable={false} />
-    </span>
-  );
 }
 
 interface PlayerBlockProps {

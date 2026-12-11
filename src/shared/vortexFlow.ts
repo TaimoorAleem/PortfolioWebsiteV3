@@ -251,8 +251,8 @@ export function createFlow() {
     advectAll(dt, fade);
     // Dye is released in pulses, not a steady sheet: thin stripes that the shear layers wind
     // up, so each eddy shows its spiral arms instead of rolling into one solid blob. When each
-    // flank bleeds, and how strongly, is the caller's to say (setBleed): the background lets
-    // the music's kicks do it. The bleed is uneven, which gives the bands their texture.
+    // flank bleeds, and how strongly, is the caller's to say (setBleed): the background bleeds
+    // what the sphere gives off (the kicks, the tune). The bleed is uneven, which gives the bands their texture.
     for (const i of bleedA) dyes[0][i] = bleedLevelA * (0.6 + 0.4 * Math.random());
     for (const i of bleedB) dyes[1][i] = bleedLevelB * (0.6 + 0.4 * Math.random());
     // Keep the open current's streak lines fed at the inlet and along the strip's two sides.

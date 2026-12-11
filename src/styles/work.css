@@ -201,9 +201,8 @@ a.w-name--post:hover { color: var(--c-gold); }
 /* No ">" marker on the open award row. */
 .d-award::before, .d-award.is-open::before { content: none; display: none; }
 /* Off the home page the sphere dims with the background current it belongs to. */
-.vortex-sphere img { transition: opacity 400ms ease, filter 200ms ease; }
-[data-inner] .vortex-sphere img { opacity: 0.15; }
-[data-inner] .player-block--link:hover .vortex-sphere img { opacity: 0.5; }
+[data-inner] .vortex-sphere canvas { opacity: 0.15; }
+[data-inner] .player-block--link:hover .vortex-sphere canvas { opacity: 0.5; }
 /* Profile: the current role in the same amber as the hobby cards' rules and links. */
 .role-now { color: var(--c-amber); }
 
@@ -269,11 +268,13 @@ a.w-name--post:hover { color: var(--c-gold); }
 }
 .m-now-playing .now-playing__btn { grid-row: 1 / 4; }
 
-/* The sphere and the music. The background (VortexBackdrop.tsx) is a visualizer for the
-   track, and the sphere is its kick drum: on every screen refresh the background sets the
-   sphere's own filter (brighter on each kick, a halo with the voice, amber and gold through
-   the distorted riff) and the image's scale (a slight swell on each kick), straight from the
-   track's position. Nothing is animated here; these only keep those changes cheap. Visitors
-   who ask for reduced motion get none of it (the background never runs for them). */
-.vortex-sphere { will-change: filter; }
-.vortex-sphere img { will-change: scale; }
+/* The sphere and the music. The sphere is drawn live on a canvas (SphereViz.tsx): the still
+   logo at rest, and the visualizer of the background track while it plays (the tune as a band
+   that climbs and falls, the kick as a swell, and so on; nothing is animated here). The box
+   is the sphere itself; the canvas reaches past it for the swell, the ring, the sparks and the
+   halo, and takes no clicks. Visitors who ask for reduced motion get the still logo only. */
+.vortex-sphere canvas {
+  position: absolute; left: 50%; top: 50%; width: 250%; height: 250%; translate: -50% -50%;
+  pointer-events: none; user-select: none; transition: opacity 400ms ease, filter 200ms ease;
+}
+.player-block--link:hover .vortex-sphere canvas { filter: brightness(1.25); }

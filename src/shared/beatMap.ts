@@ -1,7 +1,8 @@
 /**
- * The map of the background track that the background (VortexBackdrop.tsx) plays along to:
- * where its kicks, snares and hats fall, and, frame by frame, how strong the bass and the
- * voice are, which way the chords lean, how loud it is and which part of the song it is in.
+ * The map of the background track that the sphere (SphereViz.tsx) and the current behind it
+ * (VortexBackdrop.tsx) play along to: where its kicks, snares, hats and the notes of its tune
+ * fall, and, frame by frame, how high the tune is, how strong the bass and the voice are,
+ * which way the chords lean, how loud it is and which part of the song it is in.
  *
  * Nothing is listened for while the music plays (that always runs late). The map was worked
  * out once, from the original recording, by scripts/visualizer-map.py, and written to
@@ -10,7 +11,7 @@
  */
 
 const SRC = '/visualizer.bin';
-const MAGIC = 0x315a4956;            // "VIZ1"
+const MAGIC = 0x325a4956;            // "VIZ2"
 /** The background draws this many frames to the beat, in step with the music. */
 export const FRAMES_PER_BEAT = 8;
 /** Frames a second before the map has loaded (the music's own rate is all but the same). */
@@ -39,12 +40,18 @@ export interface MusicMap {
   readonly kick: Hits;
   readonly snare: Hits;
   readonly hat: Hits;
-  /** Per frame, 0..255. `chord` is centred on 128. `mode` is one of the MODE_ values. */
+  /** The notes of the main tune (voice or lead line): where each one starts. */
+  readonly note: Hits;
+  /**
+   * Per frame, 0..255. `chord` is centred on 128. `mode` is one of the MODE_ values. `pitch`
+   * is the tune's height: 0 while there is no tune, else 1 (its lowest note) to 255 (its highest).
+   */
   readonly bass: Uint8Array;
   readonly lead: Uint8Array;
   readonly chord: Uint8Array;
   readonly energy: Uint8Array;
   readonly mode: Uint8Array;
+  readonly pitch: Uint8Array;
 }
 
 /** Index of the last entry of an ascending list at or before `t` (-1 if there is none). */
@@ -58,15 +65,15 @@ export const lastAtOrBefore = (list: Float32Array, t: number) => {
 };
 
 const parse = (buf: ArrayBuffer): MusicMap | null => {
-  const HEAD = 32;
+  const HEAD = 36;
   if (buf.byteLength < HEAD) return null;
   const head = new DataView(buf);
   if (head.getUint32(0, true) !== MAGIC) return null;
   const frames = head.getUint32(4, true);
-  const counts = [head.getUint32(8, true), head.getUint32(12, true), head.getUint32(16, true)];
-  const first = head.getFloat32(20, true), period = head.getFloat32(24, true);
-  const hits = counts[0] + counts[1] + counts[2];
-  if (buf.byteLength !== HEAD + hits * 5 + frames * 5 || !(period > 0.1)) return null;
+  const counts = [head.getUint32(8, true), head.getUint32(12, true), head.getUint32(16, true), head.getUint32(20, true)];
+  const first = head.getFloat32(24, true), period = head.getFloat32(28, true);
+  const hits = counts[0] + counts[1] + counts[2] + counts[3];
+  if (buf.byteLength !== HEAD + hits * 5 + frames * 6 || !(period > 0.1)) return null;
   let at = HEAD;
   const times = counts.map((n) => {
     const t = new Float32Array(n);
@@ -74,8 +81,8 @@ const parse = (buf: ArrayBuffer): MusicMap | null => {
     return t;
   });
   const bytes = (n: number) => { const b = new Uint8Array(buf, at, n); at += n; return b; };
-  const [kick, snare, hat] = times.map((t) => ({ t, s: bytes(t.length) }));
-  const bass = bytes(frames), lead = bytes(frames), chord = bytes(frames), energy = bytes(frames), mode = bytes(frames);
+  const [kick, snare, hat, note] = times.map((t) => ({ t, s: bytes(t.length) }));
+  const bass = bytes(frames), lead = bytes(frames), chord = bytes(frames), energy = bytes(frames), mode = bytes(frames), pitch = bytes(frames);
 
   const step = period / FRAMES_PER_BEAT;
   const moved = new Float32Array(frames);      // s: how far each frame is moved off the even grid
@@ -92,7 +99,7 @@ const parse = (buf: ArrayBuffer): MusicMap | null => {
     const by = moved[n] !== 0 ? moved[n] : ((n > 0 ? moved[n - 1] : 0) + (n < frames - 1 ? moved[n + 1] : 0)) / 2;
     frameAt[n] = first + n * step + by;
   }
-  return { first, period, frames, frameAt, kick, snare, hat, bass, lead, chord, energy, mode };
+  return { first, period, frames, frameAt, kick, snare, hat, note, bass, lead, chord, energy, mode, pitch };
 };
 
 let map: MusicMap | null = null;

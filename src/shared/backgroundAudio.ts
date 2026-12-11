@@ -39,12 +39,14 @@ const writeOff = (off: boolean) => {
 };
 
 // ---- the track's clock ------------------------------------------------------------------
-// The background is a visualizer for this track: its drums, bass, chords and voice each move
-// something in the picture. None of that is listened for while it plays (that always hears a
-// hit late, and takes bass notes for kicks): what happens when in the track was worked out
-// once from the recording (scripts/visualizer-map.py -> public/visualizer.bin, read by
-// beatMap.ts), and the picture simply looks up where the track is. That stays right through
-// pausing and looping, and leaves the music on its ordinary route to the speakers.
+// The sphere is a visualizer for this track (SphereViz.tsx): its tune, drums, bass and chords
+// each show on it, and the current behind it carries that away. None of that is listened for
+// while it plays (that always hears a hit late, and takes bass notes for kicks): what happens
+// when in the track was worked out once from the recording (scripts/visualizer-map.py ->
+// public/visualizer.bin, read by beatMap.ts), and the picture simply looks up where the track
+// is. That stays right through pausing and looping, and leaves the music on its ordinary route
+// to the speakers. (scripts/visualizer-listen.py records what a browser really plays and
+// checks the picture against it.)
 
 // The track's position, steadied: some browsers only move currentTime forward in steps of
 // tens of ms, so its offset from the page's clock is averaged (and taken afresh after any
