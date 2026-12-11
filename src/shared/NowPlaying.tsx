@@ -1,0 +1,54 @@
+import { useEffect, useState } from 'react';
+import { TRACK, useBackgroundAudio } from './backgroundAudio';
+
+const BARS = 14;
+const LEVELS = ' .:|';
+const still = '.'.repeat(BARS);
+
+/**
+ * Now-playing widget for the background music, drawn like the rest of the terminal UI:
+ *   [||] |:.:||.:|:.|:
+ *   NOW PLAYING: SLOWED AND MUFFLED
+ * The whole widget is one play/pause button. The equaliser moves only while it plays.
+ */
+export function NowPlaying({ className }: { className?: string }) {
+  const { playing, toggle } = useBackgroundAudio();
+  const [eq, setEq] = useState(still);
+
+  useEffect(() => {
+    if (!playing) { setEq(still); return; }
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    if (reduce) { setEq('|:.|:|.:|:.|:|'.slice(0, BARS)); return; }
+    let phase = 0;
+    const id = window.setInterval(() => {
+      phase += 1;
+      let s = '';
+      for (let i = 0; i < BARS; i++) {
+        // A rolling wave plus noise, so it looks like it follows the music.
+        const v = 0.5 + 0.35 * Math.sin(phase * 0.55 + i * 0.9) + 0.35 * (Math.random() - 0.5);
+        s += LEVELS[Math.max(1, Math.min(LEVELS.length - 1, Math.round(v * (LEVELS.length - 1))))];
+      }
+      setEq(s);
+    }, 140);
+    return () => window.clearInterval(id);
+  }, [playing]);
+
+  return (
+    <button
+      type="button"
+      className={`btn-reset now-playing${playing ? ' is-playing' : ''}${className ? ` ${className}` : ''}`}
+      onClick={toggle}
+      aria-pressed={playing}
+      aria-label={playing ? `Pause background music: ${TRACK.title}` : `Play background music: ${TRACK.title}`}
+      title={playing ? 'Pause music' : 'Play music'}
+    >
+      <span className="now-playing__row" aria-hidden>
+        <span className="now-playing__btn">{playing ? '[||]' : '[ >]'}</span>
+        <span className="now-playing__eq">{eq}</span>
+      </span>
+      <span className="now-playing__caption" aria-hidden>
+        {playing ? 'NOW PLAYING' : 'PAUSED'}: {TRACK.title}
+      </span>
+    </button>
+  );
+}

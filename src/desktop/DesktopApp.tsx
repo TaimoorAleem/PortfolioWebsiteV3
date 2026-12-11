@@ -2,13 +2,15 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from 're
 import { LoadingBar, PlayerBlock, PromptBar, type Prompt } from '../components';
 import { desktopGlows } from '../theme/glowLayout';
 import { VortexBackdrop } from '../shared/VortexBackdrop';
-import { AWARDS, BLOGS, EMAIL, PROFILE, EXPERIENCE, LEADERSHIP, LINKS, projectById, projectSlides, tabIds } from '../data';
+import { NowPlaying } from '../shared/NowPlaying';
+import { startBackgroundAudio } from '../shared/backgroundAudio';
+import { AWARDS, BLOGS, EMAIL, EXPERIENCE, LEADERSHIP, LINKS, projectById, projectSlides, tabIds } from '../data';
 import {
   DAwards, DBlogs, DContact, DExperience, DHome, DLeadership, DProfile, DProjects, DResume, DSkills, FIELDS,
   type DCtx, type FormKey,
 } from './screens';
 import {
-  D_INITIAL, D_MENU, D_SCENE, D_TITLES, dFromHash, dToHash, openProjectPatch, skillRows, type DScreen, type DState,
+  D_INITIAL, D_MENU, D_SCENE, D_TITLES, dFromHash, dToHash, skillRows, type DScreen, type DState,
 } from './state';
 
 type Phase = 'in' | 'out' | 'pre';
@@ -45,6 +47,9 @@ export function DesktopApp({ grain = true, bootScreen = true }: { grain?: boolea
   const ref = useRef(s);
   ref.current = s;
   const timer = useRef<number>();
+
+  // Background music: starts on the visitor's first interaction unless they switched it off.
+  useEffect(() => { startBackgroundAudio(); }, []);
 
   useEffect(() => {
     const fit = () => setVp(viewport());
@@ -259,13 +264,10 @@ export function DesktopApp({ grain = true, bootScreen = true }: { grain?: boolea
           <div className="d-player">
             <PlayerBlock
               onClick={() => go({ screen: 'profile' })}
-              hideXp={s.screen !== 'home'}
-              xp={PROFILE.quest.done}
-              xpOf={PROFILE.quest.of}
-              xpLabel={`Latest Quest: ${PROFILE.quest.name}, phase ${PROFILE.quest.done} of ${PROFILE.quest.of}`}
-              xpCaption={`LATEST QUEST: ${PROFILE.quest.name.toUpperCase()} - PHASE ${PROFILE.quest.done}/${PROFILE.quest.of}`}
-              onXpClick={() => go(openProjectPatch(PROFILE.quest.project, ref.current.projTab))}
+              hideXp
             />
+            {/* The background-music player sits where the quest tracker used to, on home. */}
+            {s.screen === 'home' && <NowPlaying className="d-now-playing" />}
           </div>
 
           <main className="d-content" key={s.screen}>

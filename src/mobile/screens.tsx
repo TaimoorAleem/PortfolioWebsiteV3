@@ -11,6 +11,7 @@ import { Gallery, Hobbies } from '../shared/Hobbies';
 import { EventRow } from '../shared/EventRow';
 import { useLightbox } from '../shared/Lightbox';
 import { NewsPanel } from '../shared/NewsPanel';
+import { NowPlaying } from '../shared/NowPlaying';
 import { NowPanel } from '../shared/NowPanel';
 import { EXP_TABS, currentProjectId, openProject, type AppState } from './state';
 
@@ -99,6 +100,7 @@ export function HomeScreen(ctx: Ctx) {
           <div className="m-hero__rule" />
           <div className="m-hero__role"><span>SOFTWARE ENGINEER</span><span>COMMUNITY BUILDER</span></div>
         </div>
+        <NowPlaying className="m-now-playing" />
       </div>
       <nav className="m-menu" aria-label="Main">
         {MENU.map((m, i) => {

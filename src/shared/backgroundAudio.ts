@@ -1,0 +1,89 @@
+import { useEffect, useState } from 'react';
+
+/**
+ * Site-wide background music. One <audio> element for the whole app, so the track keeps
+ * playing while the visitor moves between pages.
+ *
+ * Browsers block sound until the visitor interacts with the page, so the music starts on
+ * their first click, tap or key press (unless they switched it off earlier; that choice is
+ * remembered). It fades in rather than starting at full volume.
+ */
+
+export const TRACK = { title: 'SLOWED AND MUFFLED', src: '/audio/slowed-and-muffled.mp3' };
+const VOLUME = 0.35;
+const KEY = 'bg-audio';            // localStorage: 'off' once the visitor pauses it
+
+let el: HTMLAudioElement | null = null;
+const listeners = new Set<() => void>();
+const notify = () => listeners.forEach((f) => f());
+
+const audio = () => {
+  if (!el) {
+    el = new Audio();
+    el.src = TRACK.src;
+    el.loop = true;
+    el.preload = 'none';           // nothing downloads until it actually plays
+    el.volume = 0;
+    el.addEventListener('play', notify);
+    el.addEventListener('pause', notify);
+  }
+  return el;
+};
+
+const readOff = () => {
+  try { return localStorage.getItem(KEY) === 'off'; } catch { return false; }
+};
+const writeOff = (off: boolean) => {
+  try { if (off) localStorage.setItem(KEY, 'off'); else localStorage.removeItem(KEY); } catch { /* storage blocked */ }
+};
+
+let fadeTimer = 0;
+const fadeTo = (target: number, ms: number, done?: () => void) => {
+  const a = audio();
+  window.clearInterval(fadeTimer);
+  const from = a.volume, start = performance.now();
+  fadeTimer = window.setInterval(() => {
+    const k = Math.min(1, (performance.now() - start) / ms);
+    a.volume = from + (target - from) * k;
+    if (k >= 1) { window.clearInterval(fadeTimer); done?.(); }
+  }, 40);
+};
+
+export const play = () => {
+  const a = audio();
+  writeOff(false);
+  return a.play().then(() => fadeTo(VOLUME, 1800));
+};
+
+export const pause = () => {
+  writeOff(true);
+  fadeTo(0, 400, () => audio().pause());
+};
+
+export const isPlaying = () => !!el && !el.paused;
+
+/** Call once when the app mounts: starts the music on the first interaction, unless switched off. */
+let armed = false;
+export function startBackgroundAudio() {
+  if (armed || typeof window === 'undefined') return;
+  armed = true;
+  if (readOff()) return;
+  const events = ['pointerdown', 'keydown', 'touchstart'] as const;
+  const kick = () => {
+    events.forEach((e) => window.removeEventListener(e, kick, true));
+    if (!readOff() && !isPlaying()) play().catch(() => { /* still blocked; the player button works */ });
+  };
+  events.forEach((e) => window.addEventListener(e, kick, true));
+}
+
+/** Playing state for UI. */
+export function useBackgroundAudio() {
+  const [playing, setPlaying] = useState(isPlaying);
+  useEffect(() => {
+    const f = () => setPlaying(isPlaying());
+    listeners.add(f);
+    f();
+    return () => { listeners.delete(f); };
+  }, []);
+  return { playing, toggle: () => (isPlaying() ? pause() : play().catch(() => {})) };
+}

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { LoadingScreen, MobilePromptBar } from '../components';
 import { mobileGlows } from '../theme/glowLayout';
 import { VortexBackdrop } from '../shared/VortexBackdrop';
+import { startBackgroundAudio } from '../shared/backgroundAudio';
 import { INITIAL, PARENT, fromHash, toHash, type AppState, type ScreenId } from './state';
 import {
   AboutScreen, BlogsScreen, ContactScreen, ExperienceScreen, HomeScreen, MENU, ProfileScreen, ProjectsScreen,
@@ -54,6 +55,9 @@ export function MobileApp({ routing = true, boot = routing, initial }: MobileApp
   const stateRef = useRef(s);
   stateRef.current = s;
   const timer = useRef<number>();
+
+  // Background music: starts on the visitor's first interaction unless they switched it off.
+  useEffect(() => { startBackgroundAudio(); }, []);
 
   useEffect(() => {
     if (!loading) return;

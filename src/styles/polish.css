@@ -631,3 +631,18 @@
 .logo-bracket__b { transform: translateY(-0.75px) scaleY(1.32); }
 .logo-bracket__b:first-child { margin-right: 3px; }
 .logo-bracket__b:last-child { margin-left: 3px; }
+
+/* ===================================================== now playing
+   Background-music player, where the quest tracker was: a two-line terminal readout,
+   [||] |:.:||.:|  /  NOW PLAYING: TRACK. The whole thing is one play/pause button. */
+.now-playing { display: flex; flex-direction: column; gap: 0; font-family: var(--f-ui); cursor: pointer; }
+.now-playing__row { display: flex; align-items: baseline; gap: 8px; height: 24px; line-height: 24px; }
+.now-playing__btn { color: var(--c-amber); font-weight: 700; letter-spacing: 0; }
+.now-playing__eq { color: var(--c-faint); letter-spacing: 0.08em; white-space: pre; }
+.now-playing.is-playing .now-playing__eq { color: var(--c-gold); }
+.now-playing__caption { font-size: 11px; line-height: 16px; font-weight: 500; letter-spacing: 0.12em; color: var(--c-muted); white-space: nowrap; }
+.now-playing:hover .now-playing__caption, .now-playing:focus-visible .now-playing__caption { color: var(--c-amber); }
+.now-playing:hover .now-playing__btn, .now-playing:focus-visible .now-playing__btn { color: var(--c-accent); }
+.d-now-playing { align-items: flex-end; margin-top: var(--row-half); margin-left: auto; }
+.d-player { display: flex; flex-direction: column; align-items: flex-end; }
+.m-now-playing { align-items: flex-start; margin-top: 14px; }
