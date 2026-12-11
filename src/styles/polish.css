@@ -713,3 +713,16 @@
 .d-latest .news-row:hover .news-row__media img, .d-latest .news-row:focus-visible .news-row__media img,
 .m-latest .news-row:active .news-row__media img { filter: none; }
 .d-news .news-row__desc, .m-now .news-row__desc { color: var(--c-faint); }
+
+/* ACTIVE QUESTS, more discreet: two quests, smaller type, a narrower pane that only
+   needs the height of its rows. It still starts level with the sphere. */
+.d-news.news-panel { width: 640px; }
+.d-news .news-panel__list { height: auto; }
+.d-news .news-panel__list > li { flex: none; }
+.d-news .news-row { min-height: 0; padding-top: 3px; padding-bottom: 3px; }
+.d-news .news-row::before, .d-news .news-row__name, .d-news .news-row__desc { font-size: 12px; line-height: 18px; }
+.d-news .news-row__text { grid-template-columns: 15ch minmax(0, 1fr); }
+.d-news .section-header { font-size: 11px; }
+.m-now .news-row__name { font-size: 13px; line-height: 18px; }
+.m-now .news-row__desc { font-size: 12px; line-height: 17px; }
+.m-now .news-row { padding-top: 8px; padding-bottom: 8px; }

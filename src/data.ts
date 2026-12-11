@@ -859,6 +859,4 @@ export const LINKS: { label: string; value: string; short: string; href: string;
 export const NOW_WORKING: { label: string; project?: string; experience?: number; leadership?: number }[] = [
   { label: 'Ember at IgnisXR: Edge AI for firefighter helmets', experience: experienceIndex('IGNISXR') },
   { label: "VisionHacks: Organizing Ontario's Largest Computer Vision hackathon", leadership: leadershipIndex('VisionHacks') },
-  { label: 'Proprio: Validating barbell exercise classification in a real gym environment.', project: 'proprio' }
-
 ];
