@@ -34,13 +34,13 @@
   --gap-8: 72px;
 
   /* --------------------------------------------------------- ember ink */
-  /* Warm charcoal ground, warm off-white text, a red-orange accent with soft amber for
+  /* Black ground, warm off-white text, a red-orange accent with soft amber for
      awards, green for "new", and a pale peach reserved for links. */
-  --a-bg: #0c0908;
-  --a-bg-inset: #070504;
-  --a-bg-raised: #14100e;
-  --a-bg-panel: #1a1512;
-  --a-bg-hover: #251c18;
+  --a-bg: #060606;
+  --a-bg-inset: #000000;
+  --a-bg-raised: #101010;
+  --a-bg-panel: #161616;
+  --a-bg-hover: #212121;
 
   --a-ink: #f1e4dc;        /* ~15:1 on bg */
   --a-ink-dim: #a8968c;    /* ~7:1 */

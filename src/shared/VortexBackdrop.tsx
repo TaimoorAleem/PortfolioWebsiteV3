@@ -111,6 +111,8 @@ export function VortexBackdrop() {
     const NEVER = -1e9, DONE = 1e9;
     let arrived = reduce ? DONE : -90;
     let wakeFront = reduce ? DONE : NEVER;
+    let cellPx = 8;                               // screen px per grid cell, from the last draw
+    const mountedAt = performance.now();
 
     const draw = () => {
       ctx.clearRect(0, 0, w, h);
@@ -128,6 +130,7 @@ export function VortexBackdrop() {
       // would then stop short of the far corner.
       const across = 2 * (Math.abs(bhw * px) + Math.abs(bhh * py));
       const cell = Math.max(across / BODY_D, (diag * 1.03) / (NX - BODY_X - 8));
+      cellPx = cell;
       const { a: A, b: B, c: C, ux, uy, solid } = flow;
       const front = wakeFront;
       const mixAt = (sx: number) => 1 - smooth(front - 24, front, sx);
@@ -278,7 +281,9 @@ export function VortexBackdrop() {
         if (document.hidden) return;
         // The wake develops out of sight: until the solver is level with the clock, spare
         // time in every frame goes to fast-forwarding it.
-        const level = flow.steps >= clock || catchUp(14);
+        // While the page is still empty there's nothing to keep smooth, so the warm-up gets
+        // most of each frame; once the current is showing it only takes spare time.
+        const level = flow.steps >= clock || catchUp(arrived < 0 ? 45 : 14);
         if (ts - last < 1000 / FPS - 2) return;
         last = ts;
         if (++frame % REMEASURE_EVERY === 0) locate();
@@ -288,9 +293,15 @@ export function VortexBackdrop() {
         const diag = Math.hypot(w, h);
         // It waits for the boot screen (which would hide the arrival) and for the solver to
         // have developed the wake, so the swirls arrive with the same front as the current.
-        if (arrived < 0 && (document.querySelector(BOOT) || !level)) arrived = -90;
+        // The current appears within about 2.5 s of load whether or not the wake is ready.
+        const waiting = !level && performance.now() - mountedAt < 2500;
+        if (arrived < 0 && (document.querySelector(BOOT) || waiting)) arrived = -90;
         else if (arrived < diag + 200) arrived += diag / (4 * FPS);
-        if (level && wakeFront === NEVER) wakeFront = DONE;
+        // The swirls follow as soon as the solver has developed them, sweeping out from the
+        // logo at the same speed as the current's front (immediately behind it if ready).
+        const sweep = diag / (4 * FPS);
+        if (level && wakeFront === NEVER && arrived >= 0) wakeFront = BODY_X - 6;
+        else if (wakeFront !== NEVER && wakeFront < NX + 30) wakeFront += sweep / cellPx;
         draw();
       };
       raf = requestAnimationFrame(tick);

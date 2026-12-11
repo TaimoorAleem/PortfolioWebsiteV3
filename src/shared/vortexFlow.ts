@@ -13,7 +13,7 @@ export const U0 = 0.12;            // free-stream speed, cells per step (lattice
 export const VISCOSITY = 0.0034;   // Re = U0 * BODY_D / VISCOSITY = 212
 export const OMEGA = 1 / (3 * VISCOSITY + 0.5);
 export const STEPS_PER_FRAME = 3;  // lattice steps per drawn frame
-export const WARM_STEPS = 1800;    // steps before the street counts as developed
+export const WARM_STEPS = 1300;    // steps before the street counts as developed (kept short: it is the wait before the current appears)
 export const DYE_PULSE = 18;       // steps per dye pulse (on, then off) at each flank
 export const DYE_FADE = 1;         // per step: the shed dye keeps its strength all the way downstream
 export const RAKE = 9;             // cells between the streak lines of the open current
