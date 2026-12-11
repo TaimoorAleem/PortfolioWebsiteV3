@@ -149,7 +149,6 @@ export function DHome({ s, set, activate, go }: DCtx) {
         items={[
           {
             label: 'Ember: An XR helmet system for firefighters',
-            note: 'Top 3 in North America at the Google Solution Challenge.',
             img: MEDIA.latest ? { src: MEDIA.latest, alt: 'Ember team' } : undefined,
             onOpen: () => go(openProjectPatch('ember', s.projTab)),
           },

@@ -142,7 +142,6 @@ export function HomeScreen(ctx: Ctx) {
         items={[
           {
             label: 'Ember: An XR helmet system for firefighters',
-            note: 'Top 3 in North America at the Google Solution Challenge.',
             img: MEDIA.latest ? { src: MEDIA.latest, alt: 'Ember team' } : undefined,
             onOpen: () => go(openProject('ember', s.projTab)),
           },
