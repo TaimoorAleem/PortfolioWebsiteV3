@@ -62,6 +62,11 @@ export const pause = () => {
 
 export const isPlaying = () => !!el && !el.paused;
 
+/** Seconds into the track where the beat drops, after the slow intro (measured from the waveform). */
+export const BEAT_AT = 5.25;
+/** True while the music is playing past its intro: the background's swirls follow this. */
+export const beatIsOn = () => !!el && !el.paused && el.currentTime >= BEAT_AT;
+
 /** Call once when the app mounts: starts the music on the first interaction, unless switched off. */
 let armed = false;
 export function startBackgroundAudio() {

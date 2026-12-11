@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { BODY_D, BODY_X, BODY_Y, NX, NY, STEPS_PER_FRAME, U0, WARM_STEPS, createFlow, streak } from './vortexFlow';
+import { beatIsOn, isPlaying } from './backgroundAudio';
 
 /**
  * Animated ASCII backdrop: a real (if coarse) fluid simulation of a current sweeping across
@@ -13,8 +14,9 @@ import { BODY_D, BODY_X, BODY_Y, NX, NY, STEPS_PER_FRAME, U0, WARM_STEPS, create
  * - The open current is shown as continuous lines with a brighter band travelling along them, released
  *   across the whole inflow and carried downstream. They run straight where nothing
  *   disturbs them, split around the logo, and sway and fold where the wake reaches them.
- * - On load the page is empty; once the wake has developed out of sight, the current and its
- *   swirls sweep in together from the top-right corner (one front for both).
+ * - It follows the background music: empty until the music plays, then the grey current
+ *   sweeps in from the top-right corner, and the coloured swirls join when the beat drops
+ *   (after the track's slow intro). Pausing fades it all out.
  * - The wake itself is dye bleeding off the logo's two flanks (one colour per flank),
  *   carried by the simulated velocity: it winds up into the eddies and fans out, keeping its colour.
  * - The inflow direction sways slowly and irregularly, so the wake swings from side to
@@ -112,6 +114,8 @@ export function VortexBackdrop() {
     let arrived = reduce ? DONE : -90;
     let wakeFront = reduce ? DONE : NEVER;
     let cellPx = 8;                               // screen px per grid cell, from the last draw
+    let wakeGain = 0;                             // 0..1: how visible the coloured swirls are
+    let liveGain = 0;                             // 0..1: how visible the whole current is (music on)
     const mountedAt = performance.now();
 
     const draw = () => {
@@ -197,9 +201,10 @@ export function VortexBackdrop() {
           const downstream = Math.min(1, Math.max(0, (sx - BODY_X) / 140));
           const heat = Math.min(1, 2.3 * Math.pow((a + b) * (1 + 1.8 * downstream), 0.75)) * near;
           const raw = Math.min(1, 2.3 * Math.pow(a + b, 0.75)) * near;   // picks the glyph weight
-          const wakeAlpha = heat < 0.14 ? 0 : 0.1 + 0.34 * heat;
+          // The coloured swirls only show while the music's beat is on (see wakeGain).
+          const wakeAlpha = heat < 0.14 || wakeGain <= 0 ? 0 : (0.1 + 0.34 * heat) * wakeGain * liveGain;
           // Open-current lines: always present, opacity rising with the travelling band.
-          const lineAlpha = c < 0.19 ? 0 : 0.05 + 0.3 * Math.min(1, c);
+          const lineAlpha = c < 0.19 ? 0 : (0.05 + 0.3 * Math.min(1, c)) * liveGain;
           if (wakeAlpha === 0 && lineAlpha === 0) continue;
 
           // Glyph from the local heading on screen (y runs down).
@@ -291,16 +296,25 @@ export function VortexBackdrop() {
         if (level) flow.step(clock - flow.steps);
         // The current sweeps in from the top-right corner, crossing the screen in about 4 s.
         const diag = Math.hypot(w, h);
-        // It waits for the boot screen (which would hide the arrival) and for the solver to
-        // have developed the wake, so the swirls arrive with the same front as the current.
-        // The current appears within about 2.5 s of load whether or not the wake is ready.
+        // It also waits for the boot screen, which would hide the arrival.
+        // Everything follows the music. Nothing moves until it plays; then the grey current
+        // sweeps in, and the swirls join when the beat drops. Pausing fades it all out, and
+        // the next play sweeps the current in again.
+        const playing = isPlaying();
+        liveGain = Math.max(0, Math.min(1, liveGain + (playing ? 1 : -1) / (1.2 * FPS)));
+        if (!playing && liveGain === 0) arrived = -90;
         const waiting = !level && performance.now() - mountedAt < 2500;
-        if (arrived < 0 && (document.querySelector(BOOT) || waiting)) arrived = -90;
+        if (arrived < 0 && (document.querySelector(BOOT) || waiting || !playing)) arrived = -90;
         else if (arrived < diag + 200) arrived += diag / (4 * FPS);
         // The swirls follow as soon as the solver has developed them, sweeping out from the
         // logo at the same speed as the current's front (immediately behind it if ready).
         const sweep = diag / (4 * FPS);
-        if (level && wakeFront === NEVER && arrived >= 0) wakeFront = BODY_X - 6;
+        // The swirls belong to the music: they fade in when the beat drops (after the track's
+        // slow intro) and fade out when it is paused or loops back to the intro. Until then
+        // only the grey current shows.
+        const beat = beatIsOn();
+        wakeGain = Math.max(0, Math.min(1, wakeGain + (beat ? 1 : -1) / (1.5 * FPS)));
+        if (beat && level && wakeFront === NEVER && arrived >= 0) wakeFront = BODY_X - 6;
         else if (wakeFront !== NEVER && wakeFront < NX + 30) wakeFront += sweep / cellPx;
         draw();
       };
