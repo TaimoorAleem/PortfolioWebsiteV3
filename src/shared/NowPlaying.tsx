@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { TRACK, useBackgroundAudio } from './backgroundAudio';
 
-// One bar per letter of the track's name, so the bars span exactly the name beneath them.
+// One bar per letter of the track's name: each sits over its letter, so the bars span the name.
 const BARS = TRACK.title.length;
 const LEVELS = ' .:|';
 const still = '.'.repeat(BARS);
@@ -46,10 +46,10 @@ export function NowPlaying({ className }: { className?: string }) {
       title={playing ? 'Pause music' : 'Play music'}
     >
       <span className="now-playing__btn" aria-hidden>{playing ? '[||]' : '[>]'}</span>
-      <span className="now-playing__eq" aria-hidden>
+      <span className="now-playing__eq" style={{ '--bars': BARS } as CSSProperties} aria-hidden>
         {[...eq].map((c, i) => <span key={i}>{c}</span>)}
       </span>
-      <span className="now-playing__caption" aria-hidden>{playing ? 'NOW PLAYING' : 'PAUSED'}:&nbsp;</span>
+      <span className="now-playing__caption" aria-hidden>{playing ? 'NOW PLAYING' : 'PAUSED'}:</span>
       <span className="now-playing__caption now-playing__title" aria-hidden>{TRACK.title}</span>
     </button>
   );

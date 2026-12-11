@@ -213,3 +213,10 @@ a.w-name--post:hover { color: var(--c-gold); }
 .d-now-playing { justify-content: end; }
 .now-playing__btn { height: 24px; line-height: 24px; justify-self: start; }
 .now-playing__eq { display: flex; justify-content: space-between; height: 24px; line-height: 24px; letter-spacing: 0; }
+/* The button ends where "NOW PLAYING:" ends; each bar is centred over one letter of the name. */
+.now-playing { column-gap: 1ch; }
+.now-playing__btn { justify-self: end; }
+.now-playing__eq { display: grid; grid-template-columns: repeat(var(--bars), minmax(0, 1fr)); justify-items: center; }
+/* The bars must not widen the column: the name alone sets its width. */
+.now-playing__eq { contain: inline-size; min-width: 0; }
+.now-playing__title { justify-self: stretch; letter-spacing: 0.12em; margin-right: -0.12em; }
