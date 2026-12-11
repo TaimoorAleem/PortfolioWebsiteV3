@@ -269,6 +269,7 @@ export function ExperienceScreen({ s, set }: Ctx) {
           </div>
         )}
         {e.intro && <p className="w-line">{firstSentence(e.intro)}</p>}
+          {e.call && <p className="w-line w-call">{e.call.text} <a href={e.call.href}>{e.call.link}</a></p>}
         <Figures items={chapterFigures(e)} />
         <Highlights label={e.section} items={e.cards.filter(([t]) => t !== '-')} />
         {e.events && e.events.length > 0 && (

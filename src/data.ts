@@ -328,6 +328,8 @@ export interface Chapter {
   events?: { name: string; date: string; note?: string; href?: string }[];
   /** Not happened yet: a COMING SOON tag shows beside the name. */
   soon?: boolean;
+  /** A line with a link at its end, e.g. a call for sponsors. */
+  call?: { text: string; link: string; href: string };
   /** The chapter's numbers, shown big at the top: the few figures that say the most. */
   stats?: Figure[];
 }
@@ -555,9 +557,13 @@ export const LEADERSHIP: Chapter[] = [
     name: 'VisionHacks', num: '05', company: 'VISIONHACKS', section: 'COMMAND LOG',
     meta: 'Jan 30, 2027 / Sheridan College, Oakville',
     soon: true,
-    cards: [
-      ['EVENT', "Ontario's largest computer vision hackathon."],
-    ],
+    intro: "Ontario's largest computer vision hackathon.",
+    call: {
+      text: 'Want to sponsor or partner with us? Reach out at',
+      link: 'visionhacks.team@gmail.com',
+      href: 'mailto:visionhacks.team@gmail.com?subject=VisionHacks%20Partnership',
+    },
+    cards: [],
     btn: { label: 'VISIONHACKS WEBSITE', href: 'https://www.visionhacks.com/' },
   },
   {

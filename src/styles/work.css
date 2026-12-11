@@ -251,3 +251,5 @@ a.w-name--post:hover { color: var(--c-gold); }
 }
 @keyframes w-soon { 50% { opacity: 0.45; } }
 @media (prefers-reduced-motion: reduce) { .w-soon { animation: none; } }
+.w-call a { color: var(--c-link); text-decoration: underline; text-underline-offset: 3px; }
+.w-call a:hover { color: var(--c-gold); }

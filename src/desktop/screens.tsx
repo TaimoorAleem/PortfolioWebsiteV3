@@ -257,6 +257,7 @@ function DChapters({ set, go, list, idx, tab }: DCtx & { list: Chapter[]; idx: n
             {e.btn && <CutCornerButton href={e.btn.href} disabled={!e.btn.href}>{e.btn.label}</CutCornerButton>}
           </div>
           {e.intro && <p className="w-line">{firstSentence(e.intro)}</p>}
+          {e.call && <p className="w-line w-call">{e.call.text} <a href={e.call.href}>{e.call.link}</a></p>}
           <Figures items={chapterFigures(e)} />
           <Highlights label={e.section} items={e.cards.filter(([t]) => t !== '-')} />
           {e.events?.length ? (
