@@ -198,3 +198,5 @@ a.w-name--post:hover { color: var(--c-gold); }
 .d-award-list { --open: 158px; }
 .d-award__main { height: calc((572px - var(--open) - (var(--n, 10) - 1) * 1px) / var(--n, 10)); }
 .d-award + .d-award { border-top: 1px dotted color-mix(in srgb, var(--c-ghost) 90%, transparent); }
+/* No ">" marker on the open award row. */
+.d-award::before, .d-award.is-open::before { content: none; display: none; }
