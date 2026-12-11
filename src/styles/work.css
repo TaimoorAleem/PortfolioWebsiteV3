@@ -220,3 +220,5 @@ a.w-name--post:hover { color: var(--c-gold); }
 /* The bars must not widen the column: the name alone sets its width. */
 .now-playing__eq { contain: inline-size; min-width: 0; }
 .now-playing__title { justify-self: stretch; letter-spacing: 0.12em; margin-right: -0.12em; }
+/* ...and the button lines up with the last letter before the colon (the G of PLAYING). */
+.now-playing__btn { margin-right: calc(11px * 0.6 + 2 * 0.12 * 11px); }
