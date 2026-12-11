@@ -83,3 +83,18 @@ export function AwardLines({ id, onOpen }: { id: string; onOpen: (awardIdx: numb
     </div>
   );
 }
+
+/** A post's sections as a numbered run of small tags: the shape of the post at a glance. */
+export function Contents({ items }: { items: string[] }) {
+  if (!items.length) return null;
+  return (
+    <div className="w-hl">
+      <span className="w-label">IN THIS POST / {items.length}</span>
+      <ol className="w-toc">
+        {items.map((t, k) => (
+          <li key={t} className="w-chip w-chip--static"><span className="w-toc__n">{String(k + 1).padStart(2, '0')}</span>{t}</li>
+        ))}
+      </ol>
+    </div>
+  );
+}

@@ -1,6 +1,6 @@
-import { useEffect, useRef, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, useRef, type MouseEvent } from 'react';
 import {
-  CutCornerButton, ListBar, Meter, SocialIcons, TrophyCount, ListGroupHeader, MenuItem, SettingsRow, Slideshow,
+  CutCornerButton, Meter, SocialIcons, TrophyCount, MenuItem, SettingsRow, Slideshow,
   SubOptionRow,
 } from '../components';
 import {
@@ -8,7 +8,7 @@ import {
   awardSlides, leadershipIndex, blogCover, blogDate, blogSlides, chapterFigures, chapterMeta, chapterSlides, chapterTitle, chapterYears, firstSentence,
   projectAwards, projectById, projectFigures, projectLine, projectLinks, projectSlides, skillPlace, skillUse, tabIds, type Chapter,
 } from '../data';
-import { AwardLines, Figures, Highlights, Stack } from '../shared/Work';
+import { AwardLines, Contents, Figures, Highlights, Stack } from '../shared/Work';
 import { Gallery, Hobbies } from '../shared/Hobbies';
 import { useLightbox } from '../shared/Lightbox';
 import { NewsPanel } from '../shared/NewsPanel';
@@ -32,46 +32,6 @@ export const FIELDS = [
   { key: 'message', label: 'Message', ph: 'A few lines is plenty', type: 'text' },
 ] as const;
 export type FormKey = (typeof FIELDS)[number]['key'];
-
-interface SlideItem {
-  key: string;
-  label: string;
-  isNew?: boolean;
-  featured?: boolean;
-  trailing?: ReactNode;
-}
-
-/** Vertical ListBar column with the selection highlight sliding between rows. */
-function SlideList({ items, sel, width, bold, onHover, onClick }: {
-  items: SlideItem[]; sel: number; width: number; bold?: boolean;
-  onHover: (i: number) => void; onClick?: (i: number) => void;
-}) {
-  return (
-    <div className="d-list" style={{ width }}>
-      <div className="d-slider" style={{ '--sel': sel, width } as CSSProperties} />
-      <div className="d-list__items">
-        {items.map((it, i) => (
-          <ListBar
-            key={it.key}
-            className={bold ? 'd-bar d-bar--bold' : 'd-bar'}
-            style={{ width }}
-            label={it.label}
-            isNew={it.isNew}
-            featured={it.featured}
-            trailing={it.trailing}
-            selected={i === sel}
-            onMouseEnter={() => onHover(i)}
-            onClick={() => (onClick ?? onHover)(i)}
-          />
-        ))}
-      </div>
-    </div>
-  );
-}
-
-const Rule = ({ left, height = 560 }: { left: number; height?: number }) => (
-  <div className="d-vrule" style={{ left, height }} />
-);
 
 /* ------------------------------------------------------------------ home */
 
@@ -544,51 +504,45 @@ export function DBlogs({ s, set, go }: DCtx) {
   const related = b.project ? projectById(b.project) : undefined;
   return (
     <div className="d-screen">
-      <div style={{ position: 'absolute', left: 80, top: 200 }}>
-        <ListGroupHeader>Posts {BLOGS.length}</ListGroupHeader>
-        <div style={{ marginTop: 10 }}>
-          <SlideList
-            width={240}
-            sel={s.blogIdx}
-            items={BLOGS.map((x) => ({ key: x.id, label: x.short, trailing: x.date.slice(0, 4) }))}
-            onHover={(i) => { if (i !== s.blogIdx) set({ blogIdx: i }); }}
-          />
-        </div>
-      </div>
-      <Rule left={340} />
-      <article className="d-blog" key={b.id}>
-        <div className="d-blog__col">
-          <button type="button" className={`btn-reset blog-cover${b.coverFit === 'contain' ? ' blog-cover--contain' : ''}`} onClick={() => lightbox.open(b.title, blogSlides(b), 0, b.site)}>
-            {cover ? <img src={cover} alt="" /> : <span className="blog-cover__ph">cover image</span>}
-            <span className="ss__open-tag">[+] VIEW</span>
-          </button>
-          <div className="d-stack2">
-            <span className="section-header">IN THIS POST</span>
-            <ol className="blog-toc">
-              {b.sections.map((t) => <li key={t}>{t}</li>)}
-            </ol>
-          </div>
-        </div>
-        <div className="d-blog__col d-blog__info">
-          <span className="blog-meta">{b.site.toUpperCase()} / {blogDate(b.date)} / {b.sections.length} SECTIONS</span>
-          <a className="d-blog__title" href={b.href} target="_blank" rel="noopener noreferrer">{b.title}</a>
-          {b.quote && <blockquote className="blog-quote">{b.quote}</blockquote>}
-          <p className="d-para">{b.summary}</p>
-          <div className="d-brief__btns">
-            <CutCornerButton href={b.href}>READ ON {b.site.toUpperCase()}</CutCornerButton>
-            {related && (
-              <CutCornerButton onClick={() => go(openProjectPatch(related.id, s.projTab))}>VIEW {related.short.toUpperCase()}</CutCornerButton>
-            )}
-          </div>
-          {b.images && b.images.length > 0 && (
-            <div className="d-stack2 d-blog__figs">
-              <span className="section-header">FIGURES</span>
-              <Gallery title={b.title} slides={b.images} className="gallery blog-figs" />
+      <div className="w-page">
+        <ol className="w-index" aria-label="Posts">
+          {BLOGS.map((x, i) => (
+            <li key={x.id}>
+              <button
+                type="button"
+                className={i === s.blogIdx ? 'btn-reset w-index__row is-on' : 'btn-reset w-index__row'}
+                onMouseEnter={() => { if (i !== s.blogIdx) set({ blogIdx: i }); }}
+                onClick={() => set({ blogIdx: i })}
+              >
+                <span className="w-index__num">{String(i + 1).padStart(2, '0')}</span>
+                <span className="w-index__name">{x.short}</span>
+                <span className="w-index__year">{x.date.slice(0, 4)}</span>
+              </button>
+            </li>
+          ))}
+        </ol>
+        <article className="w-main" key={b.id}>
+          <div className="w-hero">
+            <button type="button" className={`btn-reset blog-cover w-cover${b.coverFit === 'contain' ? ' blog-cover--contain' : ''}`} onClick={() => lightbox.open(b.title, blogSlides(b), 0, b.site)}>
+              {cover ? <img src={cover} alt="" /> : <span className="blog-cover__ph">cover image</span>}
+              <span className="ss__open-tag">[+] VIEW</span>
+            </button>
+            <div className="w-info">
+              <span className="w-meta">{b.site.toUpperCase()}  /  {blogDate(b.date)}</span>
+              <a className="w-name w-name--post" href={b.href} target="_blank" rel="noopener noreferrer">{b.title}</a>
+              {b.quote && <blockquote className="w-quote">{b.quote}</blockquote>}
+              <p className="w-line">{firstSentence(b.summary)}</p>
+              <div className="w-btns">
+                <CutCornerButton href={b.href}>READ ON {b.site.toUpperCase()}</CutCornerButton>
+                {related && <CutCornerButton onClick={() => go(openProjectPatch(related.id, s.projTab))}>VIEW {related.short.toUpperCase()}</CutCornerButton>}
+              </div>
             </div>
-          )}
-        </div>
-        {lightbox.element}
-      </article>
+          </div>
+          <Contents items={b.sections} />
+          {b.images && b.images.length > 0 && <Gallery title={b.title} slides={b.images} className="gallery w-gallery" />}
+          {lightbox.element}
+        </article>
+      </div>
     </div>
   );
 }

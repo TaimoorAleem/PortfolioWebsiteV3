@@ -176,3 +176,18 @@ a.w-events__name:hover { color: var(--c-gold); }
 .w-events__list { max-height: 250px; }
 .w-gallery .gallery__thumb { width: 224px; height: 132px; }
 .w-m .w-gallery { max-width: 100%; margin-left: 0; margin-right: 0; }
+
+/* ------------------------------------------------------------------ blogs */
+.w-cover { width: 100%; aspect-ratio: 16 / 9; }
+.w-name--post { font-size: 22px; line-height: 1.2; text-decoration: none; text-transform: none; }
+a.w-name--post:hover { color: var(--c-gold); }
+.w-quote {
+  margin: 2px 0; padding-left: 12px; border-left: 2px solid color-mix(in srgb, var(--c-gold) 70%, transparent);
+  font-size: 14px; line-height: 22px; font-style: italic; color: var(--c-gold);
+}
+.w-toc { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.w-chip--static { cursor: default; }
+.w-toc__n { margin-right: 8px; color: var(--c-amber); }
+.w-m .w-name--post { font-size: 20px; }
+.w-cover { flex: none; }
+.w-m > * { flex-shrink: 0; }

@@ -8,7 +8,7 @@ import {
   awardSlides, leadershipIndex, blogCover, blogDate, blogSlides, chapterFigures, chapterMeta, chapterSlides, chapterTitle, chapterYears, firstSentence,
   projectAwards, projectById, projectFigures, projectLine, projectLinks, projectSlides, skillPlace, skillUse, tabIds,
 } from '../data';
-import { AwardLines, Figures, Highlights, Stack } from '../shared/Work';
+import { AwardLines, Contents, Figures, Highlights, Stack } from '../shared/Work';
 import { Gallery, Hobbies } from '../shared/Hobbies';
 import { useLightbox } from '../shared/Lightbox';
 import { NewsPanel } from '../shared/NewsPanel';
@@ -354,34 +354,26 @@ export function BlogsScreen({ s, set, go }: Ctx) {
       <Head title="DEV LOGS" />
       {BLOGS.length > 1 && (
         <div className="m-fixed">
-          <Picker label="Post" selected={s.blogIdx} onPick={(i) => set({ blogIdx: i })} items={BLOGS.map((x) => ({ key: x.id, text: x.short }))} />
+          <Picker label="Post" selected={s.blogIdx} onPick={(i) => set({ blogIdx: i })} items={BLOGS.map((x) => ({ key: x.id, text: x.short, extra: <span className="m-picker__extra w-index__year">{x.date.slice(0, 4)}</span> }))} />
         </div>
       )}
-      <article className="m-body m-body--tight" key={b.id}>
-        <button type="button" className="btn-reset blog-cover" onClick={() => lightbox.open(b.title, blogSlides(b), 0, b.site)}>
+      <article className="m-body m-body--tight w-m" key={b.id}>
+        <button type="button" className={`btn-reset blog-cover w-cover${b.coverFit === 'contain' ? ' blog-cover--contain' : ''}`} onClick={() => lightbox.open(b.title, blogSlides(b), 0, b.site)}>
           {cover ? <img src={cover} alt="" /> : <span className="blog-cover__ph">cover image</span>}
           <span className="ss__open-tag">[+] VIEW</span>
         </button>
-        <div className="m-stack6">
-          <span className="blog-meta">{b.site.toUpperCase()} / {blogDate(b.date)}</span>
-          <a className="m-blog__title" href={b.href} target="_blank" rel="noopener noreferrer">{b.title}</a>
+        <div className="w-info">
+          <span className="w-meta">{b.site.toUpperCase()}  /  {blogDate(b.date)}</span>
+          <a className="w-name w-name--post" href={b.href} target="_blank" rel="noopener noreferrer">{b.title}</a>
+          {b.quote && <blockquote className="w-quote">{b.quote}</blockquote>}
+          <p className="w-line">{firstSentence(b.summary)}</p>
         </div>
-        {b.quote && <blockquote className="blog-quote">{b.quote}</blockquote>}
-        <p className="m-para">{b.summary}</p>
         <div className="m-btns m-btns--row">
           <CutCornerButton href={b.href}>READ ON {b.site.toUpperCase()}</CutCornerButton>
-          {related && (
-            <CutCornerButton onClick={() => go(openProject(related.id, s.projTab))}>VIEW {related.short.toUpperCase()}</CutCornerButton>
-          )}
+          {related && <CutCornerButton onClick={() => go(openProject(related.id, s.projTab))}>VIEW {related.short.toUpperCase()}</CutCornerButton>}
         </div>
-        <SectionHeader style={{ marginTop: 6 }}>IN THIS POST</SectionHeader>
-        <ol className="blog-toc">{b.sections.map((t) => <li key={t}>{t}</li>)}</ol>
-        {b.images && b.images.length > 0 && (
-          <>
-            <SectionHeader style={{ marginTop: 6 }}>FIGURES</SectionHeader>
-            <Gallery title={b.title} slides={b.images} className="gallery m-gallery" />
-          </>
-        )}
+        <Contents items={b.sections} />
+        {b.images && b.images.length > 0 && <Gallery title={b.title} slides={b.images} className="gallery m-gallery w-gallery" />}
         {lightbox.element}
       </article>
     </>
