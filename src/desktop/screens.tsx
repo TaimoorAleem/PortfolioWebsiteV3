@@ -525,7 +525,6 @@ export function DBlogs({ s, set, go }: DCtx) {
           <div className="w-hero">
             <button type="button" className={`btn-reset blog-cover w-cover${b.coverFit === 'contain' ? ' blog-cover--contain' : ''}`} onClick={() => lightbox.open(b.title, blogSlides(b), 0, b.site)}>
               {cover ? <img src={cover} alt="" /> : <span className="blog-cover__ph">cover image</span>}
-              <span className="ss__open-tag">[+] VIEW</span>
             </button>
             <div className="w-info">
               <span className="w-meta">{b.site.toUpperCase()}  /  {blogDate(b.date)}</span>

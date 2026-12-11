@@ -83,7 +83,6 @@ export function Slideshow({ slides, index, onIndex, ratio = '16 / 9', contain, f
       )}
       {!barBelow && onOpen && !slides[cur]?.video && (
         <button type="button" className="btn-reset ss__open" aria-label={`View ${slides[cur]?.label ?? 'image'} full screen`} onClick={() => onOpen(cur)}>
-          <span className="ss__open-tag">[+] VIEW</span>
         </button>
       )}
       {!barBelow && n > 1 && (
