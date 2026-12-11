@@ -673,3 +673,10 @@
 }
 /* The quest arrows sit inside the pane's frame, not against it. */
 .d-news .news-row, .m-now .news-row { padding-left: 10px; }
+/* ACTIVE QUESTS: the pane spans exactly the top-right block ([TA] down to the player's
+   caption, 100-200px), and starts on the same left edge as TAIMOOR ALEEM. */
+.d-news.news-panel { top: 70px; left: 104px; width: 816px; }
+.d-news .news-panel__list { box-sizing: border-box; height: 100px; }
+.d-news .news-panel__list > li { flex: 1 1 0; display: flex; }
+.d-news .news-row { min-height: 0; align-items: center; }
+.d-news .news-row::before, .d-news .news-row__name, .d-news .news-row__desc { line-height: 22px; }
