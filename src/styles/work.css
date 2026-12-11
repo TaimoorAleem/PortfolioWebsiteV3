@@ -269,44 +269,11 @@ a.w-name--post:hover { color: var(--c-gold); }
 }
 .m-now-playing .now-playing__btn { grid-row: 1 / 4; }
 
-/* The sphere on the beat. On each kick of the music the background (VortexBackdrop.tsx)
-   swaps data-beat between "a" and "b" on the sphere, which restarts this flash: up in about
-   120ms, down over the next 400. It reads as the sphere throwing off the burst that then
-   runs down the swirls. Plain silver for most of the track; in its hardest stretches
-   (data-beat-hard) the sphere burns amber and gold instead. The glow is on the wrapper and
-   the swell on the image, so neither disturbs the image's own hover and dimming, nor the
-   wrapper's box (which the background measures). */
-.vortex-sphere {
-  --beat-rest: brightness(1) sepia(0) saturate(1) drop-shadow(0 0 0 transparent) drop-shadow(0 0 0 transparent);
-  --beat-peak: brightness(1.5) sepia(0) saturate(1) drop-shadow(0 0 5px color-mix(in srgb, var(--a-ink, #f1e4dc) 55%, transparent)) drop-shadow(0 0 0 transparent);
-  --beat-swell: 1.035;
-}
-.vortex-sphere[data-beat-hard] {
-  --beat-peak: brightness(1.55) sepia(1) saturate(4.5) drop-shadow(0 0 7px var(--a-gold, #ffd23f)) drop-shadow(0 0 20px var(--a-amber, #ff5a36));
-  --beat-swell: 1.07;
-}
-.vortex-sphere[data-beat='a'] { animation: sphere-beat-a 520ms both; }
-.vortex-sphere[data-beat='b'] { animation: sphere-beat-b 520ms both; }
-.vortex-sphere[data-beat='a'] img { animation: sphere-swell-a 520ms both; }
-.vortex-sphere[data-beat='b'] img { animation: sphere-swell-b 520ms both; }
-@keyframes sphere-beat-a {
-  0% { filter: var(--beat-rest); animation-timing-function: ease-out; }
-  23% { filter: var(--beat-peak); animation-timing-function: ease-out; }
-  100% { filter: var(--beat-rest); }
-}
-@keyframes sphere-beat-b {
-  0% { filter: var(--beat-rest); animation-timing-function: ease-out; }
-  23% { filter: var(--beat-peak); animation-timing-function: ease-out; }
-  100% { filter: var(--beat-rest); }
-}
-@keyframes sphere-swell-a {
-  0%, 100% { scale: 1; }
-  23% { scale: var(--beat-swell); }
-}
-@keyframes sphere-swell-b {
-  0%, 100% { scale: 1; }
-  23% { scale: var(--beat-swell); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .vortex-sphere[data-beat], .vortex-sphere[data-beat] img { animation: none; }
-}
+/* The sphere and the music. The background (VortexBackdrop.tsx) is a visualizer for the
+   track, and the sphere is its kick drum: on every screen refresh the background sets the
+   sphere's own filter (brighter on each kick, a halo with the voice, amber and gold through
+   the distorted riff) and the image's scale (a slight swell on each kick), straight from the
+   track's position. Nothing is animated here; these only keep those changes cheap. Visitors
+   who ask for reduced motion get none of it (the background never runs for them). */
+.vortex-sphere { will-change: filter; }
+.vortex-sphere img { will-change: scale; }

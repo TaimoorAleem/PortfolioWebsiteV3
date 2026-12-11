@@ -14,7 +14,6 @@ export const VISCOSITY = 0.0034;   // Re = U0 * BODY_D / VISCOSITY = 212
 export const OMEGA = 1 / (3 * VISCOSITY + 0.5);
 export const STEPS_PER_FRAME = 3;  // lattice steps per drawn frame
 export const WARM_STEPS = 1300;    // steps before the street counts as developed (kept short: it is the wait before the current appears)
-export const DYE_PULSE = 18;       // steps per dye pulse (on, then off) at each flank
 export const DYE_FADE = 1;         // per step: the shed dye keeps its strength all the way downstream
 export const RAKE = 9;             // cells between the streak lines of the open current
 export const SPREAD = 0.04;        // sideways drift of the wake, cells/step at full strength (~18 deg at U0)
@@ -62,7 +61,7 @@ export function createFlow() {
   let solidCells: number[] = [];
   let bleedA: number[] = [], bleedB: number[] = [];
   let steps = 0, sinceDye = 0, wander = 0;
-  let bleeding = true;
+  let bleedLevelA = 0, bleedLevelB = 0;
 
   const setEq = (i: number, rho: number, vx: number, vy: number) => {
     const ux3 = 3 * vx, uy3 = 3 * vy, ux2 = vx * vx, uy2 = vy * vy, uxuy2 = 2 * vx * vy;
@@ -251,12 +250,11 @@ export function createFlow() {
     const fade = Math.pow(DYE_FADE, dt);
     advectAll(dt, fade);
     // Dye is released in pulses, not a steady sheet: thin stripes that the shear layers wind
-    // up, so each eddy shows its spiral arms instead of rolling into one solid blob. The two
-    // flanks pulse out of step, and the bleed is uneven, which gives the bands their texture.
-    const onA = (steps % DYE_PULSE) < DYE_PULSE * 0.45;
-    const onB = ((steps + DYE_PULSE / 2) % DYE_PULSE) < DYE_PULSE * 0.45;
-    for (const i of bleedA) dyes[0][i] = bleeding && onA ? 0.6 + 0.4 * Math.random() : 0;
-    for (const i of bleedB) dyes[1][i] = bleeding && onB ? 0.6 + 0.4 * Math.random() : 0;
+    // up, so each eddy shows its spiral arms instead of rolling into one solid blob. When each
+    // flank bleeds, and how strongly, is the caller's to say (setBleed): the background lets
+    // the music's kicks do it. The bleed is uneven, which gives the bands their texture.
+    for (const i of bleedA) dyes[0][i] = bleedLevelA * (0.6 + 0.4 * Math.random());
+    for (const i of bleedB) dyes[1][i] = bleedLevelB * (0.6 + 0.4 * Math.random());
     // Keep the open current's streak lines fed at the inlet and along the strip's two sides.
     const c = dyes[2];
     for (let y = 0; y < NY; y++) {
@@ -320,8 +318,8 @@ export function createFlow() {
     return true;
   };
 
-  /** Turns the bleed at the body's flanks on or off; dye already shed keeps travelling. */
-  const setBleed = (on: boolean) => { bleeding = on; };
+  /** How strongly each flank of the body bleeds dye from now on (0 = not at all, 1 = full); dye already shed keeps travelling. */
+  const setBleed = (a: number, b: number) => { bleedLevelA = a; bleedLevelB = b; };
   /** Throws away the shed dye (not the flow, nor the open current's lines). */
   const clearWake = () => { dyes[0].fill(0); dyes[1].fill(0); };
 
