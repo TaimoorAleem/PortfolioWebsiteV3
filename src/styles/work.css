@@ -231,3 +231,13 @@ a.w-name--post:hover { color: var(--c-gold); }
 .now-playing:hover .now-playing__title, .now-playing:focus-visible .now-playing__title { color: var(--c-amber); }
 /* Phones: the footer sits on the page itself, no panel of its own. */
 .m-footer { background: transparent; }
+
+/* Phones: the player sits at the top of the home page, text and bars left-aligned and the
+   button to their right, level with the track's name. */
+/* It rides level with the corner sphere (top 20px, 44px tall), lined up with the name, and the
+   name keeps its place below (.m-home has 120px of top padding). */
+.m-now-playing { align-self: flex-start; margin: -103px 0 53px calc(18px * 1.2); }
+.m-now-playing .now-playing__status { grid-column: 1; grid-row: 1; }
+.m-now-playing .now-playing__title { grid-column: 1; grid-row: 2; }
+.m-now-playing .now-playing__eq { grid-column: 1; grid-row: 3; }
+.m-now-playing .now-playing__btn { grid-column: 2; grid-row: 2; }

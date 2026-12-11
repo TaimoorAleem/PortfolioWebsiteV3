@@ -95,12 +95,13 @@ export function HomeScreen(ctx: Ctx) {
   };
   return (
     <div className="m-home">
+      {/* The music player heads the page: name and bars on the left, the button on their right. */}
+      <NowPlaying className="m-now-playing" />
       <div className="m-hero">
         <h1 className="m-hero__name">TAIMOOR<br />ALEEM</h1>
         <div className="m-hero__roles">
           <div className="m-hero__role"><span>SOFTWARE ENGINEER</span><span>COMMUNITY BUILDER</span></div>
         </div>
-        <NowPlaying className="m-now-playing" />
       </div>
       <nav className="m-menu" aria-label="Main">
         {MENU.map((m, i) => {
