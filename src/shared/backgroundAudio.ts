@@ -37,6 +37,95 @@ const writeOff = (off: boolean) => {
   try { if (off) localStorage.setItem(KEY, 'off'); else localStorage.removeItem(KEY); } catch { /* storage blocked */ }
 };
 
+// ---- beat detection -------------------------------------------------------------------
+// The background sends a faint pulse down its lines on each strong hit of the kick or bass.
+// To hear those, the music is routed through Web Audio (element -> analyser -> speakers)
+// and the energy in the lowest band is watched for sudden jumps. The element's own volume
+// still applies on that route, so the fades work as before. If any of it can't be set up,
+// the music simply plays the ordinary way and there are no pulses.
+const BAND_LO = 40, BAND_HI = 150;   // Hz: where the kick and bass sit
+const ONSET_RATIO = 1.7;             // a hit: the band's energy this far above its recent average
+const ONSET_GAP = 250;               // ms: no second hit sooner than this
+const ONSET_FLOOR = 1e-5;           // the quiet intro's own flutter (some 40 dB under the kicks) is not a hit
+const AVG_MS = 450;                  // how far back "recent" reaches
+const POLL_MS = 16;
+
+/**
+ * Turns a stream of band-energy readings into hits. Feed it the energy and the time (ms)
+ * of each reading; it answers true on the reading where a hit starts.
+ */
+export function createBeatDetector() {
+  let avg = 0, prev = 0, lastAt = -1e9, lastMs = -1;
+  return (energy: number, ms: number) => {
+    const dt = lastMs < 0 ? POLL_MS : Math.max(1, ms - lastMs);
+    lastMs = ms;
+    // Louder than the recent average by a clear margin, still rising, and not right after another.
+    const hit = energy > ONSET_FLOOR && energy > avg * ONSET_RATIO && energy > prev && ms - lastAt >= ONSET_GAP;
+    if (hit) lastAt = ms;
+    avg += (energy - avg) * (1 - Math.exp(-dt / AVG_MS));
+    prev = energy;
+    return hit;
+  };
+}
+
+/** Energy between BAND_LO and BAND_HI in an analyser's spectrum (dB per bin, as the analyser gives it). */
+export const bandEnergy = (db: Float32Array, sampleRate: number, fftSize: number) => {
+  const hz = sampleRate / fftSize;
+  const lo = Math.max(1, Math.round(BAND_LO / hz)), hi = Math.max(lo, Math.round(BAND_HI / hz));
+  let e = 0;
+  for (let i = lo; i <= hi; i++) e += Math.pow(10, db[i] / 10);
+  return e;
+};
+
+let ctx: AudioContext | null = null;
+let analyser: AnalyserNode | null = null;
+let spectrum: Float32Array | null = null;
+let wired = false;                   // tried once; never again if it failed
+let pollTimer = 0;
+let beatAt = 0, beatCount = 0;
+const detect = createBeatDetector();
+
+const poll = () => {
+  if (!ctx || !analyser || !spectrum) return;
+  analyser.getFloatFrequencyData(spectrum);
+  const now = performance.now();
+  if (detect(bandEnergy(spectrum, ctx.sampleRate, analyser.fftSize), now)) { beatAt = now; beatCount++; }
+};
+
+/** Routes the element through the analyser. Must first run inside a click or key press. */
+const wire = (a: HTMLAudioElement) => {
+  if (!wired) {
+    wired = true;
+    // Nothing to pulse when motion is reduced, so the music is left on its ordinary route.
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    try {
+      const made = new AudioContext();
+      const node = made.createAnalyser();
+      node.fftSize = 2048;
+      node.smoothingTimeConstant = 0;
+      // From here on the element is only heard through this context.
+      made.createMediaElementSource(a).connect(node);
+      node.connect(made.destination);
+      ctx = made; analyser = node; spectrum = new Float32Array(node.frequencyBinCount);
+      const watch = () => {
+        window.clearInterval(pollTimer);
+        if (!a.paused) pollTimer = window.setInterval(poll, POLL_MS);
+      };
+      a.addEventListener('play', watch);
+      a.addEventListener('pause', watch);
+      // A context the browser put to sleep (tab in the background, phone call) would mute the music.
+      document.addEventListener('visibilitychange', () => { if (!document.hidden && !a.paused) made.resume().catch(() => {}); });
+      watch();
+    } catch { ctx = null; analyser = null; spectrum = null; }
+  }
+  if (ctx && ctx.state !== 'running') ctx.resume().catch(() => { /* stays silent until the next press */ });
+};
+
+/** When the last strong hit was heard (performance.now() clock); 0 if none yet. */
+export const beatPulse = () => beatAt;
+/** How many hits have been heard so far. */
+export const beatHits = () => beatCount;
+
 let fadeTimer = 0;
 const fadeTo = (target: number, ms: number, done?: () => void) => {
   const a = audio();
@@ -57,6 +146,7 @@ export const play = () => {
   const a = audio();
   wanted = true;
   writeOff(false);
+  wire(a);
   return a.play().then(() => { if (wanted) fadeTo(VOLUME, 1800); else a.pause(); });
 };
 

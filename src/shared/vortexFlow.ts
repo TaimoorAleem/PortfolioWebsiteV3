@@ -18,6 +18,9 @@ export const DYE_PULSE = 18;       // steps per dye pulse (on, then off) at each
 export const DYE_FADE = 1;         // per step: the shed dye keeps its strength all the way downstream
 export const RAKE = 9;             // cells between the streak lines of the open current
 export const SPREAD = 0.04;        // sideways drift of the wake, cells/step at full strength (~18 deg at U0)
+export const PUSH_R = 7;           // cells: reach of a push from the pointer (see push)
+export const PUSH_MAX = 0.02;      // the most speed one push adds at its centre, cells/step (a sixth of U0)
+export const PUSH_LIMIT = 0.07;    // a push never takes the flow further than this from the plain current, however often it is repeated
 /** Cheap stable hash of an integer to [0, 1). */
 const hash = (n: number) => {
   const v = Math.sin(n * 127.1 + 311.7) * 43758.5453;
@@ -63,6 +66,8 @@ export function createFlow() {
   let bleedA: number[] = [], bleedB: number[] = [];
   let steps = 0, sinceDye = 0, wander = 0;
   let bleeding = true;
+  // The pointer's push (see push): where, how much speed per step, and for how many more steps.
+  let pushX = 0, pushY = 0, pushVx = 0, pushVy = 0, pushLeft = 0;
 
   const setEq = (i: number, rho: number, vx: number, vy: number) => {
     const ux3 = 3 * vx, uy3 = 3 * vy, ux2 = vx * vx, uy2 = vy * vy, uxuy2 = 2 * vx * vy;
@@ -139,6 +144,42 @@ export function createFlow() {
         nSE[i] += OMEGA * (r36 * (1 + ux3 - uy3 + 4.5 * (u2 - uxuy2) - u215) - nSE[i]);
         nNW[i] += OMEGA * (r36 * (1 - ux3 + uy3 + 4.5 * (u2 - uxuy2) - u215) - nNW[i]);
         nSW[i] += OMEGA * (r36 * (1 - ux3 - uy3 + 4.5 * (u2 + uxuy2) - u215) - nSW[i]);
+      }
+    }
+  };
+
+  /**
+   * The pointer's push: a body force on the fluid around one point, strongest at the centre
+   * and gone PUSH_R cells out. Each cell's populations are shifted by the change in their
+   * equilibrium for a small change of velocity, which adds momentum and no mass. Where the
+   * flow is already far from the plain current the push is cut back, so stirring on one
+   * spot can't run it away.
+   */
+  const applyPush = () => {
+    const cx = Math.round(pushX), cy = Math.round(pushY);
+    const y0 = Math.max(2, cy - PUSH_R), y1 = Math.min(NY - 3, cy + PUSH_R);
+    const x0 = Math.max(2, cx - PUSH_R), x1 = Math.min(NX - 3, cx + PUSH_R);
+    for (let y = y0; y <= y1; y++) {
+      for (let x = x0; x <= x1; x++) {
+        const i = x + y * NX;
+        if (solid[i]) continue;
+        const q = ((x - pushX) * (x - pushX) + (y - pushY) * (y - pushY)) / (PUSH_R * PUSH_R);
+        if (q >= 1) continue;
+        const wgt = (1 - q) * (1 - q);
+        let ax = pushVx * wgt, ay = pushVy * wgt;
+        // How far the flow here is from the plain current, now and after the push.
+        const ox = ux[i] - U0, oy = uy[i], was = Math.sqrt(ox * ox + oy * oy);
+        const to = Math.sqrt((ox + ax) * (ox + ax) + (oy + ay) * (oy + ay));
+        if (to > PUSH_LIMIT && to > was) {
+          // Only as much of the push as keeps it within the limit (none if already beyond).
+          if (was >= PUSH_LIMIT) continue;
+          const part = (PUSH_LIMIT - was) / (to - was);
+          ax *= part; ay *= part;
+        }
+        const rho = n0[i] + nN[i] + nS[i] + nE[i] + nW[i] + nNW[i] + nNE[i] + nSW[i] + nSE[i];
+        const ex = (rho / 3) * ax, ey = (rho / 3) * ay, dx = (rho / 12) * ax, dy = (rho / 12) * ay;
+        nE[i] += ex; nW[i] -= ex; nN[i] += ey; nS[i] -= ey;
+        nNE[i] += dx + dy; nSE[i] += dx - dy; nNW[i] += dy - dx; nSW[i] -= dx + dy;
       }
     }
   };
@@ -274,6 +315,7 @@ export function createFlow() {
         const tilt = wander + 0.011 * Math.sin(steps * 0.0023) + 0.007 * Math.sin(steps * 0.0061 + 1.3);
         for (let y = 1; y < NY - 1; y++) setEq(y * NX, 1, U0, tilt);
       }
+      if (pushLeft > 0) { applyPush(); pushLeft--; }
       collide();
       stream();
       steps++; sinceDye++;
@@ -320,6 +362,19 @@ export function createFlow() {
     return true;
   };
 
+  /**
+   * Nudges the flow around grid point (x, y): adds (dvx, dvy) cells/step of speed there,
+   * spread over the next frame's steps. Capped at PUSH_MAX; points off the grid do nothing.
+   * A new push replaces one still being applied.
+   */
+  const push = (x: number, y: number, dvx: number, dvy: number) => {
+    if (!(x > 2 - PUSH_R && x < NX - 3 + PUSH_R && y > 2 - PUSH_R && y < NY - 3 + PUSH_R)) return;
+    const m = Math.hypot(dvx, dvy);
+    if (!(m > 1e-5)) return;
+    const s = Math.min(1, PUSH_MAX / m) / STEPS_PER_FRAME;
+    pushX = x; pushY = y; pushVx = dvx * s; pushVy = dvy * s; pushLeft = STEPS_PER_FRAME;
+  };
+
   /** Turns the bleed at the body's flanks on or off; dye already shed keeps travelling. */
   const setBleed = (on: boolean) => { bleeding = on; };
   /** Throws away the shed dye (not the flow, nor the open current's lines). */
@@ -327,7 +382,7 @@ export function createFlow() {
 
   reset();
   return {
-    step, setBody, setBleed, clearWake, save, load, ux, uy, solid,
+    step, push, setBody, setBleed, clearWake, save, load, ux, uy, solid,
     get a() { return dyes[0]; }, get b() { return dyes[1]; }, get c() { return dyes[2]; },
     get steps() { return steps; },
   };
