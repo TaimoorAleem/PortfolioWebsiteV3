@@ -26,6 +26,9 @@ import { beatIsOn, isPlaying } from './backgroundAudio';
 
 // ---- drawing --------------------------------------------------------------------------
 const FPS = 12;
+// Glyph cell and type size in the layout's own px. On desktop the page is a fixed-size
+// stage scaled to fit the window, so these are multiplied by that scale (see resize):
+// otherwise browser zoom would shrink the glyphs to specks while the page itself stays put.
 const CELL_W = 10;          // px, glyph cell
 const CELL_H = 16;
 const FONT_PX = 13;
@@ -118,7 +121,8 @@ export function VortexBackdrop() {
       gold,
     ];
     const A0 = 1, B0 = 1 + SHADES, GOLD = 1 + 2 * SHADES;
-    const font = `${FONT_PX}px ${fontFamily}`;
+    let font = `${FONT_PX}px ${fontFamily}`;
+    let cellW = CELL_W, cellH = CELL_H, k = 1;   // k: the stage's scale (1 on phones)
 
     let w = 0, h = 0, cols = 0, rows = 0;
     // The body on screen, in canvas px: centre and half-size of the logo's box.
@@ -155,9 +159,12 @@ export function VortexBackdrop() {
       const r = canvas.getBoundingClientRect();
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       w = r.width; h = r.height;
+      k = canvas.offsetWidth > 0 ? w / canvas.offsetWidth : 1;
+      cellW = CELL_W * k; cellH = CELL_H * k;
+      font = `${FONT_PX * k}px ${fontFamily}`;
       canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      cols = Math.ceil(w / CELL_W); rows = Math.ceil(h / CELL_H);
+      cols = Math.ceil(w / cellW); rows = Math.ceil(h / cellH);
       locate();
     };
 
@@ -254,11 +261,11 @@ export function VortexBackdrop() {
       };
 
       for (let row = 0; row < rows; row++) {
-        const y = (row + 0.5) * CELL_H;
+        const y = (row + 0.5) * cellH;
         for (let col = 0; col < cols; col++) {
-          const x = (col + 0.5) * CELL_W;
+          const x = (col + 0.5) * cellW;
           // Nothing exists ahead of the front of the arriving current.
-          const reveal = 1 - smooth(arrived - 110, arrived, dx * (x - startX) + dy * y);
+          const reveal = 1 - smooth(arrived - 110 * k, arrived, dx * (x - startX) + dy * y);
           if (reveal <= 0) continue;
           const rx = x - bx, ry = y - by;
           const sx = BODY_X + (dx * rx + dy * ry) / cell;
@@ -287,7 +294,7 @@ export function VortexBackdrop() {
 
           // Dye shed by the body, lifted so the thin far wake still registers. It is held
           // down right behind the logo, where the caption sits.
-          const near = 0.3 + 0.7 * smooth(40, 260, Math.hypot(rx, ry));
+          const near = 0.3 + 0.7 * smooth(40 * k, 260 * k, Math.hypot(rx, ry));
           // Make up for the thinning as the wake spreads, so its colour carries all the way down.
           const downstream = Math.min(1, Math.max(0, (sx - BODY_X) / 140));
           const heat = Math.min(1, 2.3 * Math.pow((a + b) * (1 + 1.8 * downstream), 0.75)) * near;
@@ -336,7 +343,7 @@ export function VortexBackdrop() {
             // A shallow line climbs through a row of cells: low, middle, then high in the
             // cell, so it reads as one unbroken stroke rather than a row of dashes.
             if (av < au * 1.3) {
-              const up = lineAt(x, y - CELL_H * 0.3), down = lineAt(x, y + CELL_H * 0.3);
+              const up = lineAt(x, y - cellH * 0.3), down = lineAt(x, y + cellH * 0.3);
               glyph = up > down * 1.3 ? G_HIGH : down > up * 1.3 ? G_LOW : G_DASH;
             }
             ctx.globalAlpha = lineAlpha * reveal;
