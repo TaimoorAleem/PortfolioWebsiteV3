@@ -326,6 +326,43 @@ export interface Chapter {
   video?: { id: string; label: string };
   /** Second column: events organized, newest first. */
   events?: { name: string; date: string; note?: string; href?: string }[];
+  /** The chapter's numbers, shown big at the top: the few figures that say the most. */
+  stats?: Figure[];
+}
+
+/** A headline number: "7x" over "faster inference". */
+export interface Figure { value: string; label: string; caption?: string }
+
+/** First sentence of a block of text. */
+export const firstSentence = (t: string) => (t.match(/^[\s\S]*?[.!?](?=\s|$)/)?.[0] ?? t).trim();
+
+/** A project in one sentence: the first sentence of its description. */
+export const projectLine = (p: Project) => firstSentence(p.desc.map((d) => d.t).join(''));
+
+/** A project's headline numbers. */
+export const projectFigures = (p: Project): Figure[] => p.stats.map((x) => ({ value: x.value, label: x.label, caption: x.caption }));
+
+/** A chapter's headline numbers. */
+export const chapterFigures = (c: Chapter): Figure[] => c.stats ?? [];
+
+/** The short name of a chapter, without its "Chapter 2 /" prefix. */
+export const chapterTitle = (c: Chapter) => c.name.replace(/^(Chapter \d+|Prologue) \/ /, '');
+
+const YEAR = /\b(19|20)\d{2}\b/g;
+/** The years a chapter spans, e.g. "2025" or "2021-26", from its dates, name or events. */
+export function chapterYears(c: Chapter): string {
+  const found = (c.meta.match(YEAR) ?? c.name.match(YEAR) ?? (c.events ?? []).flatMap((e) => e.date.match(YEAR) ?? [])).map(Number);
+  if (!found.length) return '';
+  const lo = Math.min(...found), hi = Math.max(...found);
+  return lo === hi ? String(lo) : `${lo}-${String(hi).slice(2)}`;
+}
+
+/** A chapter's meta line split up: the role, and the rest (dates, place) as one line. */
+export function chapterMeta(c: Chapter): { role: string; rest: string } {
+  const parts = c.meta.split(' / ').map((x) => x.trim()).filter(Boolean);
+  const dated = (x: string) => /\b(19|20)\d{2}\b/.test(x);
+  const role = parts.length && !dated(parts[0]) ? parts.shift()! : '';
+  return { role, rest: parts.map((x) => x.replace(' to ', ' - ')).join('  /  ') };
 }
 
 /** Gallery slides for a chapter (four placeholders until images are added). */
@@ -349,6 +386,7 @@ export const EXPERIENCE: Chapter[] = [
       ['VISION AND THERMAL', 'MobileNet SSD detections validated against live depth, plus thermal victim detection on an MLX90640 array.'],
       ['SENSOR FUSION', 'Multi threaded sensor fusion on Linux.'],
     ],
+    stats: [{ value: '7x', label: 'faster inference' }, { value: '70 FPS', label: 'on a Coral Edge TPU' }, { value: '32 FPS', label: 'ToF person and door detection' }],
     btn: { label: 'IGNISXR WEBSITE', href: IGNISXR_SITE },
     video: { id: 'XF6IxtTOes8', label: 'IgnisXR demo' },
   },
@@ -364,6 +402,7 @@ export const EXPERIENCE: Chapter[] = [
       ['AUTOMATION', 'Cut manual recovery by 80% with Azure Functions automation.'],
     ],
     extra: 'Demoed features to 50+ senior engineers and managers; ran Agile ceremonies in Jira and Confluence.',
+    stats: [{ value: '90%', label: 'fewer failed tip transactions' }, { value: '80%', label: 'less manual recovery' }, { value: '$5B+', label: 'in disbursements on the platform' }],
   },
   {
     logo: pic('experience/skill-squirrel', 'logo'),
@@ -532,6 +571,7 @@ export const LEADERSHIP: Chapter[] = [
       ['RECOGNITION', 'Nominated for the Bruno Team Leadership Award; covered by INSAUGA. No post-event survey rated it below 4 out of 5.'],
     ],
     // INSAUGA's coverage of the event.
+    stats: [{ value: '300+', label: 'hackers' }, { value: '700+', label: 'applications' }, { value: '22', label: 'sponsors' }, { value: '$10K', label: 'in prizes' }],
     btn: { label: 'INSAUGA ARTICLE', href: 'https://www.insauga.com/36-hour-hackathon-draws-200-participants-to-mississauga/' },
   },
   {
@@ -547,6 +587,7 @@ export const LEADERSHIP: Chapter[] = [
       ['JUDGING', 'Recruited and briefed 12 judges and 8 mentors, and ran 5 workshops and the demos for all 37 teams.'],
     ],
     extra: '',
+    stats: [{ value: '200+', label: 'participants' }, { value: '37', label: 'projects' }, { value: '50+', label: 'organizers and volunteers' }, { value: '12', label: 'judges' }],
     btn: { label: 'READ THE BEHIND THE SCENES', href: 'https://www.linkedin.com/pulse/organizing-sheridan-datathon-2025-behind-the-scenes-aleem-dcdwe/' },
   },
   {
@@ -561,6 +602,7 @@ export const LEADERSHIP: Chapter[] = [
       ['MENTORING', 'Mentored teams on ASP.NET Core and React.'],
     ],
     extra: 'Co-organized by GDG Sheridan, the Sheridan Computer Science Club and the Pixel Perfect Club, and prepared in a month.',
+    stats: [{ value: '260+', label: 'hackers checked in' }, { value: '$1,750+', label: 'raised from Google' }],
   },
   {
     logo: pic('leadership/hackville-2025', 'logo'),
@@ -574,6 +616,7 @@ export const LEADERSHIP: Chapter[] = [
       ['CHECK-IN', 'Checked in participants: 15% more than the year before.'],
     ],
     extra: 'Hackville 2023 participant, 2024 winner, 2025 organizer.',
+    stats: [{ value: '15%', label: 'more check-ins than the year before' }, { value: '$520', label: 'Google Cloud prize track' }],
   },
 ];
 

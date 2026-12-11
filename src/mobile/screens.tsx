@@ -1,14 +1,15 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import {
-  AbilityCard, ChapterCard, CutCornerButton, InfoBox, Meter, SocialIcons, Diamond, Trophy, TrophyCount, MenuItem,
+  CutCornerButton, InfoBox, Meter, SocialIcons, TrophyCount, MenuItem,
   SectionHeader, SettingsRow, Slideshow, SubOptionRow,
 } from '../components';
 import {
   AWARDS, BLOGS, PROFILE_LINKS, EMAIL, EXPERIENCE, LEADERSHIP, LINKS, MEDIA, PROFILE, PROJECT_TABS, RESUME, SKILLS,
-  awardSlides, leadershipIndex, blogCover, blogDate, blogSlides, chapterSlides, projectAwards, projectById, projectLinks, projectSlides, skillPlace, skillUse, tabIds,
+  awardSlides, leadershipIndex, blogCover, blogDate, blogSlides, chapterFigures, chapterMeta, chapterSlides, chapterTitle, chapterYears, firstSentence,
+  projectAwards, projectById, projectFigures, projectLine, projectLinks, projectSlides, skillPlace, skillUse, tabIds,
 } from '../data';
+import { AwardLines, Figures, Highlights, Stack } from '../shared/Work';
 import { Gallery, Hobbies } from '../shared/Hobbies';
-import { EventRow } from '../shared/EventRow';
 import { useLightbox } from '../shared/Lightbox';
 import { NewsPanel } from '../shared/NewsPanel';
 import { NowPlaying } from '../shared/NowPlaying';
@@ -95,7 +96,7 @@ export function HomeScreen(ctx: Ctx) {
   return (
     <div className="m-home">
       <div className="m-hero">
-        <h1 className="m-hero__name">TAIMOOR<br />ALEEM<span className="term-cursor" aria-hidden>_</span></h1>
+        <h1 className="m-hero__name">TAIMOOR<br />ALEEM</h1>
         <div className="m-hero__roles">
           <div className="m-hero__role"><span>SOFTWARE ENGINEER</span><span>COMMUNITY BUILDER</span></div>
         </div>
@@ -170,8 +171,6 @@ export function ProjectsScreen({ s, set, go }: Ctx) {
   const p = projId ? projectById(projId) : undefined;
   const idx = projId ? ids.indexOf(projId) : 0;
   const links = p ? projectLinks(p) : [];
-  const [openFeat, setOpenFeat] = useState(-1);
-  useEffect(() => setOpenFeat(-1), [projId]);
   return (
     <>
       <Head title="PROJECTS" />
@@ -206,53 +205,22 @@ export function ProjectsScreen({ s, set, go }: Ctx) {
         )}
       </div>
       {p ? (
-        <div className="m-body m-body--tight" key={p.id}>
+        <div className="m-body m-body--tight w-m" key={p.id}>
           <Slideshow contain barBelow ratio="4 / 3" slides={projectSlides(p)} onOpen={(i) => lightbox.open(p.short, projectSlides(p), i, p.gold)} />
-          <div className="m-stack6">
-            <span className="m-gold m-gold--lg">{p.short}</span>
-            <span className="m-blue">{p.gold}</span>
-            <p className="m-para m-para--first">
-              {p.desc.map((d, k) => (d.href
-                ? <a key={k} className="m-hl seg-link" href={d.href} target="_blank" rel="noreferrer">{d.t}</a>
-                : d.hl ? <span key={k} className="m-hl">{d.t}</span> : d.t))}
-            </p>
+          <div className="w-info">
+            <h2 className="w-name">{p.short}</h2>
+            <span className="w-tag">{p.gold}</span>
+            <p className="w-line">{projectLine(p)}</p>
           </div>
+          <AwardLines id={p.id} onOpen={(i) => go({ screen: 'about', awardIdx: i })} />
           {links.length > 0 && (
             <div className="m-links" style={{ '--n': links.length } as CSSProperties}>
               {links.map((b) => <CutCornerButton key={b.label} href={b.href}>{b.label}</CutCornerButton>)}
             </div>
           )}
-          {projectAwards(p.id).length > 0 && (
-            <div className="proj-awards">
-              {projectAwards(p.id).map((a) => (
-                <button key={a.result} type="button" className="btn-reset proj-award" onClick={() => go({ screen: 'about', awardIdx: AWARDS.indexOf(a) })}>
-                  {a.icon === 'diamond' ? <Diamond className="diamond proj-award__icon proj-award__icon--diamond" /> : <Trophy className="trophy proj-award__icon" />}
-                  <span className="proj-award__result">{a.result}</span>
-                  <span className="proj-award__event">{a.event}</span>
-                </button>
-              ))}
-            </div>
-          )}
-          <div className="m-stack">
-            <span className="m-label">BUILT WITH</span>
-            <div className="m-stack__list">{p.stack.join(' / ')}</div>
-          </div>
-          {/* Features as a tap-to-open list: titles first, detail on demand. */}
-          <div className="m-feats">
-            <span className="m-label">FEATURES</span>
-            {p.cards.map(([t, d], k) => {
-              const open = openFeat === k;
-              return (
-                <div key={t} className={open ? 'm-feat is-open' : 'm-feat'}>
-                  <button type="button" className="btn-reset m-feat__head" aria-expanded={open} onClick={() => setOpenFeat(open ? -1 : k)}>
-                    <span className="m-feat__title">{t}</span>
-                    <span className="m-feat__sign" aria-hidden>{open ? '-' : '+'}</span>
-                  </button>
-                  {open && <p className="m-feat__desc">{d}</p>}
-                </div>
-              );
-            })}
-          </div>
+          <Figures items={projectFigures(p)} />
+          <Highlights label="FEATURES" items={p.cards} />
+          <Stack items={p.stack} />
           {lightbox.element}
         </div>
       ) : (
@@ -271,6 +239,7 @@ export function ExperienceScreen({ s, set }: Ctx) {
   const idx = Math.min(s.expTab === 1 ? s.leadIdx : s.expIdx, list.length - 1);
   const e = list[idx];
   const pick = (i: number) => set(s.expTab === 1 ? { leadIdx: i } : { expIdx: i });
+  const { role, rest } = chapterMeta(e);
   // Long event lists start collapsed; the toggle resets whenever the chapter changes.
   const [showAll, setShowAll] = useState(false);
   useEffect(() => setShowAll(false), [s.expTab, idx]);
@@ -279,42 +248,48 @@ export function ExperienceScreen({ s, set }: Ctx) {
       <Head title={s.expTab === 1 ? 'MULTIPLAYER' : 'CAMPAIGN'} />
       <div className="m-fixed">
         <SubOptionRow className="m-tabs" label="Experience type" options={EXP_TABS} selected={s.expTab} onSelect={(i) => set({ expTab: i })} />
-        <Picker label={s.expTab === 1 ? 'Leadership role' : 'Chapter'} selected={idx} onPick={pick} items={list.map((x) => ({ key: x.name, text: x.name }))} />
+        <Picker label={s.expTab === 1 ? 'Leadership role' : 'Chapter'} selected={idx} onPick={pick} items={list.map((x) => ({ key: x.name, text: chapterTitle(x), extra: <span className="m-picker__extra w-index__year">{chapterYears(x)}</span> }))} />
       </div>
-      <div className="m-body m-body--tight" key={`${s.expTab}-${idx}`}>
-        <ChapterCard compact logo={e.logo ?? ''} num={e.num} company={e.company} meta={e.meta} />
+      <div className="m-body m-body--tight w-m" key={`${s.expTab}-${idx}`}>
+        <div className="w-head">
+          <span className="w-logo" aria-hidden>
+            {e.logo ? <img src={e.logo} alt="" /> : <span>{e.company.charAt(0)}</span>}
+          </span>
+          <div className="w-head__text">
+            <h2 className="w-name">{e.company}</h2>
+            {role && <span className="w-tag">{role}</span>}
+            {rest && <span className="w-meta">{rest}</span>}
+          </div>
+        </div>
         {e.btn && (
           <div className="m-btns">
             <CutCornerButton href={e.btn.href} disabled={!e.btn.href}>{e.btn.label}</CutCornerButton>
           </div>
         )}
-        {e.intro && <p className="m-para m-exp__intro">{e.intro}</p>}
-        {e.cards.length > 0 && <SectionHeader style={{ marginTop: 6 }}>{e.section}</SectionHeader>}
-        {e.cards.length > 0 && (
-          <div className="m-log">
-            {e.cards.map(([t, d], k) => <AbilityCard key={t} title={t} desc={d} core={k === 0 && !!e.lead} />)}
-          </div>
-        )}
-        {e.extra && <p className="m-para">{e.extra}</p>}
+        {e.intro && <p className="w-line">{firstSentence(e.intro)}</p>}
+        <Figures items={chapterFigures(e)} />
+        <Highlights label={e.section} items={e.cards.filter(([t]) => t !== '-')} />
         {e.events && e.events.length > 0 && (
-          <>
-            <SectionHeader style={{ marginTop: 6 }}>EVENTS ORGANIZED / {e.events.length}</SectionHeader>
-            <ol className="d-events m-events">
-              {(showAll ? e.events : e.events.slice(0, EVENTS_PREVIEW)).map((ev) => <EventRow key={ev.name} ev={ev} />)}
+          <div className="w-events">
+            <span className="w-label">EVENTS ORGANIZED / {e.events.length}</span>
+            <ol className="w-events__list">
+              {(showAll ? e.events : e.events.slice(0, EVENTS_PREVIEW)).map((ev) => (
+                <li key={ev.name + ev.date}>
+                  <span className="w-events__date">{ev.date}</span>
+                  {ev.href
+                    ? <a className="w-events__name" href={ev.href} target="_blank" rel="noreferrer">{ev.name}</a>
+                    : <span className="w-events__name">{ev.name}</span>}
+                </li>
+              ))}
             </ol>
             {e.events.length > EVENTS_PREVIEW && (
               <button type="button" className="btn-reset m-more" onClick={() => setShowAll((v) => !v)}>
                 {showAll ? '[ SHOW FEWER ]' : `[ SHOW ALL ${e.events.length} ]`}
               </button>
             )}
-          </>
+          </div>
         )}
-        {chapterSlides(e).length > 0 && (
-          <>
-            <SectionHeader style={{ marginTop: 6 }}>GALLERY</SectionHeader>
-            <Gallery title={e.company} slides={chapterSlides(e)} className="gallery m-gallery" />
-          </>
-        )}
+        {chapterSlides(e).length > 0 && <Gallery title={e.company} slides={chapterSlides(e)} className="gallery m-gallery w-gallery" />}
       </div>
     </>
   );

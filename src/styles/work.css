@@ -1,0 +1,178 @@
+/* ============================================================================
+   PROJECTS and EXPERIENCE (src/shared/Work.tsx, desktop + phone)
+
+   Lead with names and numbers, not paragraphs. On desktop each page is two columns:
+   an index on the left (numbered projects, or a timeline of chapters) and the chosen
+   item on the right: a header, one sentence, a strip of headline figures, highlight
+   chips that show one line at a time, then the stack or the gallery. Frames are
+   dotted, labels are small spaced caps, as on the home page.
+   ========================================================================== */
+
+/* ------------------------------------------------------------ desktop frame */
+.w-page {
+  position: absolute; left: 80px; top: 196px; width: 1280px; height: 572px;
+  display: grid; grid-template-columns: 250px minmax(0, 1fr);
+}
+.w-main {
+  min-width: 0; min-height: 0; overflow: hidden;
+  display: flex; flex-direction: column; gap: 18px;
+  padding-left: 44px; margin-left: 40px;
+  border-left: 1px dotted color-mix(in srgb, var(--c-hair) 70%, transparent);
+  animation: w-in 260ms var(--ease, ease) both;
+}
+@keyframes w-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .w-main { animation: none; } }
+
+/* ------------------------------------------------------------- the index */
+.w-index { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.w-index li + li { border-top: 1px dotted color-mix(in srgb, var(--c-ghost) 90%, transparent); }
+.w-index__row {
+  position: relative; width: 100%;
+  display: grid; grid-template-columns: 30px minmax(0, 1fr) auto auto; align-items: baseline; column-gap: 8px;
+  padding: 9px 0; text-align: left; color: var(--c-muted);
+  font-family: var(--f-display); font-size: 16px; font-weight: 600; letter-spacing: 0.02em;
+  transition: color 160ms ease;
+}
+.w-index__row:hover { color: var(--c-text); }
+.w-index__row.is-on { color: var(--c-text); }
+.w-index__row.is-on::before {
+  content: '>'; position: absolute; left: -22px; top: 9px;
+  font-family: var(--f-ui); font-size: 15px; font-weight: 700; color: var(--c-amber);
+}
+.w-index__num { font-family: var(--f-ui); font-size: 11px; font-weight: 400; letter-spacing: 0.06em; color: var(--c-faint); }
+.w-index__row.is-on .w-index__num { color: var(--c-amber); }
+.w-index__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.w-index__row .list-bar__new { font-size: 10px; }
+.w-index__row .trophy-count { color: var(--c-gold); }
+.w-index__year { font-family: var(--f-ui); font-size: 11px; font-weight: 400; letter-spacing: 0.06em; color: var(--c-faint); }
+.w-index__row.is-on .w-index__year { color: var(--c-amber); }
+
+/* The timeline: a dotted line through the nodes. */
+.w-index--time li + li { border-top: 0; }
+.w-index--time li { position: relative; }
+.w-index--time li::before {
+  content: ''; position: absolute; left: 5px; top: 0; bottom: 0;
+  border-left: 1px dotted color-mix(in srgb, var(--c-hair) 70%, transparent);
+}
+.w-index--time li:first-child::before { top: 50%; }
+.w-index--time li:last-child::before { bottom: 50%; }
+.w-index--time .w-index__row { grid-template-columns: 30px minmax(0, 1fr) auto; padding: 12px 0; }
+.w-index__node {
+  position: relative; z-index: 1; width: 11px; text-align: center; line-height: 1;
+  font-family: var(--f-ui); font-size: 12px; font-weight: 700; color: var(--c-faint);
+  background: var(--c-page);
+}
+.w-index__row.is-on .w-index__node { color: var(--c-gold); }
+.w-index--time .w-index__row.is-on::before { content: none; }
+
+/* --------------------------------------------------------- header + copy */
+.w-hero { display: grid; grid-template-columns: 500px minmax(0, 1fr); gap: 32px; align-items: start; }
+.w-media .ss { width: 100%; }
+.w-info { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.w-name {
+  margin: 0; font-family: var(--f-title); font-size: 30px; line-height: 1.1; font-weight: 700;
+  letter-spacing: 0.01em; color: var(--c-text); text-transform: uppercase;
+}
+.w-name--long { font-size: 22px; }
+.w-tag { font-family: var(--f-ui); font-size: 12px; line-height: 18px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--c-gold); }
+.w-meta { font-family: var(--f-ui); font-size: 12px; line-height: 18px; letter-spacing: 0.04em; color: var(--c-faint); }
+.w-line { margin: 0; max-width: 60ch; font-size: 14px; line-height: 22px; color: var(--c-muted); }
+.w-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+
+.w-head { display: flex; align-items: center; gap: 18px; }
+.w-head__text { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
+.w-head > .cut-btn, .w-head > a, .w-head > button:last-child { margin-left: auto; flex: none; }
+.w-logo { width: 56px; height: 56px; flex: none; display: grid; place-items: center; }
+.w-logo img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.w-logo > span { font-family: var(--f-title); font-size: 26px; color: var(--c-amber); }
+
+/* --------------------------------------------------------------- awards */
+.w-awards { display: flex; flex-direction: column; gap: 5px; }
+.w-award { display: flex; align-items: center; gap: 8px; font-size: 12px; line-height: 16px; text-align: left; }
+.w-award__icon { color: var(--c-gold); flex: none; }
+.w-award__result { font-weight: 700; color: var(--c-text); }
+.w-award__event { color: var(--c-faint); }
+.w-award:hover .w-award__result { color: var(--c-gold); }
+
+/* -------------------------------------------------------------- figures */
+.w-figs { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 10px; }
+.w-fig {
+  display: flex; flex-direction: column; gap: 4px; padding: 12px 16px; min-width: 0;
+  border: 1px dotted color-mix(in srgb, var(--c-hair) 70%, transparent);
+  background: color-mix(in srgb, var(--a-bg) 38%, transparent);
+}
+.w-fig__value { font-family: var(--f-title); font-size: 26px; line-height: 1.1; font-weight: 700; color: var(--c-amber); white-space: nowrap; }
+.w-fig__label { font-family: var(--f-ui); font-size: 10.5px; line-height: 15px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--c-muted); }
+.w-fig__caption { font-size: 12px; line-height: 16px; color: var(--c-faint); }
+
+/* ------------------------------------------------------------ highlights */
+.w-label {
+  display: block; margin-bottom: 8px;
+  font-family: var(--f-ui); font-size: 11px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--c-faint);
+}
+.w-hl__chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.w-chip {
+  padding: 5px 10px; font-family: var(--f-ui); font-size: 11px; line-height: 16px; letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--c-muted); border: 1px dotted color-mix(in srgb, var(--c-hair) 70%, transparent);
+  transition: color 140ms ease, border-color 140ms ease, background 140ms ease;
+}
+.w-chip:hover { color: var(--c-text); }
+.w-chip.is-on { color: var(--c-text); border-style: solid; border-color: color-mix(in srgb, var(--c-amber) 70%, transparent); background: color-mix(in srgb, var(--c-amber) 8%, transparent); }
+.w-chip:focus-visible { outline: 1px solid var(--c-accent); outline-offset: 1px; }
+.w-hl__line { margin: 10px 0 0; min-height: 44px; max-width: 78ch; font-size: 13.5px; line-height: 22px; color: var(--c-muted); }
+
+/* ---------------------------------------------------------------- stack */
+.w-stack { display: flex; align-items: baseline; gap: 14px; margin-top: auto; }
+.w-stack .w-label { margin: 0; flex: none; }
+.w-stack__list { font-size: 12px; line-height: 18px; color: var(--c-faint); }
+
+/* --------------------------------------------------------------- events */
+.w-events { min-height: 0; display: flex; flex-direction: column; }
+.w-events__list {
+  list-style: none; margin: 0; padding: 0; column-count: 2; column-gap: 32px;
+  max-height: 168px; overflow-y: auto; scrollbar-width: thin;
+}
+.w-events__list li { display: flex; gap: 12px; padding: 3px 0; break-inside: avoid; font-size: 12.5px; line-height: 18px; }
+.w-events__date { flex: none; width: 64px; font-family: var(--f-ui); font-size: 11px; letter-spacing: 0.04em; color: var(--c-amber); }
+.w-events__name { color: var(--c-text); text-decoration: none; }
+a.w-events__name:hover { color: var(--c-gold); }
+
+/* -------------------------------------------------------------- gallery */
+.w-main > .w-gallery { margin-top: auto; }
+.w-gallery { flex: none; }
+
+/* ======================================================== phones: .w-m */
+.w-m { gap: 16px; }
+.w-m .w-info { gap: 8px; }
+.w-m .w-name { font-size: 26px; }
+.w-m .w-head { gap: 14px; }
+.w-m .w-logo { width: 44px; height: 44px; }
+.w-m .w-figs { grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 8px; }
+.w-m .w-fig { padding: 10px 12px; }
+.w-m .w-fig__value { font-size: 20px; }
+.w-m .w-hl__line { min-height: 0; }
+.w-m .w-stack { flex-direction: column; gap: 6px; margin-top: 0; }
+.w-m .w-events__list { column-count: 1; max-height: none; overflow: visible; }
+.w-m .w-events__list li { padding: 5px 0; border-top: 1px dotted color-mix(in srgb, var(--c-ghost) 90%, transparent); }
+.m-picker__extra.w-index__year { margin-left: 8px; color: var(--c-faint); }
+
+/* ------------------------------------------------------------- fit fixes */
+.w-figs { max-width: calc(var(--n) * 290px); }
+.w-m .w-figs { max-width: none; }
+.w-hero { grid-template-columns: 440px minmax(0, 1fr); }
+.w-main { gap: 16px; }
+.w-hl__line { min-height: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.w-m .w-hl__line { display: block; }
+.w-index__name { white-space: normal; overflow: visible; line-height: 1.25; }
+.w-index__node { font-size: 14px; }
+.w-events__list { column-count: initial; display: grid; grid-template-columns: 1fr 1fr; column-gap: 32px; align-content: start; overflow-x: hidden; }
+.w-m .w-events__list { grid-template-columns: 1fr; }
+/* The gallery is one strip of thumbnails that scrolls sideways. */
+.w-gallery { display: flex !important; flex-wrap: nowrap; gap: 8px; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
+.w-gallery .gallery__thumb { flex: none; width: 176px; height: 104px; }
+.w-gallery .gallery__thumb img { width: 100%; height: 100%; object-fit: cover; }
+.w-m .w-gallery .gallery__thumb { width: 150px; height: 96px; }
+.w-hl__line { max-width: none; -webkit-line-clamp: 3; }
+.w-events__list { max-height: 250px; }
+.w-gallery .gallery__thumb { width: 224px; height: 132px; }
+.w-m .w-gallery { max-width: 100%; margin-left: 0; margin-right: 0; }

@@ -1,13 +1,14 @@
 import { useEffect, useRef, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
 import {
-  AbilityCard, CutCornerButton, draw, ListBar, Meter, SocialIcons, Diamond, Trophy, TrophyCount, ListGroupHeader, MenuItem, SettingsRow, Slideshow,
+  CutCornerButton, ListBar, Meter, SocialIcons, TrophyCount, ListGroupHeader, MenuItem, SettingsRow, Slideshow,
   SubOptionRow,
 } from '../components';
 import {
   AWARDS, BLOGS, PROFILE_LINKS, EXPERIENCE, LEADERSHIP, LINKS, MEDIA, PROFILE, PROJECT_TABS, RESUME, SKILLS,
-  awardSlides, leadershipIndex, blogCover, blogDate, blogSlides, chapterSlides, projectAwards, projectById, projectLinks, projectSlides, skillPlace, skillUse, tabIds, type Chapter,
+  awardSlides, leadershipIndex, blogCover, blogDate, blogSlides, chapterFigures, chapterMeta, chapterSlides, chapterTitle, chapterYears, firstSentence,
+  projectAwards, projectById, projectFigures, projectLine, projectLinks, projectSlides, skillPlace, skillUse, tabIds, type Chapter,
 } from '../data';
-import { EventRow } from '../shared/EventRow';
+import { AwardLines, Figures, Highlights, Stack } from '../shared/Work';
 import { Gallery, Hobbies } from '../shared/Hobbies';
 import { useLightbox } from '../shared/Lightbox';
 import { NewsPanel } from '../shared/NewsPanel';
@@ -96,7 +97,7 @@ export function DHome({ s, set, activate, go }: DCtx) {
       />
 
       <div className="d-hero">
-        <h1 className="d-hero__name">TAIMOOR ALEEM<span className="term-cursor" aria-hidden>_</span></h1>
+        <h1 className="d-hero__name">TAIMOOR ALEEM</h1>
         <div className="d-hero__roles">
           <span>SOFTWARE ENGINEER</span>
           <span className="d-hero__sep" aria-hidden>/</span>
@@ -189,77 +190,60 @@ export function DProjects({ s, set, go }: DCtx) {
           onSelect={(i) => set({ projTab: i, projIdx: 0, slideIdx: 0 })}
         />
       </div>
-      <div style={{ position: 'absolute', left: 80, top: 200, width: 236 }}>
-        <ListGroupHeader>{PROJECT_TABS[s.projTab].label}</ListGroupHeader>
-        <div style={{ marginTop: 10 }}>
-          <SlideList
-            width={236}
-            sel={pi}
-            items={ids.map((id) => { const q = projectById(id)!; const n = projectAwards(id).length; return { key: id, label: q.short, isNew: q.isNew, featured: q.featured, trailing: n ? <TrophyCount n={n} /> : undefined }; })}
-            onHover={(i) => { if (i !== pi) set({ projIdx: i, slideIdx: 0 }); }}
-          />
-        </div>
+      <div className="w-page">
+        {/* The index: numbered names, the chosen one marked like the home menu. */}
+        <ol className="w-index" aria-label="Projects">
+          {ids.map((id, i) => {
+            const q = projectById(id)!;
+            const n = projectAwards(id).length;
+            return (
+              <li key={id}>
+                <button
+                  type="button"
+                  className={i === pi ? 'btn-reset w-index__row is-on' : 'btn-reset w-index__row'}
+                  onMouseEnter={() => { if (i !== pi) set({ projIdx: i, slideIdx: 0 }); }}
+                  onClick={() => set({ projIdx: i, slideIdx: 0 })}
+                >
+                  <span className="w-index__num">{String(i + 1).padStart(2, '0')}</span>
+                  <span className="w-index__name">{q.short}</span>
+                  {q.isNew && <span className="list-bar__new">NEW</span>}
+                  {n > 0 && <TrophyCount n={n} />}
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+        {p ? (
+          <div className="w-main" key={p.id}>
+            <div className="w-hero">
+              <div className="w-media">
+                <Slideshow
+                  contain
+                  slides={projectSlides(p)}
+                  index={s.slideIdx}
+                  onIndex={(i) => set({ slideIdx: i })}
+                  onOpen={(i) => lightbox.open(p.short, projectSlides(p), i, p.gold)}
+                />
+              </div>
+              <div className="w-info">
+                <h2 className="w-name">{p.short}</h2>
+                <span className="w-tag">{p.gold}</span>
+                <p className="w-line">{projectLine(p)}</p>
+                <AwardLines id={p.id} onOpen={(i) => go({ screen: 'awards', awardIdx: i })} />
+                <div className="w-btns">
+                  {projectLinks(p).map((b) => <CutCornerButton key={b.label} href={b.href}>{b.label}</CutCornerButton>)}
+                </div>
+              </div>
+            </div>
+            <Figures items={projectFigures(p)} />
+            <Highlights label="FEATURES" items={p.cards} />
+            <Stack items={p.stack} />
+            {lightbox.element}
+          </div>
+        ) : (
+          <div className="w-main"><span className="d-pending">NO PROJECTS IN THIS TAB YET</span></div>
+        )}
       </div>
-      <Rule left={336} />
-      {p ? (
-        <div className="d-brief" key={p.id}>
-          <div className="d-brief__top">
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-              <Slideshow
-                contain
-                slides={projectSlides(p)}
-                index={s.slideIdx}
-                onIndex={(i) => set({ slideIdx: i })}
-                onOpen={(i) => lightbox.open(p.short, projectSlides(p), i, p.gold)}
-              />
-            </div>
-            <div className="d-brief__info">
-              {/* The project name is the heading; its one-line tagline sits under it. */}
-              <span className="d-gold d-gold--24">{p.short}</span>
-              <span className="d-blue">{p.gold}</span>
-              <p className="d-para">
-                {p.desc.map((d, k) => (d.href
-                ? <a key={k} className="d-hl seg-link" href={d.href} target="_blank" rel="noreferrer">{d.t}</a>
-                : d.hl ? <span key={k} className="d-hl">{d.t}</span> : d.t))}
-              </p>
-              <div className="d-stack-tags">
-                {p.stack.map((t) => <span key={t}>{t}</span>)}
-              </div>
-              <div className="d-brief__btns">
-                {projectLinks(p).map((b) => <CutCornerButton key={b.label} href={b.href}>{b.label}</CutCornerButton>)}
-              </div>
-              <ProjectAwards id={p.id} onOpen={(i) => go({ screen: 'awards', awardIdx: i })} />
-            </div>
-          </div>
-          <div className="d-features">
-            <span className="section-header">FEATURES</span>
-            <div className="d-features__list">
-              {p.cards.map(([t, d]) => <AbilityCard key={t} inline title={t} desc={d} />)}
-            </div>
-          </div>
-          {lightbox.element}
-        </div>
-      ) : (
-        <div className="d-brief"><span className="d-pending">NO PROJECTS IN THIS TAB YET</span></div>
-      )}
-    </div>
-  );
-}
-
-/** Awards a project won, one row each; a row opens that award on the Awards page. */
-function ProjectAwards({ id, onOpen }: { id: string; onOpen: (awardIdx: number) => void }) {
-  const won = projectAwards(id);
-  if (!won.length) return null;
-  return (
-    <div className="proj-awards">
-      {won.map((a) => (
-        <button key={a.result} type="button" className="btn-reset proj-award" onClick={() => onOpen(AWARDS.indexOf(a))}>
-          {a.icon === 'diamond' ? <Diamond className="diamond proj-award__icon proj-award__icon--diamond" /> : <Trophy className="trophy proj-award__icon" />}
-          <span className="proj-award__result">{a.result}</span>
-          <span className="proj-award__event">{a.event}</span>
-          <span className="proj-award__year">{a.year}</span>
-        </button>
-      ))}
     </div>
   );
 }
@@ -268,9 +252,9 @@ function ProjectAwards({ id, onOpen }: { id: string; onOpen: (awardIdx: number) 
 
 function DChapters({ set, go, list, idx, tab }: DCtx & { list: Chapter[]; idx: number; tab: 0 | 1 }) {
   const e = list[idx];
-  const hasLog = e.cards.length > 0 || !!e.extra;
-  const hasEvents = !!e.events?.length;
   const pick = (i: number) => set(tab === 0 ? { expIdx: i } : { leadIdx: i });
+  const { role, rest } = chapterMeta(e);
+  const photos = chapterSlides(e);
   return (
     <div className="d-screen">
       <div className="d-tabs">
@@ -281,58 +265,56 @@ function DChapters({ set, go, list, idx, tab }: DCtx & { list: Chapter[]; idx: n
           onSelect={(i) => { if (i !== tab) go({ screen: i === 0 ? 'experience' : 'leadership' }); }}
         />
       </div>
-      <div style={{ position: 'absolute', left: 80, top: 200 }}>
-        <SlideList width={272} sel={idx} items={list.map((x) => ({ key: x.name, label: x.name }))} onHover={pick} />
-      </div>
-      <Rule left={376} />
-      <div className="d-chapter" key={`c${tab}${idx}`}>
-        <span className="d-chapter__logo" aria-hidden>
-          {e.logo ? <img src={e.logo} alt="" /> : <span>{e.company.charAt(0)}</span>}
-        </span>
-        <div className="d-chapter__text">
-          <span className={`d-chapter__company${e.company.length > 20 ? ' d-chapter__company--long' : ''}`}>{e.company}</span>
-          <span className="d-chapter__meta">{e.meta}</span>
-        </div>
-        {e.num ? <pre className="d-chapter__num" aria-hidden>{draw(e.num)}</pre> : null}
-      </div>
-      <div className="d-exp" key={`b${tab}${idx}`}>
-        <div className={`d-exp__cols${hasLog && hasEvents ? ' d-exp__cols--2' : ''}`}>
-          {hasLog && (
-            <div className="d-exp__col">
-              {e.intro && <p className="d-para d-exp__intro">{e.intro}</p>}
-              {/* The website button sits on the log's header row, above the log. */}
-              <div className="d-exp__head">
-                <span className="section-header">{e.section}</span>
-                {e.btn && <CutCornerButton href={e.btn.href} disabled={!e.btn.href}>{e.btn.label}</CutCornerButton>}
-              </div>
-              <div className="d-exp__scroll">
-                {e.cards.length > 0 && (
-                  <div className="d-cards d-cards--panel">
-                    {e.cards.map(([t, d], k) => <AbilityCard key={t} icon title={t} desc={d} core={k === 0 && !!e.lead} />)}
-                  </div>
-                )}
-                {e.extra && <span className="d-para">{e.extra}</span>}
-              </div>
+      <div className="w-page">
+        {/* The timeline: one node per chapter, newest first. */}
+        <ol className="w-index w-index--time" aria-label={tab === 0 ? 'Chapters' : 'Leadership roles'}>
+          {list.map((x, i) => (
+            <li key={x.name}>
+              <button
+                type="button"
+                className={i === idx ? 'btn-reset w-index__row is-on' : 'btn-reset w-index__row'}
+                onMouseEnter={() => { if (i !== idx) pick(i); }}
+                onClick={() => pick(i)}
+              >
+                <span className="w-index__node" aria-hidden>{i === idx ? '@' : 'o'}</span>
+                <span className="w-index__name">{chapterTitle(x)}</span>
+                <span className="w-index__year">{chapterYears(x)}</span>
+              </button>
+            </li>
+          ))}
+        </ol>
+        <div className="w-main" key={`${tab}-${idx}`}>
+          <div className="w-head">
+            <span className="w-logo" aria-hidden>
+              {e.logo ? <img src={e.logo} alt="" /> : <span>{e.company.charAt(0)}</span>}
+            </span>
+            <div className="w-head__text">
+              <h2 className={e.company.length > 22 ? 'w-name w-name--long' : 'w-name'}>{e.company}</h2>
+              {role && <span className="w-tag">{role}</span>}
+              {rest && <span className="w-meta">{rest}</span>}
             </div>
-          )}
-          {hasEvents && (
-            <div className="d-exp__col">
-              <div className="d-exp__head">
-                <span className="section-header">EVENTS ORGANIZED / {e.events!.length}</span>
-                {!hasLog && e.btn && <CutCornerButton href={e.btn.href} disabled={!e.btn.href}>{e.btn.label}</CutCornerButton>}
-              </div>
-              <ol className={`d-exp__scroll d-events${hasLog ? '' : ' d-events--wide'}`}>
-                {e.events!.map((ev) => <EventRow key={ev.name} ev={ev} />)}
+            {e.btn && <CutCornerButton href={e.btn.href} disabled={!e.btn.href}>{e.btn.label}</CutCornerButton>}
+          </div>
+          {e.intro && <p className="w-line">{firstSentence(e.intro)}</p>}
+          <Figures items={chapterFigures(e)} />
+          <Highlights label={e.section} items={e.cards.filter(([t]) => t !== '-')} />
+          {e.events?.length ? (
+            <div className="w-events">
+              <span className="w-label">EVENTS ORGANIZED / {e.events.length}</span>
+              <ol className="w-events__list">
+                {e.events.map((ev) => (
+                  <li key={ev.name + ev.date}>
+                    <span className="w-events__date">{ev.date}</span>
+                    {ev.href
+                      ? <a className="w-events__name" href={ev.href} target="_blank" rel="noreferrer" title={ev.note}>{ev.name}</a>
+                      : <span className="w-events__name" title={ev.note}>{ev.name}</span>}
+                  </li>
+                ))}
               </ol>
             </div>
-          )}
+          ) : null}
+          {photos.length > 0 && <Gallery title={e.company} slides={photos} className="gallery w-gallery" />}
         </div>
-        {chapterSlides(e).length > 0 && (
-          <div className="d-exp__gallery">
-            <span className="section-header">GALLERY</span>
-            <Gallery title={e.company} slides={chapterSlides(e)} />
-          </div>
-        )}
       </div>
     </div>
   );

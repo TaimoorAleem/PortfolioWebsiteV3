@@ -12,6 +12,7 @@ import './styles/cut.css';
 // Last: the theme layer that converts the two layout sheets (see the file).
 import './styles/ascii.css';
 import './styles/polish.css';
+import './styles/work.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
