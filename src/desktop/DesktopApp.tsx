@@ -5,7 +5,7 @@ import { Boot } from '../shared/Boot';
 import { VortexBackdrop } from '../shared/VortexBackdrop';
 import { NowPlaying } from '../shared/NowPlaying';
 import { startBackgroundAudio } from '../shared/backgroundAudio';
-import { Scramble, TargetCursor, useMagnet } from '../shared/fx';
+import { Scramble } from '../shared/fx';
 import { AWARDS, BLOGS, EMAIL, EXPERIENCE, LEADERSHIP, LINKS, projectById, projectSlides, tabIds } from '../data';
 import {
   DAwards, DBlogs, DContact, DExperience, DHome, DLeadership, DProfile, DProjects, DResume, DSkills, FIELDS,
@@ -49,9 +49,6 @@ export function DesktopApp({ grain = true, bootScreen = true }: { grain?: boolea
   const ref = useRef(s);
   ref.current = s;
   const timer = useRef<number>();
-  // The sphere logo leans towards a nearby pointer.
-  const player = useRef<HTMLDivElement>(null);
-  useMagnet(player, '.vortex-sphere');
 
   // Background music: starts on the visitor's first interaction unless they switched it off.
   useEffect(() => { startBackgroundAudio(); }, []);
@@ -261,7 +258,7 @@ export function DesktopApp({ grain = true, bootScreen = true }: { grain?: boolea
             </>
           )}
 
-          <div className="d-player" ref={player}>
+          <div className="d-player">
             <PlayerBlock
               onClick={() => go({ screen: 'profile' })}
               hideXp
@@ -289,7 +286,6 @@ export function DesktopApp({ grain = true, bootScreen = true }: { grain?: boolea
 
         {loading && <Boot onDone={() => setLoading(false)} />}
       </div>
-      <TargetCursor />
     </div>
   );
 }

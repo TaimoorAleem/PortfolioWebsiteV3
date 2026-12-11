@@ -4,10 +4,8 @@ import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
  * Small motion effects, all in the terminal's own vocabulary (styles in src/styles/fx.css):
  *   CountUp        figures count up from zero when they first show
  *   Scramble       text resolves out of the background's glyphs, left to right
- *   TargetCursor   corner brackets that snap around whatever the pointer is over (desktop)
  *   useProximity   index rows brighten by their distance from the pointer (desktop)
- *   useMagnet      the sphere logo leans a few pixels towards a nearby pointer (desktop)
- *   usePhoneFx     dithered scroll edges, section reveals and photo reveals (phone)
+ *   usePhoneFx     dithered scroll edges and section reveals (phone)
  * Every one of them shows its final state straight away under prefers-reduced-motion.
  */
 
@@ -160,109 +158,6 @@ export function Scramble({ text, duration = 600, initial = true, once }: Scrambl
   );
 }
 
-/* ------------------------------------------------------------- target cursor */
-
-/** What the brackets lock on to. */
-const TARGETS = 'a[href], button, [role="button"], [role="tab"], label.settings-row, .m-picker__current, .d-award';
-const TARGET_PAD = 5;
-
-/**
- * Desktop only: four thin amber corner brackets that snap around the link, button or row
- * under the pointer and glide from one target to the next. Away from anything clickable
- * they fade out and the normal cursor is all there is. The layer never takes a click, and
- * it measures in window pixels, so the scaled stage needs no special care.
- */
-export function TargetCursor() {
-  const box = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const el = box.current;
-    if (!el || !finePointer()) return;
-    let target: Element | null = null;
-    let raf = 0;
-    let last = '';
-    let x = -1;
-    let y = -1;
-    let frames = 0;
-
-    const place = (snap: boolean) => {
-      if (!target) return;
-      const r = target.getBoundingClientRect();
-      const key = `${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.width)},${Math.round(r.height)}`;
-      if (key === last) return;
-      last = key;
-      if (snap) el.style.transition = 'opacity 140ms ease';
-      el.style.left = `${r.left - TARGET_PAD}px`;
-      el.style.top = `${r.top - TARGET_PAD}px`;
-      el.style.width = `${r.width + TARGET_PAD * 2}px`;
-      el.style.height = `${r.height + TARGET_PAD * 2}px`;
-      if (snap) { void el.offsetWidth; el.style.transition = ''; }
-    };
-
-    const find = (at: Element | null): Element | null => {
-      const hit = at?.closest(TARGETS) ?? null;
-      if (!hit || hit.matches(':disabled, [aria-disabled="true"], .is-disabled')) return null;
-      const r = hit.getBoundingClientRect();
-      // Nothing as big as the page itself.
-      if (r.width < 2 || r.height < 2 || (r.width > window.innerWidth * 0.8 && r.height > window.innerHeight * 0.6)) return null;
-      return hit;
-    };
-
-    const loop = () => {
-      raf = 0;
-      if (!target) return;
-      // The page can change under a still pointer (keyboard, transitions): look again now and then.
-      if (!target.isConnected || ++frames % 8 === 0) {
-        const next = x < 0 ? null : find(document.elementFromPoint(x, y));
-        if (next !== target) { lock(next); return; }
-      }
-      // A target that moves or grows (an opening row, the magnet sphere) is followed rigidly.
-      place(true);
-      raf = requestAnimationFrame(loop);
-    };
-
-    const lock = (next: Element | null) => {
-      const from = target;
-      target = next;
-      if (!next) {
-        el.removeAttribute('data-on');
-        last = '';
-        return;
-      }
-      last = '';
-      place(!from);
-      el.setAttribute('data-on', '');
-      if (!raf) raf = requestAnimationFrame(loop);
-    };
-
-    const onMove = (e: PointerEvent) => {
-      if (e.pointerType !== 'mouse') { x = -1; if (target) lock(null); return; }
-      x = e.clientX; y = e.clientY;
-      const next = find(e.target instanceof Element ? e.target : null);
-      if (next !== target) lock(next);
-    };
-    const off = () => { x = -1; if (target) lock(null); };
-
-    window.addEventListener('pointermove', onMove, { passive: true });
-    window.addEventListener('pointerdown', onMove, { passive: true });
-    document.documentElement.addEventListener('pointerleave', off);
-    window.addEventListener('blur', off);
-    return () => {
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerdown', onMove);
-      document.documentElement.removeEventListener('pointerleave', off);
-      window.removeEventListener('blur', off);
-      cancelAnimationFrame(raf);
-    };
-  }, []);
-
-  return (
-    <div className="fx-target" ref={box} aria-hidden>
-      <i /><i /><i /><i />
-    </div>
-  );
-}
-
 /* ----------------------------------------------------------------- proximity */
 
 /**
@@ -319,88 +214,19 @@ export function useProximity<T extends HTMLElement>(selector = '.w-index__row'):
   return ref;
 }
 
-/* -------------------------------------------------------------------- magnet */
-
-/**
- * The element matching `selector` under `host` leans towards the pointer, by at most `pull`
- * pixels, while the pointer is within `reach` pixels of it, and springs back when it leaves.
- * It is moved with a transform on the element itself (the background current reads the
- * element's box and follows it).
- */
-export function useMagnet(host: RefObject<HTMLElement>, selector: string, pull = 6, reach = 140) {
-  useEffect(() => {
-    if (!finePointer() || reduced()) return;
-    let raf = 0;
-    let px = 0, py = 0;        // where it is, in its own (unscaled) pixels
-    let vx = 0, vy = 0;
-    let tx = 0, ty = 0;        // where it wants to be
-    let prev = 0;
-    const el = () => host.current?.querySelector<HTMLElement>(selector) ?? null;
-
-    const step = (now: number) => {
-      raf = 0;
-      const node = el();
-      if (!node) return;
-      const dt = Math.min(0.032, prev ? (now - prev) / 1000 : 0.016);
-      prev = now;
-      // A soft, slightly underdamped spring.
-      vx += ((tx - px) * 170 - vx * 16) * dt;
-      vy += ((ty - py) * 170 - vy * 16) * dt;
-      px += vx * dt;
-      py += vy * dt;
-      const rest = Math.abs(tx - px) < 0.02 && Math.abs(ty - py) < 0.02 && Math.abs(vx) < 0.5 && Math.abs(vy) < 0.5;
-      if (rest) { px = tx; py = ty; vx = 0; vy = 0; prev = 0; }
-      node.style.transform = px || py ? `translate3d(${px.toFixed(2)}px, ${py.toFixed(2)}px, 0)` : '';
-      if (!rest) raf = requestAnimationFrame(step);
-    };
-    const aim = (x: number, y: number) => {
-      tx = x; ty = y;
-      if (!raf && (tx !== px || ty !== py)) raf = requestAnimationFrame(step);
-    };
-    const onMove = (e: PointerEvent) => {
-      const node = el();
-      if (!node || e.pointerType !== 'mouse') return;
-      const r = node.getBoundingClientRect();
-      const scale = node.offsetWidth ? r.width / node.offsetWidth : 1;
-      // Its resting centre: where it is now, less the offset it currently carries.
-      const dx = (e.clientX - (r.left + r.width / 2)) / scale + px;
-      const dy = (e.clientY - (r.top + r.height / 2)) / scale + py;
-      const d = Math.hypot(dx, dy);
-      if (d >= reach || d < 0.001) { aim(0, 0); return; }
-      // Full pull through the middle of the field, easing to nothing at its rim and at the centre.
-      const rim = Math.min(1, (reach - d) / (reach * 0.4));
-      const k = pull * Math.min(1, d / 28) * rim * rim * (3 - 2 * rim);
-      aim((dx / d) * k, (dy / d) * k);
-    };
-    const off = () => aim(0, 0);
-    window.addEventListener('pointermove', onMove, { passive: true });
-    document.documentElement.addEventListener('pointerleave', off);
-    return () => {
-      window.removeEventListener('pointermove', onMove);
-      document.documentElement.removeEventListener('pointerleave', off);
-      cancelAnimationFrame(raf);
-      const node = el();
-      if (node) node.style.transform = '';
-    };
-  }, [host, selector, pull, reach]);
-}
-
 /* --------------------------------------------------------------------- phone */
 
 /** Height of the dithered band at the top and bottom of the scrolling page (matches fx.css). */
 const EDGE = 40;
 /** Blocks of a long page that ease in as they scroll into view. */
 const SECTIONS = '.m-body > *:not([hidden])';
-/** Photos that sit as a halftone until they are looked at (the same list as in fx.css). */
-const PHOTOS = '.gallery__thumb img, .news-row__media img, .m-award__img img, .ss__slide img, .ss__fit img';
 
 /**
  * Phone page effects, driven from the one scroller (.m-screen):
  *  - the page dissolves into a dither at the top and bottom edges instead of a hard cut
  *    (--fx-t / --fx-b are how much of each band is showing; under a pinned picker bar the
  *    dither hangs from the bar instead),
- *  - each block of a long page wipes in once as it scrolls into view,
- *  - halftoned photos turn full colour while they are in view.
+ *  - each block of a long page wipes in once as it scrolls into view.
  * Nothing here touches layout or taps: it only sets attributes and custom properties.
  */
 export function usePhoneFx(scroller: RefObject<HTMLElement>) {
@@ -432,18 +258,12 @@ export function usePhoneFx(scroller: RefObject<HTMLElement>) {
       const id = window.setTimeout(() => { timers.delete(id); fn(); }, ms);
       timers.add(id);
     };
-    const seen = new WeakSet<Element>();
     const onSight = (entries: IntersectionObserverEntry[]) => {
       // Nothing plays behind the boot screen: look again once it has gone.
       if (booting()) { later(() => onSight(entries), 150); return; }
       let k = 0;
       entries.forEach((e) => {
         const el = e.target as HTMLElement;
-        if (el.tagName === 'IMG') {
-          if (e.isIntersecting && e.intersectionRatio >= 0.5) later(() => el.setAttribute('data-fx-lit', ''), still ? 0 : 160);
-          else if (!e.isIntersecting) el.removeAttribute('data-fx-lit');
-          return;
-        }
         if (!e.isIntersecting) return;
         io?.unobserve(el);
         // Blocks arriving together follow one another down the page.
@@ -462,13 +282,6 @@ export function usePhoneFx(scroller: RefObject<HTMLElement>) {
             io.observe(el);
           });
         }
-        root.querySelectorAll<HTMLElement>(PHOTOS).forEach((el) => {
-          if (seen.has(el) || el.closest('.ss-overlay')) return;
-          seen.add(el);
-          io.observe(el);
-        });
-      } else {
-        root.querySelectorAll<HTMLElement>(PHOTOS).forEach((el) => el.setAttribute('data-fx-lit', ''));
       }
       // The page inside the scroller is replaced on every navigation: keep watching its height.
       const page = root.firstElementChild;
