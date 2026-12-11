@@ -693,3 +693,23 @@
 .m-sphere img { left: -8px; top: -8px; width: 60px; height: 60px; }
 /* ACTIVE QUESTS spans the top-right block, now the sphere down to the player's caption. */
 .d-news .news-panel__list { height: 108px; }
+
+/* Home news panes, quieter: they should sit in the page, not on top of it. A lighter
+   veil over the current, the frame and row rules in the faint decoration ink, and the
+   photos held back a little until the row is pointed at. */
+.d-news .news-panel__list, .m-now .news-panel__list,
+.d-latest .news-panel__list, .m-latest .news-panel__list {
+  background: color-mix(in srgb, var(--a-bg) 38%, transparent);
+  -webkit-backdrop-filter: blur(1.5px);
+  backdrop-filter: blur(1.5px);
+  border-color: color-mix(in srgb, var(--c-ghost) 90%, transparent);
+}
+.d-latest .news-panel__list > li + li, .m-latest .news-panel__list > li + li,
+.m-now .news-panel__list > li + li { border-top-color: color-mix(in srgb, var(--c-ghost) 90%, transparent); }
+.d-latest .news-row__media img, .m-latest .news-row__media img {
+  filter: brightness(0.78) saturate(0.85);
+  transition: filter 200ms ease;
+}
+.d-latest .news-row:hover .news-row__media img, .d-latest .news-row:focus-visible .news-row__media img,
+.m-latest .news-row:active .news-row__media img { filter: none; }
+.d-news .news-row__desc, .m-now .news-row__desc { color: var(--c-faint); }
