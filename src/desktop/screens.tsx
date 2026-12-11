@@ -1,4 +1,4 @@
-import { useEffect, useRef, type MouseEvent } from 'react';
+import { useEffect, useRef, type CSSProperties, type MouseEvent } from 'react';
 import {
   CutCornerButton, Meter, SocialIcons, TrophyCount, MenuItem, SettingsRow, Slideshow,
   SubOptionRow,
@@ -294,7 +294,7 @@ export function DAwards({ s, set, go }: DCtx) {
         <div className="d-awards__tab">ON RECORD / {AWARDS.length}</div>
       </div>
       <div className="d-awards">
-        <div className="d-award-list" onMouseLeave={() => set({ awardIdx: -1 })}>
+        <div className="d-award-list" style={{ '--n': AWARDS.length } as CSSProperties} onMouseLeave={() => set({ awardIdx: -1 })}>
           {AWARDS.map((a, i) => {
             const open = i === s.awardIdx;
             const slides = awardSlides(a);

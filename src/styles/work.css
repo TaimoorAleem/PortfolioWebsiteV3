@@ -191,3 +191,10 @@ a.w-name--post:hover { color: var(--c-gold); }
 .w-m .w-name--post { font-size: 20px; }
 .w-cover { flex: none; }
 .w-m > * { flex-shrink: 0; }
+
+/* -------------------------------------------------------------------- awards
+   The rows share the page's height: with one opened (its photo and story take
+   about 158px), the list reaches the bottom of the content area (200 to 772px). */
+.d-award-list { --open: 158px; }
+.d-award__main { height: calc((572px - var(--open) - (var(--n, 10) - 1) * 1px) / var(--n, 10)); }
+.d-award + .d-award { border-top: 1px dotted color-mix(in srgb, var(--c-ghost) 90%, transparent); }
