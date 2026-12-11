@@ -283,9 +283,45 @@ export function createFlow() {
     if (!Number.isFinite(probe) || Math.abs(probe) > 2) reset();
   };
 
+  /**
+   * Snapshot of the developed flow (see scripts/vortex-warm.mjs). Velocity and density are
+   * stored as 16-bit, dye as 8-bit; the distributions are rebuilt at equilibrium, which the
+   * solver settles from within a few steps.
+   */
+  const SNAP_MAGIC = 0x56585731;                     // "VXW1"
+  const HEAD = 20, SCALE = 1e5;
+  const save = () => {
+    const buf = new ArrayBuffer(HEAD + N * 2 * 3 + N * 3);
+    const head = new DataView(buf);
+    head.setUint32(0, SNAP_MAGIC, true); head.setUint32(4, NX, true); head.setUint32(8, NY, true);
+    head.setUint32(12, steps, true); head.setFloat32(16, wander, true);
+    const q = new Int16Array(buf, HEAD, N * 3), d = new Uint8Array(buf, HEAD + N * 6, N * 3);
+    const clamp16 = (v: number) => Math.max(-32767, Math.min(32767, Math.round(v * SCALE)));
+    for (let i = 0; i < N; i++) {
+      const rho = n0[i] + nN[i] + nS[i] + nE[i] + nW[i] + nNW[i] + nNE[i] + nSW[i] + nSE[i];
+      q[i] = clamp16(rho - 1); q[N + i] = clamp16(ux[i]); q[2 * N + i] = clamp16(uy[i]);
+      for (let k = 0; k < 3; k++) d[k * N + i] = Math.max(0, Math.min(255, Math.round(dyes[k][i] * 255)));
+    }
+    return buf;
+  };
+  /** Restores a snapshot; false (and nothing changed) if it doesn't fit this solver. */
+  const load = (buf: ArrayBuffer) => {
+    if (buf.byteLength !== HEAD + N * 9) return false;
+    const head = new DataView(buf);
+    if (head.getUint32(0, true) !== SNAP_MAGIC || head.getUint32(4, true) !== NX || head.getUint32(8, true) !== NY) return false;
+    const q = new Int16Array(buf, HEAD, N * 3), d = new Uint8Array(buf, HEAD + N * 6, N * 3);
+    for (let i = 0; i < N; i++) {
+      if (solid[i]) { setEq(i, 1, 0, 0); for (let k = 0; k < 3; k++) dyes[k][i] = 0; continue; }
+      setEq(i, 1 + q[i] / SCALE, q[N + i] / SCALE, q[2 * N + i] / SCALE);
+      for (let k = 0; k < 3; k++) dyes[k][i] = d[k * N + i] / 255;
+    }
+    steps = head.getUint32(12, true); wander = head.getFloat32(16, true); sinceDye = 0;
+    return true;
+  };
+
   reset();
   return {
-    step, setBody, ux, uy, solid,
+    step, setBody, save, load, ux, uy, solid,
     get a() { return dyes[0]; }, get b() { return dyes[1]; }, get c() { return dyes[2]; },
     get steps() { return steps; },
   };

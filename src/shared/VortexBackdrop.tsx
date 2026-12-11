@@ -33,6 +33,7 @@ const REMEASURE_EVERY = 6;  // frames between checks of where the logo is
 const LOGO = '.d-player .logo-bracket';
 /** The loading overlays shown on a first visit. */
 const BOOT = '.d-boot, .loading-screen';
+const SNAPSHOT = '/vortex-warm.bin';
 /** The four headings, then the dye-density marks. */
 const GLYPHS = '-|/\\.:+*_\'';
 const G_DASH = 0, G_BAR = 1, G_UP = 2, G_DOWN = 3, G_DOT = 4, G_COLON = 5, G_PLUS = 6, G_STAR = 7, G_LOW = 8, G_HIGH = 9;
@@ -103,9 +104,20 @@ export function VortexBackdrop() {
       locate();
     };
 
-    // The picture's own clock, in solver steps. It starts where a developed wake would be;
-    // the solver fast-forwards out of sight until it has caught up, then keeps pace.
+    // The picture's own clock, in solver steps. It starts where a developed wake would be.
+    // The developed flow normally comes ready-made (public/vortex-warm.bin), so the swirls are
+    // there whenever the music asks for them, on any device. Only if that file can't be had
+    // does the solver fast-forward out of sight until it has caught up.
     let clock = WARM_STEPS;
+    let snapshot: 'pending' | 'loaded' | 'failed' = 'pending';
+    fetch(SNAPSHOT)
+      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
+      .then((buf) => {
+        if (!alive) return;
+        if (flow.steps < clock && flow.load(buf)) { clock = flow.steps; snapshot = 'loaded'; }
+        else snapshot = 'failed';
+      })
+      .catch(() => { snapshot = 'failed'; });
     // Load sequence. `arrived`: how far (px, measured down the diagonal from the top-right
     // corner) the current has swept in; nothing is drawn ahead of that front.
     // `wakeFront`: how far downstream (grid cells) the solver's picture, with the wake,
@@ -284,12 +296,9 @@ export function VortexBackdrop() {
       const tick = (ts: number) => {
         raf = requestAnimationFrame(tick);
         if (document.hidden) return;
-        // The wake develops out of sight: until the solver is level with the clock, spare
-        // time in every frame goes to fast-forwarding it.
-        // Until the wake is developed the warm-up gets most of each frame, so it is ready by
-        // the time the music's beat drops (about 5 s after play), even if play is pressed
-        // right after load. Once level, only real-time steps run.
-        const level = flow.steps >= clock || catchUp(45);
+        // Level as soon as the ready-made flow has loaded. Without it, the warm-up gets most of
+        // each frame until the wake is developed. Once level, only real-time steps run.
+        const level = flow.steps >= clock || (snapshot === 'failed' && catchUp(45));
         if (ts - last < 1000 / FPS - 2) return;
         last = ts;
         if (++frame % REMEASURE_EVERY === 0) locate();
@@ -316,6 +325,7 @@ export function VortexBackdrop() {
         const beat = beatIsOn();
         wakeGain = Math.max(0, Math.min(1, wakeGain + (beat ? 1 : -1) / (1.5 * FPS)));
         if (beat && level && wakeFront === NEVER && arrived >= 0) wakeFront = BODY_X - 6;
+        else if (!beat && wakeGain === 0) wakeFront = NEVER;  // next time, sweep out from the logo again
         else if (wakeFront !== NEVER && wakeFront < NX + 30) wakeFront += sweep / cellPx;
         draw();
       };
