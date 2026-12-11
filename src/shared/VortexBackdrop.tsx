@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { BODY_D, BODY_X, BODY_Y, NX, NY, STEPS_PER_FRAME, U0, WARM_STEPS, createFlow, streak } from './vortexFlow';
-import { beatIsOn, beatPulse, isPlaying } from './backgroundAudio';
+import { beatBefore, beatIsHard, beatIsOn, beatKicks, beatTime, isPlaying, trackTime } from './backgroundAudio';
 
 /**
  * Animated ASCII backdrop: a real (if coarse) fluid simulation of a current sweeping across
@@ -23,10 +23,10 @@ import { beatIsOn, beatPulse, isPlaying } from './backgroundAudio';
  *   carried by the simulated velocity: it winds up into the eddies and fans out, keeping its colour.
  * - The inflow direction sways slowly and irregularly, so the wake swings from side to
  *   side and each eddy ends up a different distance off the centreline.
- * - The pointer stirs it: dragging the mouse (button held), or a finger, pushes the simulated flow
- *   at that spot (so the swirls drift round it) and bends the grey lines there; the bend is
- *   carried off downstream and fades.
- * - Each strong hit of the kick or bass sends a faint brighter band down the grey lines.
+ * - On each kick of the music the logo flashes and a burst leaves it: a band of brightness
+ *   that runs out from the sphere down the coloured swirls to the far corner, lifting the
+ *   swirls' glyphs toward their hottest colours as it passes. The grey lines take no part.
+ *   The kicks' times come from a map of the track (backgroundAudio.ts), not from listening.
  */
 
 // ---- drawing --------------------------------------------------------------------------
@@ -44,22 +44,16 @@ const LOGO = '.vortex-sphere';
 /** The loading overlays shown on a first visit. */
 const BOOT = '.d-boot, .loading-screen';
 const SNAPSHOT = '/vortex-warm.bin';
-// The pointer's stir.
-const PUSH_GAIN = 0.004;    // speed the solver is given (cells/step) per cell the pointer moved in a frame
-const STIR_N = 16;          // bends in the grey lines alive at once
-const STIR_EVERY = 2;       // frames between new bends while the pointer keeps moving
-const STIR_R = 16;          // cells: reach of one bend
-const STIR_PER_CELL = 0.3;  // cells a line is bent per cell the pointer moved
-const STIR_MAX = 3.5;       // cells: the most one bend shifts a line
-const STIR_RISE = 4;        // frames for a bend to grow in
-const STIR_LIFE = 26;       // frames until it has faded (it is also carried downstream meanwhile)
-// The beat's pulse along the grey lines.
-const BEAT_N = 4;           // pulses alive at once
-const BEAT_LIFE = 0.9;      // s: a pulse fades to nothing over this
-const BEAT_SPEED = 1.1;     // screen diagonals per second
-const BEAT_WIDTH = 0.22;    // length of the bright band behind the front, in screen diagonals
-const BEAT_GAIN = 0.65;     // how much brighter the lines are at the pulse's peak (1 = twice as bright)
-const BEAT_LIT = 0.4;       // above this much of the peak the glyphs also take the brighter ink
+// The beat's bursts down the swirls.
+const BURST_CROSS = 1.25;   // s: a burst's front takes this long from the sphere to one screen diagonal away
+const BURST_WIDTH = 0.16;   // length of the bright band behind the front, in screen diagonals
+const BURST_KEEP = 0.6;     // how much of its strength a burst still has at the far corner
+const BURST_GAIN = 1.25;    // how much brighter the swirls are at a burst's peak (1 = twice as bright)
+const BURST_HARD = 1.35;    // bursts are this much stronger in the track's hardest stretches
+const BURST_LIFT = 0.25;    // from this much of the peak the glyphs start turning back toward their first, hottest colours
+const BURST_CORE = 0.6;     // above this much of the peak the thick dye turns gold (white-hot in the hard stretches)
+const BURST_LEAD = 0.03;    // s: the picture runs this far ahead of the sound, to cover the screen's own delay
+const BURST_MAX = 6;        // bursts on screen at once
 const FRONT_LEAD = 12;      // grid cells: how far ahead of the dye's tip the swirls' effect on the grey lines ends
 /** The four headings, then the dye-density marks. */
 const GLYPHS = '-|/\\.:+*_\'';
@@ -83,7 +77,6 @@ export function VortexBackdrop() {
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
     const ink = css(canvas, '--a-ink-dim', '#a8968c');
-    const lit = css(canvas, '--a-ink', '#f1e4dc');
     const red = css(canvas, '--a-amber', '#ff5a36');
     const amber = css(canvas, '--a-amber-text', '#ffa31a');
     const gold = css(canvas, '--a-gold', '#ffd23f');
@@ -145,9 +138,9 @@ export function VortexBackdrop() {
       red, ...ramp(11, -130, 100, 100, 61, 68),      // red-orange -> magenta -> blue (230)
       amber, ...ramp(36, -90, 100, 95, 55, 72),     // amber -> rose -> purple (270)
       gold,
-      lit,
+      '#fff0c8',                                    // white-hot: gold burnt out toward white
     ];
-    const A0 = 1, B0 = 1 + SHADES, GOLD = 1 + 2 * SHADES, LIT = GOLD + 1;
+    const A0 = 1, B0 = 1 + SHADES, GOLD = 1 + 2 * SHADES, WHITE_HOT = GOLD + 1;
     let font = `${FONT_PX}px ${fontFamily}`;
     let cellW = CELL_W, cellH = CELL_H, k = 1;   // k: the stage's scale (1 on phones)
 
@@ -163,102 +156,22 @@ export function VortexBackdrop() {
     let quiet = 1;
     let shape = '';
 
-    /** Screen px per lattice cell: the body is exactly the logo's box, unless the grid
-        would then stop short of the far corner. */
-    const cellPx = () => Math.max((2 * Math.max(bhw, bhh)) / BODY_D, (Math.hypot(w, h) * 1.03) / (NX - BODY_X - 8));
-
-    // The pointer's stir. The solver takes the push itself (flow.push), which moves the
-    // swirls and the solver's own lines by the logo. The grey lines elsewhere are drawn by
-    // formula, not simulated, so each push also leaves a "bend" there: a patch, carried
-    // downstream with the current, inside which the lines are shifted across the stream the
-    // way the push went. A push along the stream parts the lines ahead of it and draws them
-    // together behind, as a jet would.
-    const bendX = new Float32Array(STIR_N), bendY = new Float32Array(STIR_N);
-    const bendU = new Float32Array(STIR_N), bendV = new Float32Array(STIR_N);   // shift along / across, cells
-    const bendAge = new Float32Array(STIR_N).fill(STIR_LIFE);
-    // The bends still alive this frame, with their strength now.
-    const liveX = new Float32Array(STIR_N), liveY = new Float32Array(STIR_N);
-    const liveU = new Float32Array(STIR_N), liveV = new Float32Array(STIR_N);
-    let bends = 0, bendNext = 0;
-    // Where the pointer is (client px) and when it last moved; `held` is the last spot acted on.
-    let ptrX = 0, ptrY = 0, ptrAt = 0, heldX = 0, heldY = 0, heldAt = 0, held = false;
-    let stirU = 0, stirV = 0, stirWait = 0;       // movement gathered for the next bend, cells
-    // Only a drag stirs: the mouse with its button held, or a finger on the screen. The
-    // mouse merely passing over does nothing, and neither does a click that doesn't move.
-    const onMouse = (e: MouseEvent) => {
-      if (!(e.buttons & 1)) return;
-      if (e.type === 'mousedown') {
-        held = false;                             // a new drag: no jump from where the last one ended
-        // A drag that starts on empty background would otherwise sweep a text selection
-        // across the page. Text, links, buttons and fields keep their normal behaviour.
-        const on = e.target instanceof Element ? e.target : null;
-        const busy = !on || on.closest('a, button, input, textarea, select, label, img, video, [contenteditable], [draggable="true"], [role="button"]');
-        let text = false;
-        if (on) for (let n = on.firstChild; n; n = n.nextSibling) if (n.nodeType === 3 && n.nodeValue && n.nodeValue.trim()) { text = true; break; }
-        if (!busy && !text) e.preventDefault();
-      }
-      ptrX = e.clientX; ptrY = e.clientY; ptrAt = performance.now();
+    // The beat's bursts. Nothing is kept per burst: which ones are on their way follows from
+    // where the track is (`burstClock`, seconds into it, a touch ahead of the sound) and the
+    // map of its kicks, so they stay on the beat through pauses and the track's loop.
+    // `burstTop` is the newest beat that may show: when the music is paused the clock runs on
+    // by itself so the bursts already out finish their run, but no new one starts.
+    let burstClock = -1, burstTop = -1, lastBeat = -1, flashed = false;
+    const burstPos = new Float32Array(BURST_MAX), burstAmp = new Float32Array(BURST_MAX), burstHard = new Uint8Array(BURST_MAX);
+    let bursts = 0;
+    /** The logo's own flash on a kick: restarts a short CSS animation on it (see work.css). */
+    const flash = (hard: boolean) => {
+      const logo = document.querySelector<HTMLElement>(LOGO);
+      if (!logo) return;
+      flashed = !flashed;
+      logo.dataset.beat = flashed ? 'a' : 'b';   // two names for one animation: swapping them restarts it
+      if (hard) logo.dataset.beatHard = ''; else delete logo.dataset.beatHard;
     };
-    const onTouch = (e: TouchEvent) => {
-      const t = e.touches[0];
-      if (!t) return;
-      if (e.type === 'touchstart') held = false;  // a new finger: no jump from where the last one left
-      ptrX = t.clientX; ptrY = t.clientY; ptrAt = performance.now();
-    };
-    /** Once a frame: turns the pointer's movement since the last frame into a push and a bend. */
-    const stir = (active: boolean) => {
-      // Age the bends and carry them downstream; list the ones still showing.
-      bends = 0;
-      for (let n = 0; n < STIR_N; n++) {
-        if (bendAge[n] >= STIR_LIFE) continue;
-        bendAge[n]++; bendX[n] += U0 * STEPS_PER_FRAME;
-        const env = smooth(0, STIR_RISE, bendAge[n]) * (1 - smooth(STIR_LIFE * 0.4, STIR_LIFE, bendAge[n]));
-        if (env <= 0) continue;
-        liveX[bends] = bendX[n]; liveY[bends] = bendY[n];
-        liveU[bends] = bendU[n] * env; liveV[bends] = bendV[n] * env;
-        bends++;
-      }
-      if (stirWait > 0) stirWait--;
-      if (ptrAt === heldAt) return;
-      const fresh = held && ptrAt - heldAt < 300;
-      const mx = ptrX - heldX, my = ptrY - heldY;
-      heldX = ptrX; heldY = ptrY; heldAt = ptrAt; held = true;
-      if (!fresh || !active || w < 2 || h < 2) { stirU = 0; stirV = 0; return; }
-      // Into the flow's frame: the canvas's box on screen already includes the stage's scale.
-      const c = canvas.getBoundingClientRect();
-      const diag = Math.hypot(w, h), dx = (mirror ? w : -w) / diag, dy = h / diag, cell = cellPx();
-      const rx = ptrX - c.left - bx, ry = ptrY - c.top - by;
-      const sx = BODY_X + (dx * rx + dy * ry) / cell, sy = BODY_Y + (-dy * rx + dx * ry) / cell;
-      const gu = (dx * mx + dy * my) / cell, gv = (-dy * mx + dx * my) / cell;
-      flow.push(sx, sy, gu * PUSH_GAIN, gv * PUSH_GAIN);
-      stirU += gu; stirV += gv;
-      const moved = Math.hypot(stirU, stirV);
-      if (stirWait > 0 || moved < 0.4) return;
-      const gain = (STIR_MAX * Math.tanh((moved * STIR_PER_CELL) / STIR_MAX)) / moved;
-      bendX[bendNext] = sx; bendY[bendNext] = sy;
-      bendU[bendNext] = stirU * gain; bendV[bendNext] = stirV * gain;
-      bendAge[bendNext] = 0;
-      bendNext = (bendNext + 1) % STIR_N;
-      stirU = 0; stirV = 0; stirWait = STIR_EVERY;
-    };
-    /** Sideways shift of the formula's grey lines at a grid point, from the bends. */
-    const bendAt = (sx: number, sy: number) => {
-      let sum = 0;
-      for (let n = 0; n < bends; n++) {
-        const rx = sx - liveX[n];
-        if (rx >= STIR_R || rx <= -STIR_R) continue;
-        const ry = sy - liveY[n], q = (rx * rx + ry * ry) / (STIR_R * STIR_R);
-        if (q >= 1) continue;
-        sum += (1 - q) * (1 - q) * (liveV[n] + (liveU[n] * 6 * rx * ry) / (STIR_R * STIR_R));
-      }
-      return 1.3 * STIR_MAX * Math.tanh(sum / (1.3 * STIR_MAX));
-    };
-
-    // The beat's pulses: when each started (ms), and for this frame how far its front has
-    // run from the corner (px) and how strong it still is.
-    const pulseAt = new Float64Array(BEAT_N).fill(-1e9);
-    const pulsePos = new Float32Array(BEAT_N), pulseAmp = new Float32Array(BEAT_N);
-    let pulses = 0, pulseNext = 0, heard = beatPulse(), drawnAt = 0;
 
     /** Re-reads where the body is and, if its outline in the flow changed, reshapes it. */
     const locate = () => {
@@ -338,17 +251,25 @@ export function VortexBackdrop() {
       const dx = (mirror ? w : -w) / diag, dy = h / diag;
       const startX = mirror ? 0 : w;              // the corner the current comes in from
       const px = -dy, py = dx;                    // across the stream (grid +y)
-      const cell = cellPx();
-      // The beat's pulses still on their way across.
-      pulses = 0;
-      for (let n = 0; n < BEAT_N; n++) {
-        const age = (drawnAt - pulseAt[n]) / 1000;
-        if (age < 0 || age >= BEAT_LIFE) continue;
-        pulsePos[pulses] = age * BEAT_SPEED * diag;
-        pulseAmp[pulses] = (1 - age / BEAT_LIFE) * BEAT_GAIN * quiet;
-        pulses++;
+      // The bursts on their way out from the sphere: how far each front has run (px) and its strength now.
+      bursts = 0;
+      if (burstClock >= 0 && wakeGain > 0) {
+        for (let n = Math.min(burstTop, beatBefore(burstClock)); bursts < BURST_MAX; n--) {
+          const age = burstClock - beatTime(n);
+          if (n < 0 || age >= BURST_CROSS * (1.1 + BURST_WIDTH)) break;
+          if (!beatKicks(n)) continue;
+          const hard = beatIsHard(n);
+          burstPos[bursts] = (age / BURST_CROSS) * diag;
+          burstAmp[bursts] = (1 - (1 - BURST_KEEP) * Math.min(1, age / BURST_CROSS)) * (hard ? BURST_HARD : 1);
+          burstHard[bursts] = hard ? 1 : 0;
+          bursts++;
+        }
       }
-      const band = BEAT_WIDTH * diag;
+      const band = BURST_WIDTH * diag;
+      // Screen px per lattice cell: the body is exactly the logo's box, unless the grid
+      // would then stop short of the far corner.
+      const across = 2 * Math.max(bhw, bhh);      // the sphere's diameter
+      const cell = Math.max(across / BODY_D, (diag * 1.03) / (NX - BODY_X - 8));
       const { a: A, b: B, c: C, ux, uy, solid } = flow;
       const front = wakeFront;
       const mixAt = (sx: number) => 1 - smooth(front - 24, front, sx);
@@ -378,7 +299,8 @@ export function VortexBackdrop() {
         const rx = qx - bx, ry = qy - by;
         const sx = BODY_X + (dx * rx + dy * ry) / cell;
         const sy0 = BODY_Y + (px * rx + py * ry) / cell;
-        let sy = sy0 - swayAt(sx, sy0);
+        const sy = sy0 - swayAt(sx, sy0);
+        const y0 = Math.floor(sy), ty = sy - y0;
         let inside = 0;
         if (sx >= 1 && sx < NX - 2 && sy >= 1 && sy < NY - 2) {
           // The solver's own lines only around the logo, where they split around it. Further
@@ -386,11 +308,8 @@ export function VortexBackdrop() {
           // clean formula ones, only swayed by the swirls.
           inside = mixAt(sx) * smooth(0, 7, Math.min(sx - 1, sy - 1, NY - 2 - sy)) * (1 - smooth(BODY_X + 22, BODY_X + 55, sx));
         }
-        // The pointer's bends, where the lines are the formula's (the solver's are pushed for real).
-        if (bends > 0 && inside < 1) sy -= bendAt(sx, sy) * (1 - inside);
-        const y0 = Math.floor(sy), ty = sy - y0;
         let v = 0;
-        if (inside > 0 && y0 >= 0 && y0 < NY - 1) {
+        if (inside > 0) {
           const x0 = sx | 0, tx = sx - x0, j = x0 + y0 * NX;
           v = ((C[j] * (1 - tx) + C[j + 1] * tx) * (1 - ty) + (C[j + NX] * (1 - tx) + C[j + NX + 1] * tx) * ty) * inside;
         }
@@ -403,8 +322,7 @@ export function VortexBackdrop() {
         for (let col = 0; col < cols; col++) {
           const x = (col + 0.5) * cellW;
           // Nothing exists ahead of the front of the arriving current.
-          const along = dx * (x - startX) + dy * y;
-          const reveal = 1 - smooth(arrived - 110 * k, arrived, along);
+          const reveal = 1 - smooth(arrived - 110 * k, arrived, dx * (x - startX) + dy * y);
           if (reveal <= 0) continue;
           const rx = x - bx, ry = y - by;
           const sx = BODY_X + (dx * rx + dy * ry) / cell;
@@ -433,7 +351,8 @@ export function VortexBackdrop() {
 
           // Dye shed by the body, lifted so the thin far wake still registers. It is held
           // down right behind the logo, where the caption sits.
-          const near = 0.45 + 0.55 * smooth(40 * k, 260 * k, Math.hypot(rx, ry));
+          const away = Math.hypot(rx, ry);
+          const near = 0.45 + 0.55 * smooth(40 * k, 260 * k, away);
           // Make up for the thinning as the wake spreads, so its colour carries all the way down.
           const downstream = Math.min(1, Math.max(0, (sx - BODY_X) / 140));
           const heat = Math.min(1, 2.3 * Math.pow((a + b) * (1 + 1.8 * downstream), 0.75)) * near;
@@ -441,18 +360,8 @@ export function VortexBackdrop() {
           // The coloured swirls only show while the music's beat is on (see wakeGain).
           const wakeAlpha = heat < 0.14 || wakeGain <= 0 ? 0 : (0.1 + 0.34 * heat) * wakeGain * liveGain * quiet;
           // Open-current lines: always present, opacity rising with the travelling band.
-          let lineAlpha = c < 0.19 ? 0 : (0.05 + 0.3 * Math.min(1, c)) * liveGain * clearAt(sx, sy) * (0.5 + 0.5 * quiet);
+          const lineAlpha = c < 0.19 ? 0 : (0.05 + 0.3 * Math.min(1, c)) * liveGain * clearAt(sx, sy) * (0.5 + 0.5 * quiet);
           if (wakeAlpha === 0 && lineAlpha === 0) continue;
-          // The beat's pulse: a band with a soft front and a longer tail, brightening the lines it is passing.
-          let pulse = 0;
-          if (pulses > 0 && lineAlpha > 0) {
-            for (let n = 0; n < pulses; n++) {
-              const u = (pulsePos[n] - along) / band;
-              if (u <= -0.3 || u >= 1) continue;
-              pulse += pulseAmp[n] * (u < 0 ? smooth(-0.3, 0, u) : (1 - u) * (1 - u));
-            }
-            lineAlpha *= 1 + pulse;
-          }
 
           // Glyph from the local heading on screen (y runs down).
           const su = vx * dx + vy * px, sv = vx * dy + vy * py;
@@ -486,8 +395,28 @@ export function VortexBackdrop() {
             // Mostly ink; the two flanks' dye shows its own colour where it is thick.
             // The wake keeps its flank colour however thin it gets; gold marks the densest cores.
             const shade = Math.min(SHADES - 1, Math.floor(SHADES * smooth(BODY_X + 25, BODY_X + 170, sx + 6 * Math.sin(sy * 0.21))));
+            // A burst passing: a band with a soft front and a longer tail behind it. The glyphs
+            // in it brighten and turn back toward the colours they had by the sphere, the
+            // thick dye at its peak to gold (in the track's hardest stretches, to white-hot).
+            let burst = 0, hard = 0;
+            for (let n = 0; n < bursts; n++) {
+              const u = (burstPos[n] - away) / band;
+              if (u <= -0.3 || u >= 1) continue;
+              const lift = burstAmp[n] * (u < 0 ? smooth(-0.3, 0, u) : (1 - u) * (1 - u));
+              burst += lift;
+              if (burstHard[n]) hard += lift;
+            }
             colour = raw > 0.95 ? GOLD : (a > b ? A0 : B0) + shade;
-            ctx.globalAlpha = wakeAlpha * reveal;
+            if (burst > BURST_LIFT) {
+              const hot = hard > burst * 0.5;
+              if (burst > BURST_CORE && heat >= 0.33) colour = hot ? WHITE_HOT : GOLD;
+              else if (colour !== GOLD) {
+                // Each flank steps back along its own ramp (all the way to red-orange and amber in the hard stretches).
+                const back = Math.max(0, shade - Math.ceil(((burst - BURST_LIFT) / (BURST_CORE - BURST_LIFT)) * (hot ? SHADES : 3)));
+                colour = (a > b ? A0 : B0) + back;
+              }
+            }
+            ctx.globalAlpha = Math.min(1, wakeAlpha * (1 + BURST_GAIN * quiet * burst) * reveal);
           } else {
             // A shallow line climbs through a row of cells: low, middle, then high in the
             // cell, so it reads as one unbroken stroke rather than a row of dashes.
@@ -495,8 +424,7 @@ export function VortexBackdrop() {
               const up = lineAt(x, y - cellH * 0.3), down = lineAt(x, y + cellH * 0.3);
               glyph = up > down * 1.3 ? G_HIGH : down > up * 1.3 ? G_LOW : G_DASH;
             }
-            if (pulse > BEAT_LIT * BEAT_GAIN * quiet) colour = LIT;
-            ctx.globalAlpha = Math.min(1, lineAlpha * reveal);
+            ctx.globalAlpha = lineAlpha * reveal;
           }
           if (colour !== inked) { inked = colour; ctx.fillStyle = COLOURS[colour]; }
           ctx.fillText(GLYPHS[glyph], x, y);
@@ -514,13 +442,6 @@ export function VortexBackdrop() {
     let alive = true;
     document.fonts?.ready.then(() => { if (alive) relocate(); }).catch(() => { /* no font API */ });
     window.addEventListener('resize', relocate);
-    if (!reduce) {
-      // Listening only: these never hold up a scroll or a tap.
-      window.addEventListener('mousedown', onMouse);
-      window.addEventListener('mousemove', onMouse, { passive: true });
-      window.addEventListener('touchstart', onTouch, { passive: true });
-      window.addEventListener('touchmove', onTouch, { passive: true });
-    }
 
     /** Fast-forwards the solver toward the picture's clock for up to `ms`. True once level. */
     const catchUp = (ms: number) => {
@@ -529,7 +450,7 @@ export function VortexBackdrop() {
       return flow.steps >= clock;
     };
 
-    let raf = 0, timer = 0, last = 0, frame = 0;
+    let raf = 0, timer = 0, last = 0, frame = 0, seenAt = 0;
     if (reduce) {
       // One still frame of the developed flow: simulate in short slices, then draw once.
       const slice = () => {
@@ -540,6 +461,20 @@ export function VortexBackdrop() {
       const tick = (ts: number) => {
         raf = requestAnimationFrame(tick);
         if (document.hidden) return;
+        // The beat is watched on every screen refresh, not just the 12 drawn frames a second,
+        // so the logo's flash starts within a refresh of the kick.
+        const at = trackTime();
+        if (at >= 0) {
+          burstClock = at + BURST_LEAD;
+          const n = beatBefore(burstClock);
+          if (n !== lastBeat) {
+            // Only a beat just reached, not one found in passing after a jump or a sleeping tab.
+            if (beatKicks(n) && burstClock - beatTime(n) < 0.1) flash(beatIsHard(n));
+            lastBeat = n;
+          }
+          burstTop = n;
+        } else if (burstClock >= 0 && seenAt > 0) burstClock += (ts - seenAt) / 1000;
+        seenAt = ts;
         // Level as soon as the ready-made flow has loaded. Without it, the warm-up gets most of
         // each frame until the wake is developed. Once level, only real-time steps run.
         const level = flow.steps >= clock || (snapshot === 'failed' && catchUp(45));
@@ -547,8 +482,6 @@ export function VortexBackdrop() {
         last = ts;
         if (++frame % REMEASURE_EVERY === 0) locate();
         clock += STEPS_PER_FRAME;
-        // The pointer stirs the current, while there is a current to stir.
-        stir(level && liveGain > 0);
         if (level) flow.step(clock - flow.steps);
         // The current sweeps in from the top-right corner, crossing the screen in about 4 s.
         const diag = Math.hypot(w, h);
@@ -582,13 +515,6 @@ export function VortexBackdrop() {
         }
         // The solver's picture reaches a little beyond the dye (and always round the logo).
         if (wakeFront !== NEVER) wakeFront = Math.min(Math.max(BODY_X + 12, dyeEnd + FRONT_LEAD), wakeFront + 2);
-        // A strong hit in the music starts a pulse from the corner the current comes in from.
-        const hit = beatPulse();
-        if (hit !== heard) {
-          heard = hit;
-          if (liveGain > 0) { pulseAt[pulseNext] = hit; pulseNext = (pulseNext + 1) % BEAT_N; }
-        }
-        drawnAt = ts;
         draw();
       };
       raf = requestAnimationFrame(tick);
@@ -600,10 +526,6 @@ export function VortexBackdrop() {
       window.clearTimeout(timer);
       ro.disconnect();
       window.removeEventListener('resize', relocate);
-      window.removeEventListener('mousedown', onMouse);
-      window.removeEventListener('mousemove', onMouse);
-      window.removeEventListener('touchstart', onTouch);
-      window.removeEventListener('touchmove', onTouch);
     };
   }, []);
 
