@@ -688,8 +688,8 @@
 .vortex-sphere img { position: absolute; left: -10px; top: -10px; width: 76px; height: 76px; pointer-events: none; user-select: none; }
 .player-block--link:hover .vortex-sphere img { filter: brightness(1.25); }
 .d-player .player-block__row { gap: 0; }
-/* Phones: the home page's sphere sits in the top-left corner, behind the scrolling page. */
-.m-sphere { position: absolute; left: 20px; top: 20px; width: 44px; height: 44px; z-index: 1; pointer-events: none; }
+/* Phones: the home page's sphere sits in the top-right corner, behind the scrolling page. */
+.m-sphere { position: absolute; right: 20px; top: 20px; width: 44px; height: 44px; z-index: 1; pointer-events: none; }
 .m-sphere img { left: -8px; top: -8px; width: 60px; height: 60px; }
 /* ACTIVE QUESTS spans the top-right block, now the sphere down to the player's caption. */
 .d-news .news-panel__list { height: 108px; }

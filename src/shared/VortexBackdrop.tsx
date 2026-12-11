@@ -5,8 +5,7 @@ import { beatIsOn, isPlaying } from './backgroundAudio';
 /**
  * Animated ASCII backdrop: a real (if coarse) fluid simulation of a current sweeping across
  * the page on the diagonal, from the top-right corner to the bottom-left, and running into
- * the [TA] logo on the way. Phones have no logo: there the current runs from the top-left
- * corner to the bottom-right, past a logo-sized spot in that corner.
+ * the silver sphere logo in the top-right corner on the way (on phones too).
  *
  * - The flow is a D2Q9 lattice-Boltzmann solver (vortexFlow.ts) on a strip of grid laid
  *   along the diagonal. The logo's own box, at its true size and angle, is the solid body.
@@ -35,7 +34,7 @@ const CELL_W = 10;          // px, glyph cell
 const CELL_H = 16;
 const FONT_PX = 13;
 const REMEASURE_EVERY = 6;  // frames between checks of where the logo is
-/** The sphere the current runs into (top right on desktop, top left on the phone home page);
+/** The sphere the current runs into (top right, on desktop and the phone home page);
     without one on screen, a sphere-sized spot in the same corner stands in. */
 const LOGO = '.vortex-sphere';
 /** The loading overlays shown on a first visit. */
@@ -134,24 +133,25 @@ export function VortexBackdrop() {
     // The body on screen, in canvas px: centre and half-size of the logo's box.
     let bx = 0, by = 0, bhw = 22, bhh = 22;
     let seen = false;
-    // Phones run the current the other way: top-left corner to bottom-right.
-    let mirror = false;
+    // The current can run the other way (top-left to bottom-right); phones and desktop both
+    // use top-right to bottom-left now, with the sphere in the top-right corner.
+    const mirror = false;
     let shape = '';
 
     /** Re-reads where the body is and, if its outline in the flow changed, reshapes it. */
     const locate = () => {
       const c = canvas.getBoundingClientRect();
       const logo = document.querySelector(LOGO)?.getBoundingClientRect();
-      mirror = !document.querySelector('.d-stage');
+      const phone = !document.querySelector('.d-stage');
       if (logo && logo.width > 1) {
         bx = logo.left + logo.width / 2 - c.left;
         by = logo.top + logo.height / 2 - c.top;
         bhw = logo.width / 2; bhh = logo.height / 2;
         seen = true;
-      } else if (!seen || mirror) {
-        // No sphere on screen (phone inner pages): a sphere-sized spot in the top-left corner.
+      } else if (!seen || phone) {
+        // No sphere on screen (phone inner pages): a sphere-sized spot in the top-right corner.
         bhw = 22; bhh = 22;
-        bx = 20 + bhw;
+        bx = c.width - 20 - bhw;
         by = 20 + bhh;
       }
       if (w < 2 || h < 2) return;
@@ -210,8 +210,7 @@ export function VortexBackdrop() {
       ctx.textAlign = 'center';
       let inked = -1;
 
-      // Downstream on screen: along the viewport diagonal, top-right to bottom-left
-      // (top-left to bottom-right on phones).
+      // Downstream on screen: along the viewport diagonal, top-right to bottom-left.
       const diag = Math.hypot(w, h);
       const dx = (mirror ? w : -w) / diag, dy = h / diag;
       const startX = mirror ? 0 : w;              // the corner the current comes in from
