@@ -202,5 +202,5 @@ a.w-name--post:hover { color: var(--c-gold); }
 .d-award::before, .d-award.is-open::before { content: none; display: none; }
 /* Off the home page the sphere dims with the background current it belongs to. */
 .vortex-sphere img { transition: opacity 400ms ease, filter 200ms ease; }
-[data-inner] .vortex-sphere img { opacity: 0.55; }
-[data-inner] .player-block--link:hover .vortex-sphere img { opacity: 0.8; }
+[data-inner] .vortex-sphere img { opacity: 0.15; }
+[data-inner] .player-block--link:hover .vortex-sphere img { opacity: 0.5; }
