@@ -62,6 +62,7 @@ export function createFlow() {
   let solidCells: number[] = [];
   let bleedA: number[] = [], bleedB: number[] = [];
   let steps = 0, sinceDye = 0, wander = 0;
+  let bleeding = true;
 
   const setEq = (i: number, rho: number, vx: number, vy: number) => {
     const ux3 = 3 * vx, uy3 = 3 * vy, ux2 = vx * vx, uy2 = vy * vy, uxuy2 = 2 * vx * vy;
@@ -254,8 +255,8 @@ export function createFlow() {
     // flanks pulse out of step, and the bleed is uneven, which gives the bands their texture.
     const onA = (steps % DYE_PULSE) < DYE_PULSE * 0.45;
     const onB = ((steps + DYE_PULSE / 2) % DYE_PULSE) < DYE_PULSE * 0.45;
-    for (const i of bleedA) dyes[0][i] = onA ? 0.6 + 0.4 * Math.random() : 0;
-    for (const i of bleedB) dyes[1][i] = onB ? 0.6 + 0.4 * Math.random() : 0;
+    for (const i of bleedA) dyes[0][i] = bleeding && onA ? 0.6 + 0.4 * Math.random() : 0;
+    for (const i of bleedB) dyes[1][i] = bleeding && onB ? 0.6 + 0.4 * Math.random() : 0;
     // Keep the open current's streak lines fed at the inlet and along the strip's two sides.
     const c = dyes[2];
     for (let y = 0; y < NY; y++) {
@@ -319,9 +320,14 @@ export function createFlow() {
     return true;
   };
 
+  /** Turns the bleed at the body's flanks on or off; dye already shed keeps travelling. */
+  const setBleed = (on: boolean) => { bleeding = on; };
+  /** Throws away the shed dye (not the flow, nor the open current's lines). */
+  const clearWake = () => { dyes[0].fill(0); dyes[1].fill(0); };
+
   reset();
   return {
-    step, setBody, save, load, ux, uy, solid,
+    step, setBody, setBleed, clearWake, save, load, ux, uy, solid,
     get a() { return dyes[0]; }, get b() { return dyes[1]; }, get c() { return dyes[2]; },
     get steps() { return steps; },
   };

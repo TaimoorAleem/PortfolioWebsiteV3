@@ -16,8 +16,10 @@ import { beatIsOn, isPlaying } from './backgroundAudio';
  *   across the whole inflow and carried downstream. They run straight where nothing
  *   disturbs them, split around the logo, and sway and fold where the wake reaches them.
  * - It follows the background music: empty until the music plays, then the grey current
- *   sweeps in from the top-right corner, and the coloured swirls join when the beat drops
- *   (after the track's slow intro). Pausing fades it all out.
+ *   sweeps in from the top-right corner, and when the beat drops (after the track's slow
+ *   intro) that current starts to swirl: dye begins to bleed where it passes the logo and
+ *   is carried downstream at the current's own speed, winding up into the eddies as it
+ *   goes. Ahead of it there is still only the plain grey current. Pausing fades it all out.
  * - The wake itself is dye bleeding off the logo's two flanks (one colour per flank),
  *   carried by the simulated velocity: it winds up into the eddies and fans out, keeping its colour.
  * - The inflow direction sways slowly and irregularly, so the wake swings from side to
@@ -39,6 +41,7 @@ const LOGO = '.vortex-sphere';
 /** The loading overlays shown on a first visit. */
 const BOOT = '.d-boot, .loading-screen';
 const SNAPSHOT = '/vortex-warm.bin';
+const FRONT_LEAD = 12;      // grid cells: how far ahead of the dye's tip the swirls' effect on the grey lines ends
 /** The four headings, then the dye-density marks. */
 const GLYPHS = '-|/\\.:+*_\'';
 const G_DASH = 0, G_BAR = 1, G_UP = 2, G_DOWN = 3, G_DOT = 4, G_COLON = 5, G_PLUS = 6, G_STAR = 7, G_LOW = 8, G_HIGH = 9;
@@ -67,6 +70,7 @@ export function VortexBackdrop() {
     const fontFamily = css(canvas, '--f-ui', 'monospace');
 
     const flow = createFlow();
+    flow.setBleed(false);                         // no dye until the beat
 
     // The grey lines outside the swirls are nudged by them, the way a passing eddy rocks
     // the water beside it: every line is shifted across the stream by the wake's own
@@ -89,6 +93,7 @@ export function VortexBackdrop() {
     const updateSway = (gain: number) => {
       if (gain <= 0) return false;
       const { uy, a, b } = flow;
+      dyeEnd = -1;
       for (let x = 0; x < NX; x++) {
         let swing = 0, wsum = 0, w2 = 0;
         for (let y = BODY_Y - 15; y <= BODY_Y + 15; y++) swing += uy[x + y * NX];
@@ -99,6 +104,7 @@ export function VortexBackdrop() {
         const ramp = smooth(BODY_X + 4, BODY_X + 30, x) * (1 - smooth(NX - 40, NX - 3, x));
         swaySig[x] = (swing / 31 / U0) * gain * ramp;
         swayHw[x] = wsum > 0.5 ? 1.6 * Math.sqrt(w2 / wsum) : 8;   // half-width of the swirls
+        if (wsum > 0.3) dyeEnd = x;
       }
       smoothX(swaySig, 6); smoothX(swayHw, 8);
       return true;
@@ -169,28 +175,30 @@ export function VortexBackdrop() {
     };
 
     // The picture's own clock, in solver steps. It starts where a developed wake would be.
-    // The developed flow normally comes ready-made (public/vortex-warm.bin), so the swirls are
-    // there whenever the music asks for them, on any device. Only if that file can't be had
-    // does the solver fast-forward out of sight until it has caught up.
+    // The developed flow normally comes ready-made (public/vortex-warm.bin), so the eddies are
+    // already turning when the music's beat starts to dye them, on any device. (The dye in
+    // that file is not used: the swirls' dye is only ever shed from the beat on.) Only if
+    // that file can't be had does the solver fast-forward out of sight until it has caught up.
     let clock = WARM_STEPS;
     let snapshot: 'pending' | 'loaded' | 'failed' = 'pending';
     fetch(SNAPSHOT)
       .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
       .then((buf) => {
         if (!alive) return;
-        if (flow.steps < clock && flow.load(buf)) { clock = flow.steps; snapshot = 'loaded'; }
+        if (flow.steps < clock && flow.load(buf)) { flow.clearWake(); clock = flow.steps; snapshot = 'loaded'; }
         else snapshot = 'failed';
       })
       .catch(() => { snapshot = 'failed'; });
     // Load sequence. `arrived`: how far (px, measured down the diagonal from the top-right
     // corner) the current has swept in; nothing is drawn ahead of that front.
     // `wakeFront`: how far downstream (grid cells) the solver's picture, with the wake,
-    // has replaced the plain undisturbed current.
+    // has replaced the plain undisturbed current. It keeps just ahead of the dye.
     const NEVER = -1e9, DONE = 1e9;
     let arrived = reduce ? DONE : -90;
     let wakeFront = reduce ? DONE : NEVER;
-    let cellPx = 8;                               // screen px per grid cell, from the last draw
     let wakeGain = 0;                             // 0..1: how visible the coloured swirls are
+    let shedding = false;                         // dye is bleeding off the logo (the beat is on)
+    let dyeEnd = -1;                              // furthest column downstream the dye has reached
     let liveGain = 0;                             // 0..1: how visible the whole current is (music on)
     const mountedAt = performance.now();
 
@@ -212,7 +220,6 @@ export function VortexBackdrop() {
       // would then stop short of the far corner.
       const across = 2 * Math.max(bhw, bhh);      // the sphere's diameter
       const cell = Math.max(across / BODY_D, (diag * 1.03) / (NX - BODY_X - 8));
-      cellPx = cell;
       const { a: A, b: B, c: C, ux, uy, solid } = flow;
       const front = wakeFront;
       const mixAt = (sx: number) => 1 - smooth(front - 24, front, sx);
@@ -294,7 +301,7 @@ export function VortexBackdrop() {
 
           // Dye shed by the body, lifted so the thin far wake still registers. It is held
           // down right behind the logo, where the caption sits.
-          const near = 0.3 + 0.7 * smooth(40 * k, 260 * k, Math.hypot(rx, ry));
+          const near = 0.45 + 0.55 * smooth(40 * k, 260 * k, Math.hypot(rx, ry));
           // Make up for the thinning as the wake spreads, so its colour carries all the way down.
           const downstream = Math.min(1, Math.max(0, (sx - BODY_X) / 140));
           const heat = Math.min(1, 2.3 * Math.pow((a + b) * (1 + 1.8 * downstream), 0.75)) * near;
@@ -403,17 +410,26 @@ export function VortexBackdrop() {
         const waiting = !level && performance.now() - mountedAt < 2500;
         if (arrived < 0 && (document.querySelector(BOOT) || waiting || !playing)) arrived = -90;
         else if (arrived < diag + 200) arrived += diag / (4 * FPS);
-        // The swirls follow as soon as the solver has developed them, sweeping out from the
-        // logo at the same speed as the current's front (immediately behind it if ready).
-        const sweep = diag / (4 * FPS);
-        // The swirls belong to the music: they fade in when the beat drops (after the track's
-        // slow intro) and fade out when it is paused or loops back to the intro. Until then
-        // only the grey current shows.
+        // The swirls belong to the music, and they are not faded or swept in: when the beat
+        // drops (after the track's slow intro) dye starts to bleed where the current passes
+        // the logo's flanks, and the flow itself carries it downstream and winds it up, at
+        // the same speed everything else moves. Ahead of the dye the picture stays the plain
+        // grey current. When the music is paused or loops back to its intro the swirls fade
+        // out and the dye is thrown away, so the next beat starts them from the logo again.
         const beat = beatIsOn();
-        wakeGain = Math.max(0, Math.min(1, wakeGain + (beat ? 1 : -1) / (1.5 * FPS)));
-        if (beat && level && wakeFront === NEVER && arrived >= 0) wakeFront = BODY_X - 6;
-        else if (!beat && wakeGain === 0) wakeFront = NEVER;  // next time, sweep out from the logo again
-        else if (wakeFront !== NEVER && wakeFront < NX + 30) wakeFront += sweep / cellPx;
+        if (!beat && shedding) { shedding = false; flow.setBleed(false); }
+        if (!shedding) {
+          wakeGain = Math.max(0, wakeGain - 1 / (1.5 * FPS));
+          if (wakeGain === 0) {
+            if (wakeFront !== NEVER) { flow.clearWake(); dyeEnd = -1; wakeFront = NEVER; }
+            if (beat && level && arrived >= 0) {
+              shedding = true; flow.setBleed(true);
+              wakeGain = 1; wakeFront = BODY_X - 6;
+            }
+          }
+        }
+        // The solver's picture reaches a little beyond the dye (and always round the logo).
+        if (wakeFront !== NEVER) wakeFront = Math.min(Math.max(BODY_X + 12, dyeEnd + FRONT_LEAD), wakeFront + 2);
         draw();
       };
       raf = requestAnimationFrame(tick);

@@ -1,4 +1,4 @@
-// Pre-develops the background's flow so the swirls are ready the moment the music wants them,
+// Pre-develops the background's flow so the eddies are already turning the moment the music starts to dye them,
 // instead of after a warm-up whose length depends on the visitor's CPU.
 //   node --experimental-strip-types scripts/vortex-warm.mjs
 // Writes public/vortex-warm.bin. Re-run after changing the solver in src/shared/vortexFlow.ts.
