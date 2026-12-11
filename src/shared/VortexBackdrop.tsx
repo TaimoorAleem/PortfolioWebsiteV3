@@ -136,6 +136,9 @@ export function VortexBackdrop() {
     // The current can run the other way (top-left to bottom-right); phones and desktop both
     // use top-right to bottom-left now, with the sphere in the top-right corner.
     const mirror = false;
+    // On phones the text runs over the whole background, so the swirls and lines are held back.
+    const PHONE_QUIET = 0.45;
+    let quiet = 1;
     let shape = '';
 
     /** Re-reads where the body is and, if its outline in the flow changed, reshapes it. */
@@ -143,6 +146,7 @@ export function VortexBackdrop() {
       const c = canvas.getBoundingClientRect();
       const logo = document.querySelector(LOGO)?.getBoundingClientRect();
       const phone = !document.querySelector('.d-stage');
+      quiet = phone ? PHONE_QUIET : 1;
       if (logo && logo.width > 1) {
         bx = logo.left + logo.width / 2 - c.left;
         by = logo.top + logo.height / 2 - c.top;
@@ -306,9 +310,9 @@ export function VortexBackdrop() {
           const heat = Math.min(1, 2.3 * Math.pow((a + b) * (1 + 1.8 * downstream), 0.75)) * near;
           const raw = Math.min(1, 2.3 * Math.pow(a + b, 0.75)) * near;   // picks the glyph weight
           // The coloured swirls only show while the music's beat is on (see wakeGain).
-          const wakeAlpha = heat < 0.14 || wakeGain <= 0 ? 0 : (0.1 + 0.34 * heat) * wakeGain * liveGain;
+          const wakeAlpha = heat < 0.14 || wakeGain <= 0 ? 0 : (0.1 + 0.34 * heat) * wakeGain * liveGain * quiet;
           // Open-current lines: always present, opacity rising with the travelling band.
-          const lineAlpha = c < 0.19 ? 0 : (0.05 + 0.3 * Math.min(1, c)) * liveGain * clearAt(sx, sy);
+          const lineAlpha = c < 0.19 ? 0 : (0.05 + 0.3 * Math.min(1, c)) * liveGain * clearAt(sx, sy) * (0.5 + 0.5 * quiet);
           if (wakeAlpha === 0 && lineAlpha === 0) continue;
 
           // Glyph from the local heading on screen (y runs down).
