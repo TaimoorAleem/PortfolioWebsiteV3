@@ -9,7 +9,7 @@ import { useEffect, useState } from 'react';
  * remembered). It fades in rather than starting at full volume.
  */
 
-export const TRACK = { title: 'LET IT HAPPEN', src: '/audio/let-it-happen.mp3' };
+export const TRACK = { title: 'LET IT HAPPEN', src: '/audio/slowed-and-muffled.mp3' };
 const VOLUME = 0.35;
 const KEY = 'bg-audio';            // localStorage: 'off' once the visitor pauses it
 
@@ -69,8 +69,8 @@ export const pause = () => {
 export const isPlaying = () => !!el && !el.paused;
 
 /** Seconds into the track where the beat drops, after the slow intro (measured from the waveform). */
-export const BEAT_AT = 9.7;
-/** The swirls start this much before the drop: they take about 1.5 s to fade in and a moment
+export const BEAT_AT = 5.25;
+/** The swirls start this much before the drop: they start at 4.5 s and take about 1.5 s to fade in and a moment
     to grow out from the logo, so they are already turning when the beat lands. */
 export const SWIRL_LEAD = 0.75;
 /** True while the music is playing past its intro (less the lead): the background's swirls follow this. */
