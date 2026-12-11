@@ -43,7 +43,7 @@ export function NowPlaying({ className }: { className?: string }) {
       title={playing ? 'Pause music' : 'Play music'}
     >
       <span className="now-playing__row" aria-hidden>
-        <span className="now-playing__btn">{playing ? '[||]' : '[ >]'}</span>
+        <span className="now-playing__btn">{playing ? '[||]' : '[>]'}</span>
         <span className="now-playing__eq">{eq}</span>
       </span>
       <span className="now-playing__caption" aria-hidden>
