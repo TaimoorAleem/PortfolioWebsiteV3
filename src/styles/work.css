@@ -253,3 +253,18 @@ a.w-name--post:hover { color: var(--c-gold); }
 @media (prefers-reduced-motion: reduce) { .w-soon { animation: none; } }
 .w-call a { color: var(--c-link); text-decoration: underline; text-underline-offset: 3px; }
 .w-call a:hover { color: var(--c-gold); }
+
+/* The play/pause button: no brackets; a dotted square the height of the whole block, the
+   glyph centred in it, beside the three lines (left of them on desktop, right on phones). */
+.now-playing__btn {
+  grid-row: 1 / 4; align-self: center; justify-self: center;
+  width: 38px; height: 38px; display: grid; place-items: center;
+  font-size: 14px; line-height: 1; letter-spacing: -0.08em;
+  border: 1px dotted color-mix(in srgb, var(--c-amber) 65%, transparent);
+  transition: border-color 160ms ease, background 160ms ease, color 160ms ease;
+}
+.now-playing.is-playing .now-playing__btn { background: color-mix(in srgb, var(--c-amber) 8%, transparent); }
+.now-playing:hover .now-playing__btn, .now-playing:focus-visible .now-playing__btn {
+  color: var(--c-amber); border-style: solid; border-color: var(--c-amber);
+}
+.m-now-playing .now-playing__btn { grid-row: 1 / 4; }

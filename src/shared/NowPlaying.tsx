@@ -8,9 +8,9 @@ const still = '.'.repeat(BARS);
 
 /**
  * Now-playing widget for the background music, drawn like the rest of the terminal UI:
- *        NOW PLAYING
- *   [||] LET IT HAPPEN
- *        .::|:..::|::.
+ *   .....  NOW PLAYING
+ *   : || : LET IT HAPPEN
+ *   :....: .::|:..::|::.
  * The whole widget is one play/pause button. The equaliser moves only while it plays, and
  * runs under the track's name, one bar per letter.
  */
@@ -46,7 +46,7 @@ export function NowPlaying({ className }: { className?: string }) {
       title={playing ? 'Pause music' : 'Play music'}
     >
       <span className="now-playing__status" aria-hidden>{playing ? 'NOW PLAYING' : 'PAUSED'}</span>
-      <span className="now-playing__btn" aria-hidden>{playing ? '[||]' : '[>]'}</span>
+      <span className="now-playing__btn" aria-hidden>{playing ? '||' : '>'}</span>
       <span className="now-playing__title" aria-hidden>{TRACK.title}</span>
       <span className="now-playing__eq" style={{ '--bars': BARS } as CSSProperties} aria-hidden>
         {[...eq].map((c, i) => <span key={i}>{c}</span>)}
