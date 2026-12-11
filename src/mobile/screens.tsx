@@ -65,9 +65,9 @@ function Picker({ items, selected, onPick, label }: {
 export const MENU = [
   { id: 'profile', label: 'PROFILE' },
   { id: 'experience', label: 'EXPERIENCE', subs: EXP_TABS },
-  { id: 'projects', label: 'PROJECTS', subs: PROJECT_TABS.map((t) => t.label), isNew: true },
+  { id: 'projects', label: 'PROJECTS', subs: PROJECT_TABS.map((t) => t.label) },
   { id: 'skills', label: 'SKILLS' },
-  { id: 'about', label: 'AWARDS' },
+  { id: 'about', label: 'AWARDS & HONOURS' },
   { id: 'blogs', label: 'BLOGS' },
   { id: 'contact', label: 'CONTACT' },
   { id: 'resume', label: 'RESUME', special: true },
@@ -302,7 +302,7 @@ export function AboutScreen({ s, set, go }: Ctx) {
   const lightbox = useLightbox();
   return (
     <>
-      <Head title="AWARDS" />
+      <Head title="AWARDS & HONOURS" />
       <div className="m-body" style={{ gap: 6 }}>
         <span className="m-award-note">{AWARDS.length} on record / tap a row for the story</span>
         {AWARDS.map((a, i) => {
@@ -311,7 +311,7 @@ export function AboutScreen({ s, set, go }: Ctx) {
           return (
             <div key={`${a.event}-${a.result}`} className={`m-award${open ? ' is-open' : ''}${a.highlight ? ' is-top' : ''}`}>
               <button type="button" className="btn-reset m-award__main" aria-expanded={open} onClick={() => set({ awardIdx: open ? -1 : i })}>
-                <span className="m-award__event">{a.result}</span>
+                <span className="m-award__event">{a.result}{a.isNew && <span className="list-bar__new award-new">NEW</span>}</span>
                 <span className="m-award__result">{a.event}</span>
                 <span className="m-award__meta">{a.year}</span>
               </button>

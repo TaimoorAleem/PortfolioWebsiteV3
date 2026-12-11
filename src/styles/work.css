@@ -241,3 +241,5 @@ a.w-name--post:hover { color: var(--c-gold); }
 .m-now-playing .now-playing__title { grid-column: 1; grid-row: 2; }
 .m-now-playing .now-playing__eq { grid-column: 1; grid-row: 3; }
 .m-now-playing .now-playing__btn { grid-column: 2; grid-row: 2; }
+/* NEW tag after an award's title. */
+.award-new { margin-left: 10px; font-size: 10px; vertical-align: 2px; }

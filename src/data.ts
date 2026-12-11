@@ -122,7 +122,7 @@ export const PROJECTS: Project[] = [
     media: 'Ember', groups: ['hackathons'], images: pics('projects/ember'),
   },
   {
-    id: 'proprio', name: 'Proprio', short: 'Proprio', isNew: true, featured: true,
+    id: 'proprio', name: 'Proprio', short: 'Proprio', featured: true,
     gold: 'ML PIPELINE', blue: 'MLOps and sensor ML',
     desc: [
       { t: 'Recognizes barbell exercises and counts reps from a smartwatch on your wrist. ' }
@@ -439,6 +439,8 @@ export interface Award {
   project?: string;
   /** Show the award title in gold (top results). */
   highlight?: boolean;
+  /** Shows a green NEW tag on the Awards page. */
+  isNew?: boolean;
   /** Icon on the project page: a trophy (default) or a diamond (finalist / placement results). */
   icon?: 'trophy' | 'diamond';
   /** Photos, read from media/awards/<id>/. Click to view them in an overlay. Placeholder until set. */
@@ -484,7 +486,7 @@ export const AWARDS: Award[] = [
     images: pics('awards/genai-genesis-ibm'),
   },
   {
-    event: 'Hack AI x Stan', result: 'Top 6 Finalist', team: 'Vouch team', year: '2026', project: 'vouch', icon: 'diamond',
+    event: 'Hack AI x Stan', result: 'Top 6 Finalist', team: 'Vouch team', year: '2026', project: 'vouch', icon: 'diamond', isNew: true,
     details: "Vouch, an iMessage agent for warm introductions, was one of six finalists at Hack AI x Stan, Canada's most competitive AI hackathon.",
     images: [...pics('awards/hack-ai-top-6'), pic('projects/vouch')].filter((x): x is string => !!x),
   },

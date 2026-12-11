@@ -307,7 +307,7 @@ export function DAwards({ s, set, go }: DCtx) {
                 onFocus={() => set({ awardIdx: i })}
               >
                 <div className="d-award__main">
-                  <span className="d-award__event">{a.result}</span>
+                  <span className="d-award__event">{a.result}{a.isNew && <span className="list-bar__new award-new">NEW</span>}</span>
                   <span className="d-award__result">{a.event}</span>
                   <span className="d-award__year">{a.year}</span>
                 </div>

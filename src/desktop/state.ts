@@ -35,9 +35,9 @@ export const EXP_TABS = ['Professional', 'Leadership'];
 export const D_MENU = [
   { id: 'profile', label: 'PROFILE' },
   { id: 'experience', label: 'EXPERIENCE', subs: EXP_TABS },
-  { id: 'projects', label: 'PROJECTS', subs: PROJECT_TABS.map((t) => t.label), isNew: true },
+  { id: 'projects', label: 'PROJECTS', subs: PROJECT_TABS.map((t) => t.label) },
   { id: 'skills', label: 'SKILLS' },
-  { id: 'about', label: 'AWARDS' },
+  { id: 'about', label: 'AWARDS & HONOURS' },
   { id: 'blogs', label: 'BLOGS' },
   { id: 'contact', label: 'CONTACT' },
   { id: 'resume', label: 'RESUME', special: true },
@@ -90,7 +90,7 @@ export function dFromHash(hash: string, cur: DState): Partial<DState> {
 
 export const D_TITLES: Partial<Record<DScreen, string>> = {
   profile: 'PROFILE', experience: 'CAMPAIGN', leadership: 'MULTIPLAYER', projects: 'PROJECTS',
-  skills: 'LOADOUT CONFIG', awards: 'AWARDS', blogs: 'DEV LOGS', contact: 'COMMS', resume: 'RESUME',
+  skills: 'LOADOUT CONFIG', awards: 'AWARDS & HONOURS', blogs: 'DEV LOGS', contact: 'COMMS', resume: 'RESUME',
 };
 
 export const D_SCENE: Record<DScreen, 'A' | 'B' | 'C'> = {
