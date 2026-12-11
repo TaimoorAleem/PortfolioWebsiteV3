@@ -100,7 +100,23 @@ export function VortexBackdrop() {
       return true;
     };
 
-    const COLOURS = [ink, red, amber, gold];
+    // The wake's colours drift as it travels: right behind the logo the two flanks are the
+    // site's red-orange and amber; further down one turns through magenta to blue and the
+    // other through rose to purple. Gold still marks the densest cores.
+    const SHADES = 6;
+    const hsl = (h: number, sat: number, l: number) => `hsl(${((h % 360) + 360) % 360} ${sat}% ${l}%)`;
+    const ramp = (h0: number, h1: number, s0: number, s1: number, l0: number, l1: number) =>
+      Array.from({ length: SHADES - 1 }, (_, k) => {
+        const t = (k + 1) / SHADES;
+        return hsl(h0 + (h1 - h0) * t, s0 + (s1 - s0) * t, l0 + (l1 - l0) * t);
+      });
+    const COLOURS = [
+      ink,
+      red, ...ramp(11, -130, 100, 100, 61, 68),      // red-orange -> magenta -> blue (230)
+      amber, ...ramp(36, -90, 100, 95, 55, 72),     // amber -> rose -> purple (270)
+      gold,
+    ];
+    const A0 = 1, B0 = 1 + SHADES, GOLD = 1 + 2 * SHADES;
     const font = `${FONT_PX}px ${fontFamily}`;
 
     let w = 0, h = 0, cols = 0, rows = 0;
@@ -312,7 +328,8 @@ export function VortexBackdrop() {
             else if (raw > 0.84) glyph = G_PLUS;
             // Mostly ink; the two flanks' dye shows its own colour where it is thick.
             // The wake keeps its flank colour however thin it gets; gold marks the densest cores.
-            colour = raw > 0.95 ? 3 : a > b ? 1 : 2;
+            const shade = Math.min(SHADES - 1, Math.floor(SHADES * smooth(BODY_X + 25, BODY_X + 170, sx + 6 * Math.sin(sy * 0.21))));
+            colour = raw > 0.95 ? GOLD : (a > b ? A0 : B0) + shade;
             ctx.globalAlpha = wakeAlpha * reveal;
           } else {
             // A shallow line climbs through a row of cells: low, middle, then high in the
