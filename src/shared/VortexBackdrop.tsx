@@ -203,6 +203,15 @@ export function VortexBackdrop() {
         const v = (SWAY * sig * mixAt(sx)) / (1 + out * out);
         return SWAY_MAX * Math.tanh(v / SWAY_MAX);
       };
+      /** 1 where the grey lines may show, 0 inside the swirls (which have none of their own). */
+      const clearAt = (sx: number, sy: number) => {
+        if (!swaying || sx < 0 || sx >= NX - 1) return 1;
+        const x0 = sx | 0, tx = sx - x0;
+        const hw = swayHw[x0] * (1 - tx) + swayHw[x0 + 1] * tx;
+        const within = 1 - smooth(hw - 3, hw + 5, Math.abs(sy - BODY_Y));
+        // Right by the logo the lines still split around it.
+        return 1 - within * mixAt(sx) * Math.min(1, wakeGain) * smooth(BODY_X + 6, BODY_X + 24, sx);
+      };
 
       /** Streak-line dye of the open current at a screen point (solver near the logo, formula elsewhere). */
       const lineAt = (qx: number, qy: number) => {
@@ -269,7 +278,7 @@ export function VortexBackdrop() {
           // The coloured swirls only show while the music's beat is on (see wakeGain).
           const wakeAlpha = heat < 0.14 || wakeGain <= 0 ? 0 : (0.1 + 0.34 * heat) * wakeGain * liveGain;
           // Open-current lines: always present, opacity rising with the travelling band.
-          const lineAlpha = c < 0.19 ? 0 : (0.05 + 0.3 * Math.min(1, c)) * liveGain;
+          const lineAlpha = c < 0.19 ? 0 : (0.05 + 0.3 * Math.min(1, c)) * liveGain * clearAt(sx, sy);
           if (wakeAlpha === 0 && lineAlpha === 0) continue;
 
           // Glyph from the local heading on screen (y runs down).
