@@ -326,6 +326,8 @@ export interface Chapter {
   video?: { id: string; label: string };
   /** Second column: events organized, newest first. */
   events?: { name: string; date: string; note?: string; href?: string }[];
+  /** Not happened yet: a COMING SOON tag shows beside the name. */
+  soon?: boolean;
   /** The chapter's numbers, shown big at the top: the few figures that say the most. */
   stats?: Figure[];
 }
@@ -552,11 +554,9 @@ export const LEADERSHIP: Chapter[] = [
     images: pics('leadership/visionhacks'),
     name: 'VisionHacks', num: '05', company: 'VISIONHACKS', section: 'COMMAND LOG',
     meta: 'Jan 30, 2027 / Sheridan College, Oakville',
+    soon: true,
     cards: [
       ['EVENT', "Ontario's largest computer vision hackathon."],
-      ['-', 'Coming soon.'],
-      ['-', 'Coming soon.'],
-      ['-', 'Coming soon.'],
     ],
     btn: { label: 'VISIONHACKS WEBSITE', href: 'https://www.visionhacks.com/' },
   },
@@ -849,6 +849,7 @@ export const SOCIAL = {
   spotify: 'https://open.spotify.com/user/jrlooyy8uvskrw9b4fqugh32o',
   youtube: 'https://youtube.com/@taimoorrr',
   strava: 'https://strava.app.link/fI1Nj7S127b',
+  vsco: 'https://vsco.co/taimooraleem',
 };
 
 /** Icon links under the profile portrait. */
@@ -879,7 +880,7 @@ export const HOBBY_PHOTOS = false;
 
 export const HOBBIES: Hobby[] = [
   { label: 'Running', href: SOCIAL.strava, site: 'Strava' },
-  { label: 'Sports', items: [{ name: 'Cricket' }, { name: 'Squash' }] },
+  { label: 'Photography', href: SOCIAL.vsco, site: 'VSCO' },
   {
     label: 'Gaming', href: SOCIAL.youtube, site: 'YouTube',
     items: [
@@ -890,7 +891,7 @@ export const HOBBIES: Hobby[] = [
     label: 'Music', href: SOCIAL.spotify, site: 'Spotify',
     items: [{ name: 'Indie Rock' }, { name: 'Metal Rock' }, { name: 'Psychedelic Rock' }],
   },
-  { label: 'Piano', images: pics('hobbies/piano') },
+  { label: 'Sports', items: [{ name: 'Cricket' }, { name: 'Squash' }] },
   { label: 'Cooking', images: [] }
 ];
 

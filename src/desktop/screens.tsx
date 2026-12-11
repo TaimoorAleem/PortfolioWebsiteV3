@@ -250,7 +250,8 @@ function DChapters({ set, go, list, idx, tab }: DCtx & { list: Chapter[]; idx: n
             </span>
             <div className="w-head__text">
               <h2 className={e.company.length > 22 ? 'w-name w-name--long' : 'w-name'}>{e.company}</h2>
-              {role && <span className="w-tag">{role}</span>}
+              {e.soon && <span className="w-soon">COMING SOON</span>}
+            {role && <span className="w-tag">{role}</span>}
               {rest && <span className="w-meta">{rest}</span>}
             </div>
             {e.btn && <CutCornerButton href={e.btn.href} disabled={!e.btn.href}>{e.btn.label}</CutCornerButton>}

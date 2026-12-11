@@ -258,6 +258,7 @@ export function ExperienceScreen({ s, set }: Ctx) {
           </span>
           <div className="w-head__text">
             <h2 className="w-name">{e.company}</h2>
+            {e.soon && <span className="w-soon">COMING SOON</span>}
             {role && <span className="w-tag">{role}</span>}
             {rest && <span className="w-meta">{rest}</span>}
           </div>

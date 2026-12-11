@@ -243,3 +243,11 @@ a.w-name--post:hover { color: var(--c-gold); }
 .m-now-playing .now-playing__btn { grid-column: 2; grid-row: 2; }
 /* NEW tag after an award's title. */
 .award-new { margin-left: 10px; font-size: 10px; vertical-align: 2px; }
+/* A chapter that hasn't happened yet. */
+.w-soon {
+  align-self: flex-start; padding: 2px 8px; font-family: var(--f-ui); font-size: 10.5px; line-height: 16px; letter-spacing: 0.16em;
+  color: var(--c-gold); border: 1px dotted color-mix(in srgb, var(--c-gold) 70%, transparent);
+  animation: w-soon 2.4s ease-in-out infinite;
+}
+@keyframes w-soon { 50% { opacity: 0.45; } }
+@media (prefers-reduced-motion: reduce) { .w-soon { animation: none; } }
