@@ -539,10 +539,10 @@
 /* Chapter intro (what the company makes), above the log. */
 .d-exp__intro { margin: 0 0 4px; max-width: 760px; font-size: 13.5px; line-height: 21px; color: var(--c-text); }
 .m-exp__intro { margin: 0; color: var(--c-text); }
-/* Home roles and the LATEST heading: a soft orange (halfway between the red-orange accent and
-   amber, eased toward the muted text) instead of yellow. */
+/* Home roles and the LATEST heading: yellow, eased toward the muted text so it sits a step
+   below the bright yellow of awards and names. */
 .d-hero__roles span:not(.d-hero__sep), .m-hero__role span, .d-latest .section-header, .m-latest .section-header {
-  color: color-mix(in oklch, color-mix(in oklch, var(--c-accent) 50%, var(--c-amber)) 80%, var(--c-muted));
+  color: color-mix(in oklch, var(--c-gold) 80%, var(--c-muted));
 }
 
 /* Logo: >TA_ - a terminal prompt in place of the boxed initials. */
@@ -660,7 +660,7 @@
   border: 1px dotted color-mix(in srgb, var(--c-hair) 70%, transparent);
 }
 .d-latest .news-panel__list, .m-latest .news-panel__list {
-  --pane-edge: color-mix(in oklch, color-mix(in oklch, var(--c-accent) 50%, var(--c-amber)) 80%, var(--c-muted));
+  --pane-edge: var(--c-gold);
 }
 .d-latest .news-panel__list > li + li, .m-latest .news-panel__list > li + li,
 .m-now .news-panel__list > li + li {
