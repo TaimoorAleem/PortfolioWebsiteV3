@@ -97,7 +97,6 @@ export function HomeScreen(ctx: Ctx) {
       <div className="m-hero">
         <h1 className="m-hero__name">TAIMOOR<br />ALEEM<span className="term-cursor" aria-hidden>_</span></h1>
         <div className="m-hero__roles">
-          <div className="m-hero__rule" />
           <div className="m-hero__role"><span>SOFTWARE ENGINEER</span><span>COMMUNITY BUILDER</span></div>
         </div>
         <NowPlaying className="m-now-playing" />

@@ -5,7 +5,8 @@ import { beatIsOn, isPlaying } from './backgroundAudio';
 /**
  * Animated ASCII backdrop: a real (if coarse) fluid simulation of a current sweeping across
  * the page on the diagonal, from the top-right corner to the bottom-left, and running into
- * the [TA] logo on the way.
+ * the [TA] logo on the way. Phones have no logo: there the current runs from the top-left
+ * corner to the bottom-right, past a logo-sized spot in that corner.
  *
  * - The flow is a D2Q9 lattice-Boltzmann solver (vortexFlow.ts) on a strip of grid laid
  *   along the diagonal. The logo's own box, at its true size and angle, is the solid body.
@@ -70,6 +71,8 @@ export function VortexBackdrop() {
     // The body on screen, in canvas px: centre and half-size of the logo's box.
     let bx = 0, by = 0, bhw = 22, bhh = 22;
     let seen = false;
+    // Phones run the current the other way: top-left corner to bottom-right.
+    let mirror = false;
     let shape = '';
 
     /** Re-reads where the body is and, if its outline in the flow changed, reshapes it. */
@@ -80,18 +83,19 @@ export function VortexBackdrop() {
         bx = logo.left + logo.width / 2 - c.left;
         by = logo.top + logo.height / 2 - c.top;
         bhw = logo.width / 2; bhh = logo.height / 2;
-        seen = true;
+        seen = true; mirror = false;
       } else if (!seen || !document.querySelector('.d-stage')) {
-        // No logo (phones): a logo-sized spot tucked into the top-right corner.
+        // No logo (phones): a logo-sized spot tucked into the top-left corner.
         bhw = 22; bhh = 22;
-        bx = c.width - 20 - bhw;
+        mirror = true;
+        bx = 20 + bhw;
         by = 20 + bhh;
       }
       if (w < 2 || h < 2) return;
       const diag = Math.hypot(w, h);
       // Only rebuild the body when its proportions or the diagonal's angle really change.
-      const key = `${Math.round((Math.atan2(h, w) * 180) / Math.PI / 3)}:${Math.round((bhw / bhh) * 5)}`;
-      if (key !== shape) { shape = key; flow.setBody(bhw, bhh, -w / diag, h / diag); }
+      const key = `${mirror}:${Math.round((Math.atan2(h, w) * 180) / Math.PI / 3)}:${Math.round((bhw / bhh) * 5)}`;
+      if (key !== shape) { shape = key; flow.setBody(bhw, bhh, (mirror ? w : -w) / diag, h / diag); }
     };
 
     const resize = () => {
@@ -138,9 +142,11 @@ export function VortexBackdrop() {
       ctx.textAlign = 'center';
       let inked = -1;
 
-      // Downstream on screen: along the viewport diagonal, top-right to bottom-left.
+      // Downstream on screen: along the viewport diagonal, top-right to bottom-left
+      // (top-left to bottom-right on phones).
       const diag = Math.hypot(w, h);
-      const dx = -w / diag, dy = h / diag;
+      const dx = (mirror ? w : -w) / diag, dy = h / diag;
+      const startX = mirror ? 0 : w;              // the corner the current comes in from
       const px = -dy, py = dx;                    // across the stream (grid +y)
       // Screen px per lattice cell: the body is exactly the logo's box, unless the grid
       // would then stop short of the far corner.
@@ -175,7 +181,7 @@ export function VortexBackdrop() {
         for (let col = 0; col < cols; col++) {
           const x = (col + 0.5) * CELL_W;
           // Nothing exists ahead of the front of the arriving current.
-          const reveal = 1 - smooth(arrived - 110, arrived, dx * (x - w) + dy * y);
+          const reveal = 1 - smooth(arrived - 110, arrived, dx * (x - startX) + dy * y);
           if (reveal <= 0) continue;
           const rx = x - bx, ry = y - by;
           const sx = BODY_X + (dx * rx + dy * ry) / cell;

@@ -181,7 +181,7 @@
 
 /* Home: name and roles start in line with the menu labels (past the "> " caret). */
 .d-hero { padding-left: calc(20px * 1.2); }
-.m-hero__roles { margin-left: -18px; }
+.m-hero__roles { margin-left: 0; }
 /* Profile portrait opens full size. */
 .is-zoom { cursor: zoom-in; display: block; padding: 0; }
 
