@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { TRACK, useBackgroundAudio } from './backgroundAudio';
 
-const BARS = 14;
+// One bar per letter of the track's name, so the bars span exactly the name beneath them.
+const BARS = TRACK.title.length;
 const LEVELS = ' .:|';
 const still = '.'.repeat(BARS);
 
@@ -9,7 +10,9 @@ const still = '.'.repeat(BARS);
  * Now-playing widget for the background music, drawn like the rest of the terminal UI:
  *   [||] |:.:||.:|:.|:
  *   NOW PLAYING: LET IT HAPPEN
- * The whole widget is one play/pause button. The equaliser moves only while it plays.
+ * The whole widget is one play/pause button. The equaliser moves only while it plays, and
+ * sits over the track's name: a two-column grid, the button over "NOW PLAYING:" and the
+ * bars, spread evenly, over the name.
  */
 export function NowPlaying({ className }: { className?: string }) {
   const { playing, toggle } = useBackgroundAudio();
@@ -42,13 +45,12 @@ export function NowPlaying({ className }: { className?: string }) {
       aria-label={playing ? `Pause background music: ${TRACK.title}` : `Play background music: ${TRACK.title}`}
       title={playing ? 'Pause music' : 'Play music'}
     >
-      <span className="now-playing__row" aria-hidden>
-        <span className="now-playing__btn">{playing ? '[||]' : '[>]'}</span>
-        <span className="now-playing__eq">{eq}</span>
+      <span className="now-playing__btn" aria-hidden>{playing ? '[||]' : '[>]'}</span>
+      <span className="now-playing__eq" aria-hidden>
+        {[...eq].map((c, i) => <span key={i}>{c}</span>)}
       </span>
-      <span className="now-playing__caption" aria-hidden>
-        {playing ? 'NOW PLAYING' : 'PAUSED'}: {TRACK.title}
-      </span>
+      <span className="now-playing__caption" aria-hidden>{playing ? 'NOW PLAYING' : 'PAUSED'}:&nbsp;</span>
+      <span className="now-playing__caption now-playing__title" aria-hidden>{TRACK.title}</span>
     </button>
   );
 }

@@ -206,3 +206,10 @@ a.w-name--post:hover { color: var(--c-gold); }
 [data-inner] .player-block--link:hover .vortex-sphere img { opacity: 0.5; }
 /* Profile: the current role in the same amber as the hobby cards' rules and links. */
 .role-now { color: var(--c-amber); }
+
+/* Now playing: a 2x2 grid. The button sits over "NOW PLAYING:", and the bars are spread
+   across exactly the width of the track's name under them. */
+.now-playing { display: inline-grid; grid-template-columns: auto auto; align-items: baseline; justify-content: start; }
+.d-now-playing { justify-content: end; }
+.now-playing__btn { height: 24px; line-height: 24px; justify-self: start; }
+.now-playing__eq { display: flex; justify-content: space-between; height: 24px; line-height: 24px; letter-spacing: 0; }
