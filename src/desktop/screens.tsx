@@ -13,6 +13,7 @@ import { Gallery, Hobbies } from '../shared/Hobbies';
 import { useLightbox } from '../shared/Lightbox';
 import { NewsPanel } from '../shared/NewsPanel';
 import { NowPanel } from '../shared/NowPanel';
+import { CountUp, Scramble, useProximity } from '../shared/fx';
 import { D_MENU, EXP_TABS, openProjectPatch, skillRows, titleCase, type DState } from './state';
 
 export interface DCtx {
@@ -57,7 +58,7 @@ export function DHome({ s, set, activate, go }: DCtx) {
       />
 
       <div className="d-hero">
-        <h1 className="d-hero__name">TAIMOOR ALEEM</h1>
+        <h1 className="d-hero__name"><Scramble text="TAIMOOR ALEEM" duration={700} once="ta_fx_name" /></h1>
         <div className="d-hero__roles">
           <span>SOFTWARE ENGINEER</span>
           <span className="d-hero__sep" aria-hidden>/</span>
@@ -140,6 +141,7 @@ export function DProjects({ s, set, go }: DCtx) {
   const pi = Math.min(s.projIdx, Math.max(0, ids.length - 1));
   const p = ids.length ? projectById(ids[pi])! : null;
   const lightbox = useLightbox();
+  const prox = useProximity<HTMLOListElement>();
   return (
     <div className="d-screen">
       <div className="d-tabs">
@@ -152,7 +154,7 @@ export function DProjects({ s, set, go }: DCtx) {
       </div>
       <div className="w-page">
         {/* The index: numbered names, the chosen one marked like the home menu. */}
-        <ol className="w-index" aria-label="Projects">
+        <ol className="w-index" aria-label="Projects" ref={prox}>
           {ids.map((id, i) => {
             const q = projectById(id)!;
             const n = projectAwards(id).length;
@@ -215,6 +217,7 @@ function DChapters({ set, go, list, idx, tab }: DCtx & { list: Chapter[]; idx: n
   const pick = (i: number) => set(tab === 0 ? { expIdx: i } : { leadIdx: i });
   const { role, rest } = chapterMeta(e);
   const photos = chapterSlides(e);
+  const prox = useProximity<HTMLOListElement>();
   return (
     <div className="d-screen">
       <div className="d-tabs">
@@ -227,7 +230,7 @@ function DChapters({ set, go, list, idx, tab }: DCtx & { list: Chapter[]; idx: n
       </div>
       <div className="w-page">
         {/* The timeline: one node per chapter, newest first. */}
-        <ol className="w-index w-index--time" aria-label={tab === 0 ? 'Chapters' : 'Leadership roles'}>
+        <ol className="w-index w-index--time" aria-label={tab === 0 ? 'Chapters' : 'Leadership roles'} ref={prox}>
           {list.map((x, i) => (
             <li key={x.name}>
               <button
@@ -293,7 +296,7 @@ export function DAwards({ s, set, go }: DCtx) {
   return (
     <div className="d-screen">
       <div className="d-tabs d-awards__top">
-        <div className="d-awards__tab">ON RECORD / {AWARDS.length}</div>
+        <div className="d-awards__tab"><span>ON RECORD / <CountUp value={String(AWARDS.length)} /></span></div>
       </div>
       <div className="d-awards">
         <div className="d-award-list" style={{ '--n': AWARDS.length } as CSSProperties} onMouseLeave={() => set({ awardIdx: -1 })}>
@@ -438,7 +441,7 @@ export function DProfile({ s, go }: DCtx) {
         <div className="d-prof__stats">
           {p.stats.map((st) => (
             <div key={st.label} className="d-pstat">
-              <span className="d-pstat__value">{st.value}</span>
+              <span className="d-pstat__value"><CountUp value={st.value} /></span>
               <span className="d-pstat__label">{st.label}</span>
               <span className="d-pstat__caption">{st.caption}</span>
               <Meter lit={st.meter} />
@@ -504,10 +507,11 @@ export function DBlogs({ s, set, go }: DCtx) {
   const lightbox = useLightbox();
   const cover = blogCover(b);
   const related = b.project ? projectById(b.project) : undefined;
+  const prox = useProximity<HTMLOListElement>();
   return (
     <div className="d-screen">
       <div className="w-page">
-        <ol className="w-index" aria-label="Posts">
+        <ol className="w-index" aria-label="Posts" ref={prox}>
           {BLOGS.map((x, i) => (
             <li key={x.id}>
               <button

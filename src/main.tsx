@@ -13,6 +13,8 @@ import './styles/cut.css';
 import './styles/ascii.css';
 import './styles/polish.css';
 import './styles/work.css';
+import './styles/boot.css';
+import './styles/fx.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
-import { LoadingBar, PlayerBlock, PromptBar, type Prompt } from '../components';
+import { PlayerBlock, PromptBar, type Prompt } from '../components';
 import { desktopGlows } from '../theme/glowLayout';
+import { Boot } from '../shared/Boot';
 import { VortexBackdrop } from '../shared/VortexBackdrop';
 import { NowPlaying } from '../shared/NowPlaying';
 import { startBackgroundAudio } from '../shared/backgroundAudio';
+import { Scramble, TargetCursor, useMagnet } from '../shared/fx';
 import { AWARDS, BLOGS, EMAIL, EXPERIENCE, LEADERSHIP, LINKS, projectById, projectSlides, tabIds } from '../data';
 import {
   DAwards, DBlogs, DContact, DExperience, DHome, DLeadership, DProfile, DProjects, DResume, DSkills, FIELDS,
@@ -38,8 +40,8 @@ export function DesktopApp({ grain = true, bootScreen = true }: { grain?: boolea
   const [loading, setLoading] = useState(() => {
     if (!bootScreen || reducedMotion()) return false;
     try {
+      // Only read here: the boot screen marks itself seen when it ends (React may run this twice).
       if (sessionStorage.getItem('ta_booted') === '1') return false;
-      sessionStorage.setItem('ta_booted', '1');
     } catch { /* storage blocked */ }
     return true;
   });
@@ -47,6 +49,9 @@ export function DesktopApp({ grain = true, bootScreen = true }: { grain?: boolea
   const ref = useRef(s);
   ref.current = s;
   const timer = useRef<number>();
+  // The sphere logo leans towards a nearby pointer.
+  const player = useRef<HTMLDivElement>(null);
+  useMagnet(player, '.vortex-sphere');
 
   // Background music: starts on the visitor's first interaction unless they switched it off.
   useEffect(() => { startBackgroundAudio(); }, []);
@@ -57,11 +62,6 @@ export function DesktopApp({ grain = true, bootScreen = true }: { grain?: boolea
     return () => window.removeEventListener('resize', fit);
   }, []);
 
-  useEffect(() => {
-    if (!loading) return;
-    const t = window.setTimeout(() => setLoading(false), 900);
-    return () => window.clearTimeout(t);
-  }, [loading]);
 
   const set = useCallback((patch: Partial<DState>) => setS((v) => ({ ...v, ...patch })), []);
 
@@ -256,12 +256,12 @@ export function DesktopApp({ grain = true, bootScreen = true }: { grain?: boolea
         <div className="d-frame" style={frameStyle}>
           {title && (
             <>
-              <h1 className="d-title">{title}</h1>
+              <h1 className="d-title"><Scramble text={title} /></h1>
               <div className="d-title-hair" />
             </>
           )}
 
-          <div className="d-player">
+          <div className="d-player" ref={player}>
             <PlayerBlock
               onClick={() => go({ screen: 'profile' })}
               hideXp
@@ -287,17 +287,9 @@ export function DesktopApp({ grain = true, bootScreen = true }: { grain?: boolea
           </div>
         )}
 
-        {loading && (
-          <div className="d-boot" onClick={() => setLoading(false)}>
-            <div className="d-frame" style={frameStyle}>
-              <div className="d-boot__title">BOOTING PROFILE</div>
-              <div className="d-boot__hair" />
-              <div className="d-boot__bar"><LoadingBar /></div>
-              <div className="d-boot__tip"><span>TIP:</span> Use the arrow keys and Enter to navigate, just like the menus.</div>
-            </div>
-          </div>
-        )}
+        {loading && <Boot onDone={() => setLoading(false)} />}
       </div>
+      <TargetCursor />
     </div>
   );
 }

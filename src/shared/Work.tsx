@@ -1,6 +1,7 @@
 import { useState, type CSSProperties } from 'react';
 import { Diamond, Trophy } from '../components';
 import { AWARDS, projectAwards, type Award, type Figure } from '../data';
+import { CountUp, Scramble } from './fx';
 
 /**
  * Building blocks shared by the Projects and Experience pages (desktop and phone).
@@ -15,7 +16,7 @@ export function Figures({ items, className }: { items: Figure[]; className?: str
     <div className={className ? `w-figs ${className}` : 'w-figs'} style={{ '--n': items.length } as CSSProperties}>
       {items.map((f) => (
         <div key={f.label} className="w-fig">
-          <span className="w-fig__value">{f.value}</span>
+          <span className="w-fig__value"><CountUp value={f.value} /></span>
           <span className="w-fig__label">{f.label}</span>
           {f.caption && <span className="w-fig__caption">{f.caption}</span>}
         </div>
@@ -51,7 +52,8 @@ export function Highlights({ items, label }: { items: [string, string][]; label:
           </button>
         ))}
       </div>
-      <p className="w-hl__line" role="tabpanel">{items[i][1]}</p>
+      {/* The sentence scrambles in when the chip changes (not when the block first shows). */}
+      <p className="w-hl__line" role="tabpanel"><Scramble text={items[i][1]} duration={300} initial={false} /></p>
     </div>
   );
 }

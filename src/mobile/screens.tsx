@@ -14,6 +14,7 @@ import { useLightbox } from '../shared/Lightbox';
 import { NewsPanel } from '../shared/NewsPanel';
 import { NowPlaying } from '../shared/NowPlaying';
 import { NowPanel } from '../shared/NowPanel';
+import { CountUp, Scramble } from '../shared/fx';
 import { EXP_TABS, currentProjectId, openProject, type AppState } from './state';
 
 export interface Ctx {
@@ -27,7 +28,7 @@ export interface Ctx {
 function Head({ title }: { title: string }) {
   return (
     <div className="m-head">
-      <h1 className="m-title">{title}</h1>
+      <h1 className="m-title"><Scramble text={title} /></h1>
       <div className="m-hair" />
     </div>
   );
@@ -98,7 +99,7 @@ export function HomeScreen(ctx: Ctx) {
       {/* The music player heads the page: name and bars on the left, the button on their right. */}
       <NowPlaying className="m-now-playing" />
       <div className="m-hero">
-        <h1 className="m-hero__name">TAIMOOR<br />ALEEM</h1>
+        <h1 className="m-hero__name"><Scramble text={'TAIMOOR\nALEEM'} duration={700} once="ta_fx_name" /></h1>
         <div className="m-hero__roles">
           <div className="m-hero__role"><span>SOFTWARE ENGINEER</span><span>COMMUNITY BUILDER</span></div>
         </div>
@@ -306,7 +307,7 @@ export function AboutScreen({ s, set, go }: Ctx) {
     <>
       <Head title="AWARDS & HONOURS" />
       <div className="m-body" style={{ gap: 6 }}>
-        <span className="m-award-note">{AWARDS.length} on record / tap a row for the story</span>
+        <span className="m-award-note"><CountUp value={String(AWARDS.length)} /> on record / tap a row for the story</span>
         {AWARDS.map((a, i) => {
           const open = i === s.awardIdx;
           const slides = awardSlides(a);
@@ -410,7 +411,7 @@ export function ProfileScreen({ s, go }: Ctx) {
         <div className="m-pstats">
           {p.stats.map((st) => (
             <div key={st.label} className="m-pstat">
-              <span className="m-pstat__value">{st.value}</span>
+              <span className="m-pstat__value"><CountUp value={st.value} /></span>
               <span className="m-pstat__label">{st.label}</span>
               <span className="m-pstat__caption">{st.caption}</span>
               <Meter lit={st.meter} />

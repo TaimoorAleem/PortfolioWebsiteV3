@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { LoadingScreen, MobilePromptBar } from '../components';
+import { MobilePromptBar } from '../components';
 import { mobileGlows } from '../theme/glowLayout';
+import { Boot } from '../shared/Boot';
 import { VortexBackdrop } from '../shared/VortexBackdrop';
 import { Sphere } from '../components/PlayerTag';
 import { startBackgroundAudio } from '../shared/backgroundAudio';
+import { usePhoneFx } from '../shared/fx';
 import { INITIAL, PARENT, fromHash, toHash, type AppState, type ScreenId } from './state';
 import {
   AboutScreen, BlogsScreen, ContactScreen, ExperienceScreen, HomeScreen, MENU, ProfileScreen, ProjectsScreen,
@@ -47,8 +49,8 @@ export function MobileApp({ routing = true, boot = routing, initial }: MobileApp
   const [loading, setLoading] = useState(() => {
     if (!boot || reducedMotion()) return false;
     try {
+      // Only read here: the boot screen marks itself seen when it ends (React may run this twice).
       if (sessionStorage.getItem('ta_booted') === '1') return false;
-      sessionStorage.setItem('ta_booted', '1');
     } catch { /* storage blocked: still show it once */ }
     return true;
   });
@@ -60,11 +62,6 @@ export function MobileApp({ routing = true, boot = routing, initial }: MobileApp
   // Background music: starts on the visitor's first interaction unless they switched it off.
   useEffect(() => { startBackgroundAudio(); }, []);
 
-  useEffect(() => {
-    if (!loading) return;
-    const t = window.setTimeout(() => setLoading(false), 900);
-    return () => window.clearTimeout(t);
-  }, [loading]);
 
   const set = useCallback((patch: Partial<AppState>) => setS((v) => ({ ...v, ...patch })), []);
 
@@ -146,6 +143,8 @@ export function MobileApp({ routing = true, boot = routing, initial }: MobileApp
   // The whole screen scrolls now (footer included), so each new page starts at the top.
   const screenRef = useRef<HTMLDivElement>(null);
   useEffect(() => { screenRef.current?.scrollTo({ top: 0 }); }, [s.screen]);
+  // Dithered scroll edges, section reveals and photo reveals.
+  usePhoneFx(screenRef);
 
   const scene = sceneFor(s);
   const Screen = SCREENS[s.screen];
@@ -164,7 +163,7 @@ export function MobileApp({ routing = true, boot = routing, initial }: MobileApp
         </main>
         <MobilePromptBar onBack={s.screen === 'home' ? undefined : back} />
       </div>
-      {loading && <LoadingScreen onSkip={() => setLoading(false)} />}
+      {loading && <Boot phone onDone={() => setLoading(false)} />}
     </div>
   );
 }

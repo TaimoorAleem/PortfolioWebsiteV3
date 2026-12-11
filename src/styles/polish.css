@@ -706,12 +706,7 @@
 }
 .d-latest .news-panel__list > li + li, .m-latest .news-panel__list > li + li,
 .m-now .news-panel__list > li + li { border-top-color: color-mix(in srgb, var(--c-ghost) 90%, transparent); }
-.d-latest .news-row__media img, .m-latest .news-row__media img {
-  filter: brightness(0.78) saturate(0.85);
-  transition: filter 200ms ease;
-}
-.d-latest .news-row:hover .news-row__media img, .d-latest .news-row:focus-visible .news-row__media img,
-.m-latest .news-row:active .news-row__media img { filter: none; }
+/* LATEST thumbnails: the halftone treatment in fx.css replaced the old dimming. */
 .d-news .news-row__desc, .m-now .news-row__desc { color: var(--c-faint); }
 
 /* ACTIVE QUESTS, more discreet: two quests, smaller type, a narrower pane that only

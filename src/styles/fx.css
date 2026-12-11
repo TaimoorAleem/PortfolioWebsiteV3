@@ -1,0 +1,172 @@
+/* ============================================================================
+   EFFECTS (src/shared/fx.tsx)
+
+   Count-up figures, text that resolves out of the background's glyphs, the bracket
+   cursor, index rows that brighten near the pointer, halftoned photos, and on phones
+   the dithered scroll edges and section reveals. Each one ends in the plain page:
+   under prefers-reduced-motion the final state shows at once.
+   ========================================================================== */
+
+:root {
+  /* An ordered-dither ramp, 8 x 40px in 2px cells: thin at the top, solid at the bottom. */
+  --fx-dither-up: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='8' height='40' shape-rendering='crispEdges'><path d='M0 0h2v2h-2zM0 4h2v2h-2zM0 8h2v2h-2zM4 10h2v2h-2zM0 12h2v2h-2zM4 14h2v2h-2zM0 16h2v2h-2zM4 18h2v2h-2zM4 16h2v2h-2zM0 18h2v2h-2zM0 20h2v2h-2zM4 22h2v2h-2zM4 20h2v2h-2zM0 22h2v2h-2zM0 24h2v2h-2zM4 26h2v2h-2zM4 24h2v2h-2zM0 26h2v2h-2zM2 24h2v2h-2zM6 26h2v2h-2zM0 28h2v2h-2zM4 30h2v2h-2zM4 28h2v2h-2zM0 30h2v2h-2zM2 28h2v2h-2zM6 30h2v2h-2zM0 32h2v2h-2zM4 34h2v2h-2zM4 32h2v2h-2zM0 34h2v2h-2zM2 32h2v2h-2zM6 34h2v2h-2zM6 32h2v2h-2zM0 36h2v2h-2zM4 38h2v2h-2zM4 36h2v2h-2zM0 38h2v2h-2zM2 36h2v2h-2zM6 38h2v2h-2zM6 36h2v2h-2z'/></svg>");
+  /* The same ramp upside down: solid at the top, thinning out downwards. */
+  --fx-dither-down: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='8' height='40' shape-rendering='crispEdges'><path d='M0 0h2v2h-2zM4 2h2v2h-2zM4 0h2v2h-2zM0 2h2v2h-2zM2 0h2v2h-2zM6 2h2v2h-2zM6 0h2v2h-2zM0 4h2v2h-2zM4 6h2v2h-2zM4 4h2v2h-2zM0 6h2v2h-2zM2 4h2v2h-2zM6 6h2v2h-2zM6 4h2v2h-2zM0 8h2v2h-2zM4 10h2v2h-2zM4 8h2v2h-2zM0 10h2v2h-2zM2 8h2v2h-2zM6 10h2v2h-2zM0 12h2v2h-2zM4 14h2v2h-2zM4 12h2v2h-2zM0 14h2v2h-2zM2 12h2v2h-2zM6 14h2v2h-2zM0 16h2v2h-2zM4 18h2v2h-2zM4 16h2v2h-2zM0 18h2v2h-2zM0 20h2v2h-2zM4 22h2v2h-2zM4 20h2v2h-2zM0 22h2v2h-2zM0 24h2v2h-2zM4 26h2v2h-2zM0 28h2v2h-2zM4 30h2v2h-2zM0 32h2v2h-2zM0 36h2v2h-2z'/></svg>");
+  /* A dot screen for the halftoned photos. */
+  --fx-dots: radial-gradient(circle at 50% 50%, #000 0, #000 1.45px, transparent 1.9px);
+  --fx-solid: linear-gradient(#000, #000);
+}
+
+/* ------------------------------------------------------------------ count up
+   The final value holds the width (unseen); the running count is drawn over it. */
+.fx-count { display: inline-grid; font-variant-numeric: tabular-nums; }
+.fx-count > * { grid-area: 1 / 1; }
+.fx-count__final { opacity: 0; }
+.fx-count__live { white-space: nowrap; user-select: none; }
+.w-fig__value, .d-pstat__value, .m-pstat__value { font-variant-numeric: tabular-nums; }
+
+/* ------------------------------------------------------------------ scramble
+   Every letter is its own cell. While it is still scrambled the letter is see-through
+   and a glyph is drawn centred over it, so widths and line breaks never change. */
+.fx-w { white-space: nowrap; }
+.fx-ch { position: relative; display: inline-block; }
+.fx-ch[data-g] { color: transparent; }
+.fx-ch[data-g]::after {
+  content: attr(data-g); position: absolute; left: -1ch; right: -1ch; top: 0; text-align: center;
+  color: var(--fx-glyph, var(--c-amber)); letter-spacing: 0; pointer-events: none;
+}
+.w-hl__line { --fx-glyph: color-mix(in srgb, var(--c-amber) 55%, var(--c-faint)); }
+
+/* ------------------------------------------------------------- target cursor
+   Four corner brackets on a fixed layer above the stage. Position and size are set
+   from the script in window pixels; the glide between targets is this transition. */
+.fx-target {
+  position: fixed; left: 0; top: 0; width: 0; height: 0; z-index: 90;
+  pointer-events: none; opacity: 0; transform: scale(1.06);
+  transition:
+    left 150ms cubic-bezier(0.2, 0.8, 0.2, 1), top 150ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    width 150ms cubic-bezier(0.2, 0.8, 0.2, 1), height 150ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 140ms ease, transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.fx-target[data-on] { opacity: 1; transform: none; }
+.fx-target > i { position: absolute; width: 9px; height: 9px; border: 0 solid var(--c-amber); }
+.fx-target > i:nth-child(1) { left: 0; top: 0; border-width: 1px 0 0 1px; }
+.fx-target > i:nth-child(2) { right: 0; top: 0; border-width: 1px 1px 0 0; }
+.fx-target > i:nth-child(3) { right: 0; bottom: 0; border-width: 0 1px 1px 0; }
+.fx-target > i:nth-child(4) { left: 0; bottom: 0; border-width: 0 0 1px 1px; }
+@media not ((hover: hover) and (pointer: fine)) { .fx-target { display: none; } }
+@media (prefers-reduced-motion: reduce) { .fx-target { transition: none; transform: none; } }
+
+/* ----------------------------------------------------------------- proximity
+   --prox runs from 0 (far) to 1 (under the pointer). The chosen row is always at 1. */
+.w-index__row { color: color-mix(in srgb, var(--c-text) calc(var(--prox, 0) * 85%), var(--c-muted)); }
+.w-index__row.is-on { --prox: 1 !important; color: var(--c-text); }
+.w-index__num, .w-index__year, .w-index__node {
+  color: color-mix(in srgb, var(--c-amber) calc(var(--prox, 0) * 75%), var(--c-faint));
+  transition: color 160ms ease;
+}
+.w-index__name { transform: translateX(calc(var(--prox, 0) * 4px)); transition: transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+@media (prefers-reduced-motion: reduce) {
+  .w-index__row, .w-index__num, .w-index__year, .w-index__node { transition: none; }
+  .w-index__name { transform: none; transition: none; }
+}
+
+/* -------------------------------------------------------------------- magnet
+   The script moves the sphere; nothing to style beyond keeping it on its own layer. */
+.d-player .vortex-sphere { will-change: transform; }
+
+/* ------------------------------------------------------------------ halftone
+   At rest a photo is an amber duotone seen through a dot screen. Under the pointer
+   (or, on phones, once it is in view) the colour comes back and a solid window opens
+   from the middle, closing the screen. The full-screen viewer is always full colour. */
+.gallery__thumb img, .news-row__media img, .d-award__img img, .m-award__img img, .ss__slide img, .ss__fit img {
+  filter: grayscale(1) contrast(1.15) brightness(1.1) sepia(1) saturate(2.3) hue-rotate(-12deg);
+  -webkit-mask-image: var(--fx-solid), var(--fx-dots);
+  mask-image: var(--fx-solid), var(--fx-dots);
+  -webkit-mask-repeat: no-repeat, repeat;
+  mask-repeat: no-repeat, repeat;
+  -webkit-mask-position: 50% 50%, 0 0;
+  mask-position: 50% 50%, 0 0;
+  -webkit-mask-size: 0% 100%, 4px 4px;
+  mask-size: 0% 100%, 4px 4px;
+  transition: filter 420ms ease, -webkit-mask-size 420ms cubic-bezier(0.3, 0.7, 0.2, 1), mask-size 420ms cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+.gallery__thumb:hover img, .gallery__thumb:focus-visible img,
+.news-row:hover .news-row__media img, .news-row:focus-visible .news-row__media img,
+.d-award__img:hover img, .d-award__img:focus-visible img,
+.m-award__img:hover img, .m-award__img:focus-visible img,
+.ss:hover .ss__slide img, .ss:focus-within .ss__slide img, .ss:hover .ss__fit img,
+.gallery__thumb img[data-fx-lit], .news-row__media img[data-fx-lit], .m-award__img img[data-fx-lit],
+.ss__slide img[data-fx-lit], .ss__fit img[data-fx-lit] {
+  filter: grayscale(0) contrast(1) brightness(1) sepia(0) saturate(1) hue-rotate(0deg);
+  -webkit-mask-size: 100% 100%, 4px 4px;
+  mask-size: 100% 100%, 4px 4px;
+}
+.ss-overlay .ss img {
+  filter: none; -webkit-mask-image: none; mask-image: none; transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .gallery__thumb img, .news-row__media img, .d-award__img img, .m-award__img img, .ss__slide img, .ss__fit img { transition: none; }
+}
+
+/* --------------------------------------------------------- phone scroll edges
+   The scroller is masked: solid through the middle, with the dither ramp at whichever
+   edge still has page beyond it. --fx-t / --fx-b (0 to 40px) come from the scroll
+   position, so the bands slide in as the page starts to move and are gone at its ends.
+   Behind the mask is the ASCII current, so the page thins out into it. */
+.m-screen {
+  --fx-t: 0px; --fx-b: 0px;
+  -webkit-mask-image: var(--fx-dither-up), var(--fx-dither-down), var(--fx-solid);
+  mask-image: var(--fx-dither-up), var(--fx-dither-down), var(--fx-solid);
+  -webkit-mask-repeat: repeat-x, repeat-x, no-repeat;
+  mask-repeat: repeat-x, repeat-x, no-repeat;
+  -webkit-mask-size: 8px 40px, 8px 40px, 100% calc(100% - var(--fx-t) - var(--fx-b));
+  mask-size: 8px 40px, 8px 40px, 100% calc(100% - var(--fx-t) - var(--fx-b));
+  -webkit-mask-position: 0 calc(var(--fx-t) - 40px), 0 calc(100% + 40px - var(--fx-b)), 0 var(--fx-t);
+  mask-position: 0 calc(var(--fx-t) - 40px), 0 calc(100% + 40px - var(--fx-b)), 0 var(--fx-t);
+}
+/* A pinned picker bar is solid, so the page under it is cut by the bar, not the screen
+   edge: the bar's own colour thins out over the page below it. */
+.m-fixed::after {
+  content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 24px;
+  background: var(--c-page); pointer-events: none; opacity: 0; transition: opacity 160ms ease;
+  -webkit-mask: var(--fx-dither-down) 0 -16px / 8px 40px repeat-x;
+  mask: var(--fx-dither-down) 0 -16px / 8px 40px repeat-x;
+}
+.m-fixed[data-fx-stuck]::after { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .m-fixed::after { transition: none; } }
+
+/* ------------------------------------------------------- phone section reveal
+   A block waits unseen, then wipes in from its top edge behind a dithered front. The
+   mask lives only in the keyframes, so once it has played the block is untouched. */
+[data-fx-sec='wait'] { opacity: 0; }
+[data-fx-sec='in'] { animation: fx-sec 380ms cubic-bezier(0.3, 0.6, 0.3, 1) var(--fx-d, 0ms) backwards; }
+@keyframes fx-sec {
+  from {
+    opacity: 0;
+    -webkit-mask-image: linear-gradient(#000 50%, transparent 50%), var(--fx-dither-down);
+    mask-image: linear-gradient(#000 50%, transparent 50%), var(--fx-dither-down);
+    -webkit-mask-repeat: no-repeat, repeat-x;
+    mask-repeat: no-repeat, repeat-x;
+    -webkit-mask-size: 100% 200%, 8px 40px;
+    mask-size: 100% 200%, 8px 40px;
+    -webkit-mask-position: 0 100%, 0 0;
+    mask-position: 0 100%, 0 0;
+  }
+  35% { opacity: 1; }
+  to {
+    opacity: 1;
+    -webkit-mask-image: linear-gradient(#000 50%, transparent 50%), var(--fx-dither-down);
+    mask-image: linear-gradient(#000 50%, transparent 50%), var(--fx-dither-down);
+    -webkit-mask-repeat: no-repeat, repeat-x;
+    mask-repeat: no-repeat, repeat-x;
+    -webkit-mask-size: 100% 200%, 8px 40px;
+    mask-size: 100% 200%, 8px 40px;
+    -webkit-mask-position: 0 0%, 0 calc(100% + 40px);
+    mask-position: 0 0%, 0 calc(100% + 40px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-fx-sec='wait'] { opacity: 1; }
+  [data-fx-sec='in'] { animation: none; }
+}
