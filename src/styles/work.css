@@ -207,20 +207,27 @@ a.w-name--post:hover { color: var(--c-gold); }
 /* Profile: the current role in the same amber as the hobby cards' rules and links. */
 .role-now { color: var(--c-amber); }
 
-/* Now playing: a 2x2 grid. The button sits over "NOW PLAYING:", and the bars are spread
-   across exactly the width of the track's name under them. */
-.now-playing { display: inline-grid; grid-template-columns: auto auto; align-items: baseline; justify-content: start; }
+/* Now playing, as a small player:
+          NOW PLAYING
+     [||] LET IT HAPPEN
+          .::|:..::|::.
+   The button sits level with the track's name; the bars run under the name, one per
+   letter. On desktop the block hangs from the right edge, on phones from the left. */
+.now-playing {
+  display: inline-grid; grid-template-columns: auto auto; grid-template-rows: auto auto auto;
+  column-gap: 12px; row-gap: 2px; align-items: center; justify-content: start;
+}
 .d-now-playing { justify-content: end; }
-.now-playing__btn { height: 24px; line-height: 24px; justify-self: start; }
-.now-playing__eq { display: flex; justify-content: space-between; height: 24px; line-height: 24px; letter-spacing: 0; }
-/* The button ends where "NOW PLAYING:" ends; each bar is centred over one letter of the name. */
-.now-playing { column-gap: 1ch; }
-.now-playing__btn { justify-self: end; }
-.now-playing__eq { display: grid; grid-template-columns: repeat(var(--bars), minmax(0, 1fr)); justify-items: center; }
-/* The bars must not widen the column: the name alone sets its width. */
-.now-playing__eq { contain: inline-size; min-width: 0; }
-.now-playing__title { justify-self: stretch; letter-spacing: 0.12em; margin-right: -0.12em; }
-/* ...and the button lines up with the last letter before the colon (the G of PLAYING). */
-.now-playing__btn { margin-right: calc(11px * 0.6 + 2 * 0.12 * 11px); }
+.now-playing__btn { grid-column: 1; grid-row: 2; height: auto; line-height: 18px; margin: 0; justify-self: start; font-size: 15px; }
+.now-playing__status { grid-column: 2; grid-row: 1; font-size: 10px; line-height: 14px; letter-spacing: 0.16em; color: var(--c-faint); white-space: nowrap; }
+.now-playing__title { grid-column: 2; grid-row: 2; font-size: 12px; line-height: 18px; font-weight: 700; letter-spacing: 0.12em; margin-right: -0.12em; color: var(--c-text); white-space: nowrap; }
+.now-playing__eq {
+  grid-column: 2; grid-row: 3; height: 14px; line-height: 14px; letter-spacing: 0;
+  display: grid; grid-template-columns: repeat(var(--bars), minmax(0, 1fr)); justify-items: center;
+  contain: inline-size; min-width: 0;
+}
+.d-now-playing .now-playing__status, .d-now-playing .now-playing__title { justify-self: start; }
+.d-now-playing .now-playing__eq { width: 100%; }
+.now-playing:hover .now-playing__title, .now-playing:focus-visible .now-playing__title { color: var(--c-amber); }
 /* Phones: the footer sits on the page itself, no panel of its own. */
 .m-footer { background: transparent; }
