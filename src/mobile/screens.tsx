@@ -417,7 +417,7 @@ export function ProfileScreen({ s, go }: Ctx) {
         <div className="m-stack6">
           <SectionHeader>CURRENT ROLE</SectionHeader>
           <div className="m-mission">
-            <span className="m-gold">{p.now.title}</span>
+            <span className="m-gold role-now">{p.now.title}</span>
             <p className="m-para">{p.now.text}</p>
             <CutCornerButton onClick={() => go(openProject('ember', s.projTab))}>VIEW EMBER</CutCornerButton>
           </div>

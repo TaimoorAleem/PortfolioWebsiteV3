@@ -448,7 +448,7 @@ export function DProfile({ s, go }: DCtx) {
           <div className="d-prof__col">
             <span className="section-header">CURRENT ROLE</span>
             <div className="d-mission">
-              <span className="d-gold">{p.now.title}</span>
+              <span className="d-gold role-now">{p.now.title}</span>
               <p className="d-para">{p.now.text}</p>
               <CutCornerButton onClick={() => go(openProjectPatch('ember', s.projTab))}>VIEW EMBER</CutCornerButton>
             </div>

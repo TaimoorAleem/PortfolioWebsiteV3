@@ -204,3 +204,5 @@ a.w-name--post:hover { color: var(--c-gold); }
 .vortex-sphere img { transition: opacity 400ms ease, filter 200ms ease; }
 [data-inner] .vortex-sphere img { opacity: 0.15; }
 [data-inner] .player-block--link:hover .vortex-sphere img { opacity: 0.5; }
+/* Profile: the current role in the same amber as the hobby cards' rules and links. */
+.role-now { color: var(--c-amber); }
