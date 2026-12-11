@@ -1,27 +1,26 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { AWARDS, LEADERSHIP, PROJECTS } from '../data';
+import { play } from './backgroundAudio';
 
 /**
- * The boot screen, shown once per session.
+ * The boot screen, shown once per session, and the way in.
  *
  * A short log types out one line a second, built from the site's real numbers:
  *   > mounting projects ........ 8
  *   > loading honours .......... 10
  *   > syncing events ........... 21
  *   > calibrating current ...... ok
- * Meanwhile ASCII glyphs scattered across the screen are drawn into the middle, a group per
- * line, and the silver sphere assembles out of them. When the log is done the sphere glides
- * to its place in the corner of the page, the screen clears, and the current starts from it.
- *
- * Any click or key skips it (the apps handle keys; a click lands here).
+ * around it, ASCII glyphs float across the screen. It stays until the visitor clicks (or taps,
+ * or presses a key): that starts the music, the floating glyphs rush together into the sphere
+ * in the page's top-right corner and fill it, and the screen clears onto the home page.
  */
 
 const LINE_MS = 1000;          // one log line a second
 const FIRST_MS = 350;          // the first line, just after the screen appears
-const GLIDE_MS = 700;          // the sphere's flight to the corner
+const GATHER_MS = 900;         // glyphs flying into the sphere (plus their stagger)
+const STAGGER_MS = 260;
 const GLYPHS = '-|/\\.:+*';
-const pad = (label: string, value: string, width = 30) =>
-  `${label} ${'.'.repeat(Math.max(3, width - label.length - value.length))} ${value}`;
+const pad = (label: string, width = 30) => `${label} ${'.'.repeat(Math.max(3, width - label.length))} `;
 
 /** Cheap stable random in [0, 1) from an integer. */
 const rnd = (n: number) => {
@@ -40,97 +39,92 @@ export function Boot({ onDone, phone = false }: { onDone: () => void; phone?: bo
     ] as const;
   }, []);
 
-  // Scattered glyphs: a few dozen, spread over the screen but kept off the middle.
+  // Floating glyphs: a few dozen, spread over the screen but kept off the middle.
   const scatter = useMemo(() => {
-    const n = phone ? 26 : 46;
+    const n = phone ? 30 : 56;
     return Array.from({ length: n }, (_, i) => {
       let x = rnd(i + 1), y = rnd(i + 101);
-      // Push points out of the central band so the log stays clear.
-      if (Math.abs(x - 0.5) < 0.22 && Math.abs(y - 0.5) < 0.26) x = x < 0.5 ? x - 0.24 : x + 0.24;
+      if (Math.abs(x - 0.5) < 0.22 && Math.abs(y - 0.5) < 0.2) x = x < 0.5 ? x - 0.24 : x + 0.24;
       return {
         x: Math.min(0.97, Math.max(0.03, x)), y: Math.min(0.96, Math.max(0.04, y)),
         ch: GLYPHS[Math.floor(rnd(i + 201) * GLYPHS.length)],
-        group: i % lines.length,
         size: 11 + Math.round(rnd(i + 301) * 7),
         fade: 0.25 + rnd(i + 401) * 0.45,
+        // Where in the sphere it lands (a point in the unit disc) and when it sets off.
+        a: rnd(i + 501) * Math.PI * 2, r: Math.sqrt(rnd(i + 601)) * 0.8,
+        delay: Math.round(rnd(i + 701) * STAGGER_MS),
       };
     });
-  }, [phone, lines.length]);
+  }, [phone]);
 
-  const [shown, setShown] = useState(0);        // lines on screen
-  const [gliding, setGliding] = useState<null | CSSProperties>(null);
-  const [leaving, setLeaving] = useState(false);
-  const sphere = useRef<HTMLDivElement>(null);
+  const [shown, setShown] = useState(0);        // log lines on screen
+  const [target, setTarget] = useState<null | { x: number; y: number; r: number }>(null);
   const done = useRef(false);
 
-  const finish = () => {
+  // Enter: start the music, send every glyph into the page's sphere, then hand over.
+  const enter = () => {
     if (done.current) return;
     done.current = true;
-    onDone();
+    play().catch(() => { /* blocked: the player button still works */ });
+    const box = document.querySelector('.vortex-sphere')?.getBoundingClientRect();
+    if (box && box.width > 1) setTarget({ x: box.left + box.width / 2, y: box.top + box.height / 2, r: box.width / 2 });
+    else setTarget({ x: window.innerWidth - 50, y: 50, r: 24 });
+    window.setTimeout(onDone, GATHER_MS + STAGGER_MS);
   };
+  const enterRef = useRef(enter);
+  enterRef.current = enter;
 
   useEffect(() => {
-    const timers: number[] = [];
-    lines.forEach((_, i) => timers.push(window.setTimeout(() => setShown(i + 1), FIRST_MS + i * LINE_MS)));
-    // After the last line has had its second: fly the sphere to the page's own sphere.
-    timers.push(window.setTimeout(() => {
-      const from = sphere.current?.getBoundingClientRect();
-      const to = document.querySelector('.vortex-sphere')?.getBoundingClientRect();
-      if (from && to && to.width > 1) {
-        const dx = to.left + to.width / 2 - (from.left + from.width / 2);
-        const dy = to.top + to.height / 2 - (from.top + from.height / 2);
-        setGliding({ transform: `translate(${dx}px, ${dy}px) scale(${to.width / from.width})` });
-      }
-      setLeaving(true);
-      timers.push(window.setTimeout(finish, GLIDE_MS));
-    }, FIRST_MS + lines.length * LINE_MS));
+    const timers = lines.map((_, i) => window.setTimeout(() => setShown(i + 1), FIRST_MS + i * LINE_MS));
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      e.preventDefault();
+      enterRef.current();
+    };
+    window.addEventListener('keydown', onKey);
     return () => {
       timers.forEach((t) => window.clearTimeout(t));
-      // Seen once this session, however it ended (played out, clicked or skipped by a key).
+      window.removeEventListener('keydown', onKey);
+      // Seen once this session, however it ended.
       try { sessionStorage.setItem('ta_booted', '1'); } catch { /* storage blocked */ }
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  // How much of the sphere has formed: a quarter per line.
-  const formed = shown / lines.length;
+  }, [lines]);
 
   return (
-    <div className={`d-boot loading-screen boot${leaving ? ' is-leaving' : ''}${phone ? ' boot--phone' : ''}`} onClick={finish} role="presentation">
+    <div
+      className={`d-boot loading-screen boot${target ? ' is-leaving' : ''}${phone ? ' boot--phone' : ''}`}
+      onClick={enter}
+      role="button"
+      tabIndex={-1}
+      aria-label="Enter the site (starts the music)"
+    >
       <div className="boot__field" aria-hidden>
         {scatter.map((g, i) => {
-          const pulled = g.group < shown;
-          return (
-            <span
-              key={i}
-              className={pulled ? 'boot__glyph is-pulled' : 'boot__glyph'}
-              style={{
-                '--x': `${g.x * 100}vw`, '--y': `${g.y * 100}vh`, '--o': g.fade,
-                fontSize: g.size, transitionDelay: pulled ? `${(i % 7) * 60}ms` : '0ms',
-              } as CSSProperties}
-            >
-              {g.ch}
-            </span>
-          );
+          const style: Record<string, string | number> = {
+            '--x': `${g.x * 100}vw`, '--y': `${g.y * 100}vh`, '--o': g.fade, fontSize: g.size,
+          };
+          if (target) {
+            style['--tx'] = `${target.x + Math.cos(g.a) * g.r * target.r}px`;
+            style['--ty'] = `${target.y + Math.sin(g.a) * g.r * target.r}px`;
+            style['--d'] = `${g.delay}ms`;
+          }
+          // The outer span is placed (and flown in); the inner one floats and twinkles, so the
+          // flight's transition never fights a running animation on the same property.
+          return <span key={i} className={target ? 'boot__glyph is-gathered' : 'boot__glyph'} style={style as CSSProperties}><span className="boot__float">{g.ch}</span></span>;
         })}
       </div>
       <div className="boot__center">
-        <div
-          ref={sphere}
-          className="boot__sphere"
-          style={{ '--formed': formed, ...(gliding ?? {}) } as CSSProperties}
-          aria-hidden
-        >
-          <img src="/sphere.png" alt="" draggable={false} />
-        </div>
         <pre className="boot__log" aria-live="polite">
           {lines.slice(0, shown).map(([label, value], i) => (
             <span key={label} className={i === shown - 1 ? 'boot__line is-new' : 'boot__line'}>
-              <span className="boot__mark">&gt;</span> {pad(label, '')}<span className="boot__value">{value}</span>{'\n'}
+              <span className="boot__mark">&gt;</span> {pad(label)}<span className="boot__value">{value}</span>{'\n'}
             </span>
           ))}
         </pre>
-        <span className="boot__skip">{phone ? 'TAP TO SKIP' : 'CLICK OR PRESS ANY KEY TO SKIP'}</span>
+        <span className={shown >= lines.length ? 'boot__enter is-ready' : 'boot__enter'}>
+          [ {phone ? 'TAP' : 'CLICK'} TO ENTER ]
+        </span>
+        <span className="boot__skip">SOUND ON</span>
       </div>
     </div>
   );

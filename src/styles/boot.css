@@ -1,17 +1,17 @@
 /* ============================================================================
    BOOT SCREEN (src/shared/Boot.tsx)
-   A log types out one line a second while scattered glyphs are drawn into the middle and
-   the sphere forms from them; then the sphere flies to the page's corner and the screen
-   clears. It reuses the old .d-boot / .loading-screen classes so the background waits for
-   it, and resets their old looks here.
+   A log types out one line a second among floating glyphs. A click (tap, key) starts the
+   music: the glyphs rush into the page's sphere in the top-right corner while the screen
+   clears onto the home page. It reuses the old .d-boot / .loading-screen classes so the
+   background waits for it, and resets their old looks here.
    ========================================================================== */
 .boot.d-boot, .boot.loading-screen {
   position: fixed; inset: 0; z-index: 200; cursor: pointer;
   display: block; padding: 0; background: var(--c-page);
-  transition: background-color 300ms ease 400ms;
+  transition: background-color 600ms ease 150ms;
 }
 .boot::before, .boot::after { content: none !important; display: none !important; }
-.boot.is-leaving { background: transparent; }
+.boot.is-leaving { background: transparent; cursor: default; }
 
 /* ------------------------------------------------------------- glyphs */
 .boot__field { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
@@ -20,34 +20,35 @@
   font-family: var(--f-ui); font-weight: 700; line-height: 1; color: var(--c-muted);
   opacity: var(--o);
   transform: translate(var(--x), var(--y));
-  transition: transform 850ms cubic-bezier(0.55, 0, 0.75, 0.3), opacity 850ms ease-in, color 400ms ease;
-  animation: boot-twinkle 2.6s ease-in-out infinite;
-  animation-delay: calc(var(--o) * -4s);
 }
-@keyframes boot-twinkle { 50% { opacity: calc(var(--o) * 0.4); } }
-/* Drawn in: to the sphere at the middle of the screen, shrinking and fading as they arrive. */
-.boot__glyph.is-pulled {
-  transform: translate(50vw, calc(50vh - 70px)) scale(0.3);
-  opacity: 0; color: var(--c-amber); animation: none;
+/* A slow float and a twinkle, on the inner span, so the field feels alive before it is called in. */
+.boot__float {
+  display: inline-block;
+  animation: boot-drift 7s ease-in-out infinite alternate, boot-twinkle 2.6s ease-in-out infinite;
+  animation-delay: calc(var(--o) * -9s), calc(var(--o) * -4s);
 }
-.boot--phone .boot__glyph.is-pulled { transform: translate(50vw, calc(50vh - 64px)) scale(0.3); }
+@keyframes boot-twinkle { 50% { opacity: 0.4; } }
+@keyframes boot-drift { from { transform: none; } to { transform: translate(14px, -10px); } }
+.is-gathered .boot__float { animation: none; }
+/* Called in: each glyph flies to its own spot inside the sphere, turning silver, and goes out
+   as it lands, so the glyphs read as filling the sphere. */
+.boot__glyph.is-gathered {
+  transform: translate(var(--tx), var(--ty)) translate(-50%, -50%) scale(0.55);
+  color: var(--c-text); opacity: 0.9;
+  transition:
+    transform 900ms cubic-bezier(0.65, 0, 0.35, 1) var(--d, 0ms),
+    color 600ms ease var(--d, 0ms),
+    opacity 260ms ease calc(var(--d, 0ms) + 820ms);
+}
+.boot.is-leaving .boot__glyph.is-gathered { opacity: 0; }
 
-/* ------------------------------------------------------- sphere + log */
+/* ----------------------------------------------------------------- log */
 .boot__center {
   position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
-  display: flex; flex-direction: column; align-items: center; gap: 26px;
+  display: flex; flex-direction: column; align-items: center; gap: 22px;
+  transition: opacity 250ms ease;
 }
-.boot__sphere {
-  position: relative; width: 120px; height: 120px;
-  opacity: calc(0.12 + 0.88 * var(--formed));
-  filter: blur(calc((1 - var(--formed)) * 5px));
-  transform-origin: 50% 50%;
-  transition: opacity 700ms ease, filter 700ms ease, transform 700ms cubic-bezier(0.65, 0, 0.35, 1);
-}
-.boot__sphere img { position: absolute; left: -22px; top: -22px; width: 164px; height: 164px; }
-.boot--phone .boot__sphere { width: 96px; height: 96px; }
-.boot--phone .boot__sphere img { left: -17px; top: -17px; width: 130px; height: 130px; }
-
+.boot.is-leaving .boot__center { opacity: 0; }
 .boot__log {
   margin: 0; min-height: calc(4 * 24px); min-width: 34ch;
   font-family: var(--f-ui); font-size: 14px; line-height: 24px; letter-spacing: 0.04em;
@@ -59,15 +60,16 @@
 @keyframes boot-type { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
 .boot__mark { color: var(--c-amber); }
 .boot__value { color: var(--c-gold); font-weight: 700; }
-.boot__skip { font-family: var(--f-ui); font-size: 10px; letter-spacing: 0.16em; color: var(--c-faint); }
+.boot__enter {
+  font-family: var(--f-ui); font-size: 13px; font-weight: 700; letter-spacing: 0.18em; color: var(--c-faint);
+  transition: color 300ms ease;
+}
+.boot__enter.is-ready { color: var(--c-amber); animation: boot-blink 1.4s steps(1, end) infinite; }
+@keyframes boot-blink { 50% { opacity: 0.35; } }
+.boot__skip { margin-top: -12px; font-family: var(--f-ui); font-size: 10px; letter-spacing: 0.16em; color: var(--c-faint); }
 .boot--phone .boot__log { font-size: 12px; line-height: 22px; min-height: calc(4 * 22px); min-width: 32ch; }
 
-/* ------------------------------------------------------------ leaving */
-.boot.is-leaving .boot__log, .boot.is-leaving .boot__skip, .boot.is-leaving .boot__field {
-  opacity: 0; transition: opacity 250ms ease;
-}
-.boot.is-leaving .boot__sphere { transition: transform 700ms cubic-bezier(0.65, 0, 0.35, 1), opacity 700ms ease; }
-
 @media (prefers-reduced-motion: reduce) {
-  .boot__glyph, .boot__sphere, .boot__line.is-new { transition: none; animation: none; }
+  .boot__float, .boot__line.is-new, .boot__enter.is-ready { animation: none; }
+  .boot__glyph.is-gathered { transition: none; }
 }

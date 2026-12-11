@@ -138,7 +138,8 @@ export function DesktopApp({ grain = true, bootScreen = true }: { grain?: boolea
     const onKey = (e: KeyboardEvent) => {
       const L = live.current;
       const st = ref.current;
-      if (L.loading) { e.preventDefault(); setLoading(false); return; }
+      // The boot screen takes the key itself (it starts the music on the way in).
+      if (L.loading) return;
       const k = e.key;
       const tag = (e.target as HTMLElement | null)?.tagName?.toLowerCase();
       const typing = tag === 'input' || tag === 'textarea';
