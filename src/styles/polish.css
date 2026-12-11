@@ -649,25 +649,27 @@
 
 /* ------------------------------------------- home news: see-through panels
    The ACTIVE QUESTS and LATEST lists sit over the background current like terminal
-   panes: a dark tinted glass (the current shows through, blurred), a faint frame,
-   and dashed rules between the rows. Hover tints a row with its section's colour. */
+   panes: a dark tinted glass (the current shows through, blurred), a dotted frame,
+   and dotted rules between the rows. Hover tints a row with its section's colour. */
 .d-news .news-panel__list, .m-now .news-panel__list,
 .d-latest .news-panel__list, .m-latest .news-panel__list {
   --pane-edge: var(--c-new);
   background: color-mix(in srgb, var(--a-bg) 62%, transparent);
   -webkit-backdrop-filter: blur(3px);
   backdrop-filter: blur(3px);
-  border: 1px solid color-mix(in srgb, var(--c-hair) 45%, transparent);
+  border: 1px dotted color-mix(in srgb, var(--c-hair) 70%, transparent);
 }
 .d-latest .news-panel__list, .m-latest .news-panel__list {
   --pane-edge: color-mix(in oklch, color-mix(in oklch, var(--c-accent) 50%, var(--c-amber)) 80%, var(--c-muted));
 }
 .d-latest .news-panel__list > li + li, .m-latest .news-panel__list > li + li,
 .m-now .news-panel__list > li + li {
-  border-top: 1px dashed color-mix(in srgb, var(--c-hair) 55%, transparent);
+  border-top: 1px dotted color-mix(in srgb, var(--c-hair) 60%, transparent);
 }
 .d-news .news-row:hover, .d-news .news-row:active, .m-now .news-row:hover, .m-now .news-row:active,
 .d-latest .news-row:hover, .d-latest .news-row:active, .m-latest .news-row:hover, .m-latest .news-row:active,
 .news-row:focus-visible {
   background: color-mix(in srgb, var(--pane-edge, var(--c-accent)) 10%, transparent);
 }
+/* The quest arrows sit inside the pane's frame, not against it. */
+.d-news .news-row, .m-now .news-row { padding-left: 10px; }
