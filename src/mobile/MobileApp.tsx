@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { LoadingScreen, MobilePromptBar } from '../components';
 import { mobileGlows } from '../theme/glowLayout';
 import { VortexBackdrop } from '../shared/VortexBackdrop';
+import { Sphere } from '../components/PlayerTag';
 import { startBackgroundAudio } from '../shared/backgroundAudio';
 import { INITIAL, PARENT, fromHash, toHash, type AppState, type ScreenId } from './state';
 import {
@@ -155,6 +156,7 @@ export function MobileApp({ routing = true, boot = routing, initial }: MobileApp
         <div key={k} className={`scene scene--${k}`} style={{ opacity: scene === k ? 1 : 0 }} aria-hidden />
       ))}
       <VortexBackdrop />
+      {s.screen === 'home' && <Sphere className="m-sphere" />}
       <div className="bg-dim" aria-hidden />
       <div className="m-screen" ref={screenRef}>
         <main className="m-stage" data-phase={phase} key={s.screen}>

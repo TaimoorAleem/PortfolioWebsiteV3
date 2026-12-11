@@ -30,8 +30,9 @@ const CELL_W = 10;          // px, glyph cell
 const CELL_H = 16;
 const FONT_PX = 13;
 const REMEASURE_EVERY = 6;  // frames between checks of where the logo is
-/** The desktop logo; phones have none and use a spot in the same corner instead. */
-const LOGO = '.d-player .logo-bracket';
+/** The sphere the current runs into (top right on desktop, top left on the phone home page);
+    without one on screen, a sphere-sized spot in the same corner stands in. */
+const LOGO = '.vortex-sphere';
 /** The loading overlays shown on a first visit. */
 const BOOT = '.d-boot, .loading-screen';
 const SNAPSHOT = '/vortex-warm.bin';
@@ -131,15 +132,15 @@ export function VortexBackdrop() {
     const locate = () => {
       const c = canvas.getBoundingClientRect();
       const logo = document.querySelector(LOGO)?.getBoundingClientRect();
+      mirror = !document.querySelector('.d-stage');
       if (logo && logo.width > 1) {
         bx = logo.left + logo.width / 2 - c.left;
         by = logo.top + logo.height / 2 - c.top;
         bhw = logo.width / 2; bhh = logo.height / 2;
-        seen = true; mirror = false;
-      } else if (!seen || !document.querySelector('.d-stage')) {
-        // No logo (phones): a logo-sized spot tucked into the top-left corner.
+        seen = true;
+      } else if (!seen || mirror) {
+        // No sphere on screen (phone inner pages): a sphere-sized spot in the top-left corner.
         bhw = 22; bhh = 22;
-        mirror = true;
         bx = 20 + bhw;
         by = 20 + bhh;
       }
@@ -147,7 +148,7 @@ export function VortexBackdrop() {
       const diag = Math.hypot(w, h);
       // Only rebuild the body when its proportions or the diagonal's angle really change.
       const key = `${mirror}:${Math.round((Math.atan2(h, w) * 180) / Math.PI / 3)}:${Math.round((bhw / bhh) * 5)}`;
-      if (key !== shape) { shape = key; flow.setBody(bhw, bhh, (mirror ? w : -w) / diag, h / diag); }
+      if (key !== shape) { shape = key; flow.setBody(bhw, bhh, (mirror ? w : -w) / diag, h / diag, true); }
     };
 
     const resize = () => {
@@ -202,7 +203,7 @@ export function VortexBackdrop() {
       const px = -dy, py = dx;                    // across the stream (grid +y)
       // Screen px per lattice cell: the body is exactly the logo's box, unless the grid
       // would then stop short of the far corner.
-      const across = 2 * (Math.abs(bhw * px) + Math.abs(bhh * py));
+      const across = 2 * Math.max(bhw, bhh);      // the sphere's diameter
       const cell = Math.max(across / BODY_D, (diag * 1.03) / (NX - BODY_X - 8));
       cellPx = cell;
       const { a: A, b: B, c: C, ux, uy, solid } = flow;

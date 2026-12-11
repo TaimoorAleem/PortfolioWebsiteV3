@@ -88,13 +88,13 @@ export function createFlow() {
   };
 
   /**
-   * Shapes the body: a box of half-size (hw, hh) in screen proportions, seen in the flow's
+   * Shapes the body: a box (or, if round, an ellipse) of half-size (hw, hh) in screen proportions, seen in the flow's
    * frame where (dx, dy) is the downstream direction on screen. Scaled so that it always
    * blocks BODY_D cells of the stream.
    */
-  const setBody = (hw: number, hh: number, dx: number, dy: number) => {
+  const setBody = (hw: number, hh: number, dx: number, dy: number, round = false) => {
     const px = -dy, py = dx;
-    const k = BODY_D / 2 / (Math.abs(hw * px) + Math.abs(hh * py));
+    const k = round ? BODY_D / 2 / Math.max(hw, hh) : BODY_D / 2 / (Math.abs(hw * px) + Math.abs(hh * py));
     const bw = hw * k, bh = hh * k;
     const was = solid.slice();
     solid.fill(0);
@@ -102,7 +102,7 @@ export function createFlow() {
     const R = Math.ceil(Math.hypot(bw, bh)) + 2;
     for (let oy = -R; oy <= R; oy++) for (let ox = -R; ox <= R; ox++) {
       const X = ox * dx + oy * px, Y = ox * dy + oy * py;
-      if (Math.abs(X) <= bw && Math.abs(Y) <= bh) {
+      if (round ? (X / bw) ** 2 + (Y / bh) ** 2 <= 1 : Math.abs(X) <= bw && Math.abs(Y) <= bh) {
         const i = BODY_X + ox + (BODY_Y + oy) * NX;
         solid[i] = 1; solidCells.push(i);
       }

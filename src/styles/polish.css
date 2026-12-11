@@ -680,3 +680,16 @@
 .d-news .news-panel__list > li { flex: 1 1 0; display: flex; }
 .d-news .news-row { min-height: 0; align-items: center; }
 .d-news .news-row::before, .d-news .news-row__name, .d-news .news-row__desc { line-height: 22px; }
+
+/* ---------------------------------------------------------- the sphere logo
+   A silver sphere drawn in ASCII (public/sphere.png, 3x, with room for its glow).
+   The box is the sphere itself, so the background measures its true size. */
+.vortex-sphere { position: relative; display: block; width: 56px; height: 56px; flex: none; }
+.vortex-sphere img { position: absolute; left: -10px; top: -10px; width: 76px; height: 76px; pointer-events: none; user-select: none; }
+.player-block--link:hover .vortex-sphere img { filter: brightness(1.25); }
+.d-player .player-block__row { gap: 0; }
+/* Phones: the home page's sphere sits in the top-left corner, behind the scrolling page. */
+.m-sphere { position: absolute; left: 20px; top: 20px; width: 44px; height: 44px; z-index: 1; pointer-events: none; }
+.m-sphere img { left: -8px; top: -8px; width: 60px; height: 60px; }
+/* ACTIVE QUESTS spans the top-right block, now the sphere down to the player's caption. */
+.d-news .news-panel__list { height: 108px; }

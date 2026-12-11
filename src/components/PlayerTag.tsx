@@ -29,10 +29,17 @@ export function PlayerTag({ name = 'TAIMOOR', level, onClick }: PlayerTagProps) 
     : <div className="player-tag">{inner}</div>;
 }
 
+/** The logo: a silver sphere drawn in ASCII. The background current treats it as its obstacle. */
+export function Sphere({ className }: { className?: string }) {
+  return (
+    <span className={className ? `vortex-sphere ${className}` : 'vortex-sphere'} aria-hidden>
+      <img src="/sphere.png" alt="" draggable={false} />
+    </span>
+  );
+}
+
 interface PlayerBlockProps {
   name?: string;
-  /** Shown in a small box after the name. */
-  initials?: string;
   status?: string;
   /** Omit to hide the * level line. */
   level?: number;
@@ -53,17 +60,15 @@ interface PlayerBlockProps {
   hideXp?: boolean;
 }
 
-export function PlayerBlock({ name = 'TAIMOOR', initials = 'TA', status = 'Toronto, ON', level, xp = 8, xpOf = 10, xpLabel, xpCaption, onXpClick, levelSuffix, onClick, hideXp }: PlayerBlockProps) {
+export function PlayerBlock({ name = 'TAIMOOR', status, level, xp = 8, xpOf = 10, xpLabel, xpCaption, onXpClick, levelSuffix, onClick, hideXp }: PlayerBlockProps) {
   const id = (
     <>
       <div className="player-block__row">
         <span className="player-block__name">{name}</span>
-        {/* The logo: [TA] - the initials between the same brackets the site's buttons use. */}
-        <span className="player-block__avatar logo-prompt logo-bracket" aria-hidden>
-          <span className="logo-bracket__b">[</span>{initials}<span className="logo-bracket__b">]</span>
-        </span>
+        {/* The logo: an ASCII silver sphere, which the background current runs into. */}
+        <Sphere />
       </div>
-      <span className="player-block__status">{status}</span>
+      {status && <span className="player-block__status">{status}</span>}
     </>
   );
   const bar = (
