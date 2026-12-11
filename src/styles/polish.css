@@ -649,8 +649,8 @@
 
 /* ------------------------------------------- home news: see-through panels
    The ACTIVE QUESTS and LATEST lists sit over the background current like terminal
-   panes: a dark tinted glass (the current shows through, blurred), a faint frame, a
-   section-coloured edge on the left, and dashed rules between the rows. */
+   panes: a dark tinted glass (the current shows through, blurred), a faint frame,
+   and dashed rules between the rows. Hover tints a row with its section's colour. */
 .d-news .news-panel__list, .m-now .news-panel__list,
 .d-latest .news-panel__list, .m-latest .news-panel__list {
   --pane-edge: var(--c-new);
@@ -658,7 +658,6 @@
   -webkit-backdrop-filter: blur(3px);
   backdrop-filter: blur(3px);
   border: 1px solid color-mix(in srgb, var(--c-hair) 45%, transparent);
-  border-left: 2px solid color-mix(in srgb, var(--pane-edge) 70%, transparent);
 }
 .d-latest .news-panel__list, .m-latest .news-panel__list {
   --pane-edge: color-mix(in oklch, color-mix(in oklch, var(--c-accent) 50%, var(--c-amber)) 80%, var(--c-muted));
