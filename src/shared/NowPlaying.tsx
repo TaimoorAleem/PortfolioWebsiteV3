@@ -8,7 +8,7 @@ const still = '.'.repeat(BARS);
 /**
  * Now-playing widget for the background music, drawn like the rest of the terminal UI:
  *   [||] |:.:||.:|:.|:
- *   NOW PLAYING: SLOWED AND MUFFLED
+ *   NOW PLAYING: LET IT HAPPEN
  * The whole widget is one play/pause button. The equaliser moves only while it plays.
  */
 export function NowPlaying({ className }: { className?: string }) {
