@@ -643,11 +643,13 @@ export interface Blog {
   images?: SlideData[];
   /** Related project id: adds a button to it, and the project links back. */
   project?: string;
+  /** Kept in the data but left off the site (no list entry, no page). */
+  hidden?: boolean;
 }
 
 /** Blog posts, newest first. Images come from media/blogs/<id>/: `cover.*` is the cover, every other
  *  image is a figure (captions from file names). */
-export const BLOGS: Blog[] = [
+const ALL_BLOGS: Blog[] = [
   {
     id: 'building-proprio',
     title: 'Building Proprio',
@@ -669,6 +671,7 @@ export const BLOGS: Blog[] = [
     coverFit: 'contain',
     images: slides('blogs/building-proprio'),
     project: 'proprio',
+    hidden: true,
   },
   {
     id: 'datathon-behind-the-scenes',
@@ -720,6 +723,9 @@ export const BLOGS: Blog[] = [
     project: 'cricket',
   },
 ];
+
+/** The posts shown on the site, newest first. */
+export const BLOGS: Blog[] = ALL_BLOGS.filter((b) => !b.hidden);
 
 export const blogCover = (b: Blog) => b.cover ?? b.images?.[0]?.src;
 export const blogSlides = (b: Blog): SlideData[] =>
