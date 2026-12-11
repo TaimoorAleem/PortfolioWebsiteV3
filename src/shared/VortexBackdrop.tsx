@@ -286,9 +286,10 @@ export function VortexBackdrop() {
         if (document.hidden) return;
         // The wake develops out of sight: until the solver is level with the clock, spare
         // time in every frame goes to fast-forwarding it.
-        // While the page is still empty there's nothing to keep smooth, so the warm-up gets
-        // most of each frame; once the current is showing it only takes spare time.
-        const level = flow.steps >= clock || catchUp(arrived < 0 ? 45 : 14);
+        // Until the wake is developed the warm-up gets most of each frame, so it is ready by
+        // the time the music's beat drops (about 5 s after play), even if play is pressed
+        // right after load. Once level, only real-time steps run.
+        const level = flow.steps >= clock || catchUp(45);
         if (ts - last < 1000 / FPS - 2) return;
         last = ts;
         if (++frame % REMEASURE_EVERY === 0) locate();

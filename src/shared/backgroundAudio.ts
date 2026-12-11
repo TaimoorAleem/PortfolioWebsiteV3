@@ -49,13 +49,19 @@ const fadeTo = (target: number, ms: number, done?: () => void) => {
   }, 40);
 };
 
+// What the visitor last asked for. play() resolves late (the file has to start loading), so a
+// pause that lands in the meantime must win.
+let wanted = false;
+
 export const play = () => {
   const a = audio();
+  wanted = true;
   writeOff(false);
-  return a.play().then(() => fadeTo(VOLUME, 1800));
+  return a.play().then(() => { if (wanted) fadeTo(VOLUME, 1800); else a.pause(); });
 };
 
 export const pause = () => {
+  wanted = false;
   writeOff(true);
   fadeTo(0, 400, () => audio().pause());
 };
@@ -74,8 +80,10 @@ export function startBackgroundAudio() {
   armed = true;
   if (readOff()) return;
   const events = ['pointerdown', 'keydown', 'touchstart'] as const;
-  const kick = () => {
-    events.forEach((e) => window.removeEventListener(e, kick, true));
+  const kick = (e: Event) => {
+    // A press on the player itself is handled by the player's own toggle.
+    if (e.target instanceof Element && e.target.closest('.now-playing')) return;
+    events.forEach((ev) => window.removeEventListener(ev, kick, true));
     if (!readOff() && !isPlaying()) play().catch(() => { /* still blocked; the player button works */ });
   };
   events.forEach((e) => window.addEventListener(e, kick, true));
