@@ -32,8 +32,9 @@ import { driveSphere, takeEmission } from './SphereViz';
  * - brightness: the grey current and the swirls are as bright as the track is full. When layers
  *   drop out (the short gaps, the thinned-out passages, the fade) the whole picture dims, and
  *   comes back the moment they do.
- * - black: in the near-silence before each drop, and all through the break (only the hum and
- *   the laser play there), the picture is black: nothing but the sphere and its rings. When
+ * - black: before each drop the picture eases down to black, fully black a second before the
+ *   near-silence and held there until the drop; and all through the break (only the hum and
+ *   the laser play there) it is black too: nothing but the sphere and its rings. When
  *   the kick comes back the sphere lights first; the current and the swirls then come back
  *   outward from it, a front that crosses the screen in a little over half a second, as if
  *   the sphere had let its energy go again.
@@ -90,8 +91,10 @@ const SWAY = 7;             // grid cells of shift per (the wake's sideways spee
 const SWAY_MAX = 1.5;       // grid cells: the most any line is shifted
 const SWAY_REACH = 30;      // grid cells beyond the swirls' edge where the sway has halved
 // Black, and the way back from it.
-const DARK_FADE = 0.012;    // s: the picture goes black with this time constant at a near-silence,
-const BREAK_FADE = 0.09;    // and this one at the break
+// Before a drop the picture fades to black ahead of the near-silence and holds there till the drop.
+const DARK_EARLY = 1.0;     // s before the near-silence by which the picture is fully black
+const DARK_RAMP = 1.6;      // s the fade down to black takes
+const BREAK_FADE = 0.09;    // s: the time constant it goes black with at the break
 const EMERGE_WAIT = 0.07;   // s after the kick's return before anything but the sphere shows
 const EMERGE_TIME = 0.6;    // s the front then takes from the sphere to the far corner
 const EMERGE_EDGE = 0.22;   // screen diagonals: the front's soft edge
@@ -532,13 +535,24 @@ export function VortexBackdrop() {
         const wasEmerging = emerged !== Infinity;
         let black = false;
         emerged = Infinity;
-        const span = map && at >= 0 ? lastAtOrBefore(map.dark.from, musicT) : -1;
+        // (A short span, the near-silence before a drop, is reached early: looked up that far ahead.)
+        const span = map && at >= 0 ? lastAtOrBefore(map.dark.from, musicT + DARK_EARLY + DARK_RAMP) : -1;
         if (map && span >= 0) {
-          const since = musicT - map.dark.to[span];
-          if (since < 0) {
+          const from = map.dark.from[span], to = map.dark.to[span];
+          const brk = to - from > 2;
+          const since = musicT - to;
+          if (brk && musicT < from) {
+            // The break is not reached early: until it starts, nothing changes.
+          } else if (since < 0 && brk) {
             black = true;
-            shade *= Math.exp(-dt / (map.dark.to[span] - map.dark.from[span] > 2 ? BREAK_FADE : DARK_FADE));
+            shade *= Math.exp(-dt / BREAK_FADE);
             if (shade < 0.004) shade = 0;
+          } else if (since < 0) {
+            // Before a drop the picture eases down to black over a second and a half, is fully
+            // black a second before the near-silence, and holds there until the drop.
+            const fall = 1 - smooth(from - DARK_EARLY - DARK_RAMP, from - DARK_EARLY, musicT);
+            black = true;
+            shade = Math.min(shade, fall < 0.004 ? 0 : fall);
           } else if (since < EMERGE_WAIT + EMERGE_TIME) {
             emerged = (Math.max(0, since - EMERGE_WAIT) / EMERGE_TIME) * (1.05 + EMERGE_EDGE);
           }
