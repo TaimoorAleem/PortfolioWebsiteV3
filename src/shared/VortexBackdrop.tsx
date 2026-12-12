@@ -91,6 +91,14 @@ const SWAY = 7;             // grid cells of shift per (the wake's sideways spee
 const SWAY_MAX = 1.5;       // grid cells: the most any line is shifted
 const SWAY_REACH = 30;      // grid cells beyond the swirls' edge where the sway has halved
 // Black, and the way back from it.
+// The grey lines through the stuck record: gone from its start until the deep hum comes in,
+// then back slowly as it builds.
+const DEEP_HUM_IN = 287.7;  // s (site track): the deep humming layer enters (4:47.7)
+const GREY_OUT = 1.0;       // s the lines take to go when the loop starts
+const GREY_BACK = 16;       // s they take to come back after the hum enters (full again by the second layer, 5:04)
+// At the drops the grey lines take on the sphere's molten colour, in a softer shade.
+const LINE_WARM = [255, 160, 70], LINE_GOLD = [255, 210, 112];
+const LINE_TINT = 0.8;      // how far toward that colour they go at the hottest
 // Before a drop the picture fades to black ahead of the near-silence and holds there till the drop.
 const DARK_EARLY = 1.0;     // s before the near-silence by which the picture is fully black
 const DARK_RAMP = 1.6;      // s the fade down to black takes
@@ -123,6 +131,7 @@ export function VortexBackdrop() {
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
     const ink = css(canvas, '--a-ink-dim', '#a8968c');
+    const INK_RGB = /^#[0-9a-f]{6}$/i.test(ink) ? [1, 3, 5].map((i) => parseInt(ink.slice(i, i + 2), 16)) : [168, 150, 140];
     const gold = css(canvas, '--a-gold', '#ffd23f');
     const fontFamily = css(canvas, '--f-ui', 'monospace');
 
@@ -175,7 +184,7 @@ export function VortexBackdrop() {
     };
     /**
      * Works out, for every column of the strip, what is passing it: how hot the sphere was when
-     * the dye now there left it, and the kick's packets; and how the grey lines wave just now.
+     * the dye now there left it, and the kick's packets.
      * `reach` is the length of one grid cell in screen diagonals.
      */
     const carry = (reach: number) => {
@@ -320,6 +329,19 @@ export function VortexBackdrop() {
       ctx.textBaseline = 'middle';
       ctx.textAlign = 'center';
       let inked = -1;
+      // The music's say over the grey lines: the stuck record's gap, and the molten colour.
+      const map = musicMap();
+      const tNow = map && musicT >= 0 ? Math.min(musicT, heardTo) : -1;
+      let greyGain = 1;
+      if (map && tNow >= map.loopStart && tNow < DEEP_HUM_IN + GREY_BACK) {
+        greyGain = tNow < DEEP_HUM_IN ? 1 - smooth(map.loopStart, map.loopStart + GREY_OUT, tNow) : smooth(DEEP_HUM_IN, DEEP_HUM_IN + GREY_BACK, tNow);
+      }
+      const molten = tNow >= 0 && map ? Math.max(0, (curveAt(map.heat, tNow) - HOT_FROM) / (1 - HOT_FROM)) : 0;
+      if (molten > 0.01) {
+        const to = LINE_WARM.map((v, i) => v + (LINE_GOLD[i] - v) * molten);
+        const f = Math.min(1, 1.4 * molten) * LINE_TINT;
+        PALETTE[0] = `rgb(${INK_RGB.map((v, i) => Math.round(v + (to[i] - v) * f)).join(',')})`;
+      } else PALETTE[0] = ink;
 
       // Downstream on screen: along the viewport diagonal, top-right to bottom-left.
       const diag = Math.hypot(w, h);
@@ -429,7 +451,7 @@ export function VortexBackdrop() {
           const wakeAlpha = heat < 0.14 || wakeGain <= 0 ? 0 : (0.1 + 0.34 * Math.min(1, heat)) * wakeGain * liveGain * quiet
             * (SWIRL + (SWIRL_HOT - SWIRL) * hot) * (1 + BURST_GAIN * (1 + BURST_FAR * Math.min(1, Math.max(0, (sx - BODY_X) / (NX - BODY_X)))) * burst) * back;
           // Open-current lines: always present, opacity rising with the travelling band.
-          const lineAlpha = c < 0.19 ? 0 : (0.05 + 0.3 * Math.min(1, c)) * liveGain * clearAt(sx, sy) * (0.5 + 0.5 * quiet) * back;
+          const lineAlpha = c < 0.19 || greyGain <= 0 ? 0 : (0.05 + 0.3 * Math.min(1, c)) * liveGain * clearAt(sx, sy) * (0.5 + 0.5 * quiet) * back * greyGain;
           if (wakeAlpha === 0 && lineAlpha === 0) continue;
 
           // Glyph from the local heading on screen (y runs down).
