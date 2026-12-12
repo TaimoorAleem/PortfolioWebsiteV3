@@ -5,7 +5,7 @@ import { Scramble } from './fx';
 /**
  * The boot screen, shown once per session, and the way in.
  *
- * A short log comes in one line a second, each resolving out of scrambled glyphs (the same
+ * A short log comes in a line every half second, each resolving out of scrambled glyphs (the same
  * effect as the page titles), built from the site's real numbers:
  *   > mounting projects ........ 8
  *   > loading honours .......... 10
@@ -17,7 +17,7 @@ import { Scramble } from './fx';
  * stays the visitor's choice (the player, or their next click on the page).
  */
 
-const LINE_MS = 1000;          // one log line a second
+const LINE_MS = 500;           // a log line every half second
 const FIRST_MS = 350;          // the first line, just after the screen appears
 const GATHER_MS = 900;         // glyphs flying into the sphere (plus their stagger)
 const STAGGER_MS = 260;
@@ -125,7 +125,7 @@ export function Boot({ onDone, phone = false }: { onDone: () => void; phone?: bo
         <pre className="boot__log" aria-live="polite">
           {lines.slice(0, shown).map(([label, value]) => (
             <span key={label} className="boot__line">
-              <span className="boot__mark">&gt;</span> <Scramble text={pad(label)} duration={520} hold={false} /><span className="boot__value"><Scramble text={value} duration={520} hold={false} /></span>
+              <span className="boot__mark">&gt;</span> <Scramble text={pad(label)} duration={420} hold={false} /><span className="boot__value"><Scramble text={value} duration={420} hold={false} /></span>
               {'\n'}
             </span>
           ))}
