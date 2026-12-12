@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { AWARDS, LEADERSHIP, PROJECTS } from '../data';
-import { play } from './backgroundAudio';
 
 /**
  * The boot screen, shown once per session, and the way in.
@@ -11,8 +10,9 @@ import { play } from './backgroundAudio';
  *   > syncing events ........... 21
  *   > calibrating current ...... ok
  * around it, ASCII glyphs float across the screen. It stays until the visitor clicks (or taps,
- * or presses a key): that starts the music, the floating glyphs rush together into the sphere
- * in the page's top-right corner and fill it, and the screen clears onto the home page.
+ * or presses a key): the floating glyphs rush together into the sphere in the page's top-right
+ * corner and fill it, and the screen clears onto the home page. It doesn't start the music; that
+ * stays the visitor's choice (the player, or their next click on the page).
  */
 
 const LINE_MS = 1000;          // one log line a second
@@ -61,14 +61,20 @@ export function Boot({ onDone, phone = false }: { onDone: () => void; phone?: bo
   const [target, setTarget] = useState<null | { x: number; y: number; r: number }>(null);
   const done = useRef(false);
 
-  // Enter: start the music, send every glyph into the page's sphere, then hand over.
+  // Enter: send every glyph into the page's sphere, then hand over.
+  const field = useRef<HTMLDivElement>(null);
   const enter = () => {
     if (done.current) return;
     done.current = true;
-    play().catch(() => { /* blocked: the player button still works */ });
+    // Targets are measured from the glyph field's own corner and in its own px: on desktop the
+    // boot screen sits inside the page's scaled stage, so screen px are divided by that scale.
     const box = document.querySelector('.vortex-sphere')?.getBoundingClientRect();
-    if (box && box.width > 1) setTarget({ x: box.left + box.width / 2, y: box.top + box.height / 2, r: box.width / 2 });
-    else setTarget({ x: window.innerWidth - 50, y: 50, r: 24 });
+    const el = field.current;
+    const at = el?.getBoundingClientRect() ?? { left: 0, top: 0, width: 1 };
+    const k = el && el.offsetWidth > 0 ? at.width / el.offsetWidth : 1;
+    if (box && box.width > 1) {
+      setTarget({ x: (box.left + box.width / 2 - at.left) / k, y: (box.top + box.height / 2 - at.top) / k, r: box.width / 2 / k });
+    } else setTarget({ x: (window.innerWidth - 50 - at.left) / k, y: (50 - at.top) / k, r: 24 / k });
     window.setTimeout(onDone, GATHER_MS + STAGGER_MS);
   };
   const enterRef = useRef(enter);
@@ -96,9 +102,9 @@ export function Boot({ onDone, phone = false }: { onDone: () => void; phone?: bo
       onClick={enter}
       role="button"
       tabIndex={-1}
-      aria-label="Enter the site (starts the music)"
+      aria-label="Enter the site"
     >
-      <div className="boot__field" aria-hidden>
+      <div className="boot__field" ref={field} aria-hidden>
         {scatter.map((g, i) => {
           const style: Record<string, string | number> = {
             '--x': `${g.x * 100}vw`, '--y': `${g.y * 100}vh`, '--o': g.fade, fontSize: g.size,
@@ -124,7 +130,6 @@ export function Boot({ onDone, phone = false }: { onDone: () => void; phone?: bo
         <span className={shown >= lines.length ? 'boot__enter is-ready' : 'boot__enter'}>
           [ {phone ? 'TAP' : 'CLICK'} TO ENTER ]
         </span>
-        <span className="boot__skip">SOUND ON</span>
       </div>
     </div>
   );

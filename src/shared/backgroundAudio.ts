@@ -112,6 +112,8 @@ export function startBackgroundAudio() {
   const kick = (e: Event) => {
     // A press on the player itself is handled by the player's own toggle.
     if (e.target instanceof Element && e.target.closest('.now-playing')) return;
+    // Entering past the boot screen is not a request for music: wait for the next interaction.
+    if (document.querySelector('.boot')) return;
     events.forEach((ev) => window.removeEventListener(ev, kick, true));
     if (!readOff() && !isPlaying()) play().catch(() => { /* still blocked; the player button works */ });
   };
