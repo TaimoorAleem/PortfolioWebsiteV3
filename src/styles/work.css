@@ -279,3 +279,9 @@ a.w-name--post:hover { color: var(--c-gold); }
   pointer-events: none; user-select: none; transition: opacity 400ms ease, filter 200ms ease;
 }
 .player-block--link:hover .vortex-sphere canvas { filter: brightness(1.25); }
+
+/* Desktop home: the player sits to the left of the sphere, on one line with it and with the
+   CURRENTLY WORKING ON box (all three share the same top and bottom). */
+.d-player { flex-direction: row-reverse; align-items: flex-start; gap: 24px; }
+.d-now-playing { margin: 0; }
+.d-player .player-block { width: auto; }
