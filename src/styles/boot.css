@@ -1,14 +1,16 @@
 /* ============================================================================
    BOOT SCREEN (src/shared/Boot.tsx)
-   A log comes in one line a second, each resolving out of scrambled glyphs, among floating glyphs. A click (tap, key) starts the
-   music: the glyphs rush into the page's sphere in the top-right corner while the screen
-   clears onto the home page. It reuses the old .d-boot / .loading-screen classes so the
-   background waits for it, and resets their old looks here.
+   A log comes in a line every half second, each resolving out of scrambled glyphs, among
+   floating glyphs. A click (tap, key) clears the screen onto the home page while the glyphs
+   build the sphere in the page's top-right corner: each flies to one cell of it and becomes
+   that cell. It reuses the old .d-boot / .loading-screen classes so the background waits for
+   it, and resets their old looks here.
    ========================================================================== */
 .boot.d-boot, .boot.loading-screen {
   position: fixed; inset: 0; z-index: 200; cursor: pointer;
   display: block; padding: 0; background: var(--c-page);
-  transition: background-color 600ms ease 150ms;
+  /* Clear before the first glyph lands (620 ms), so nothing dims the sphere as it is built. */
+  transition: background-color 450ms ease 60ms;
 }
 .boot::before, .boot::after { content: none !important; display: none !important; }
 .boot.is-leaving { background: transparent; cursor: default; }
@@ -29,18 +31,12 @@
 }
 @keyframes boot-twinkle { 50% { opacity: 0.4; } }
 @keyframes boot-drift { from { transform: none; } to { transform: translate(14px, -10px); } }
-.is-gathered .boot__float { animation: none; }
-/* Called in: each glyph flies to its own spot inside the sphere, turning silver, and goes out
-   as it lands, so the glyphs read as filling the sphere. */
-.boot__glyph.is-gathered {
-  transform: translate(var(--tx), var(--ty)) translate(-50%, -50%) scale(0.55);
-  color: var(--c-text); opacity: 0.9;
-  transition:
-    transform 900ms cubic-bezier(0.65, 0, 0.35, 1) var(--d, 0ms),
-    color 600ms ease var(--d, 0ms),
-    opacity 260ms ease calc(var(--d, 0ms) + 820ms);
-}
-.boot.is-leaving .boot__glyph.is-gathered { opacity: 0; }
+/* Called in: the glyphs are drawn from here on on a canvas over the whole window (in <body>,
+   so the desktop stage's scale doesn't touch it), each flying to its cell of the sphere. */
+.boot__sky { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; z-index: 210; pointer-events: none; }
+/* The page's own sphere is hidden until the glyphs have built it (the class is on <html>);
+   .boot-build is the canvas it is built on, laid over the real one by the same rule as it. */
+.booting .vortex-sphere canvas:not(.boot-build) { visibility: hidden; }
 
 /* ----------------------------------------------------------------- log */
 .boot__center {
@@ -67,5 +63,4 @@
 
 @media (prefers-reduced-motion: reduce) {
   .boot__float, .boot__enter.is-ready { animation: none; }
-  .boot__glyph.is-gathered { transition: none; }
 }
