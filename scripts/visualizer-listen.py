@@ -11,8 +11,9 @@ with nothing added to the site's own code:
          keeps the samples (decimated to about 12 kHz) with the audio clock's time of each
          block, turned into page time with AudioContext.getOutputTimestamp();
        - the picture: after every animation frame the site draws, the sphere's canvas is
-         read back and summed (how bright it is in all, and where its coloured band sits),
-         with the frame's time and the element's currentTime.
+         read back and summed (how bright it is in all, where its band sits, how much ink
+         its laser rings have put beyond it, how warm its colour is), with the brightness
+         set on the current behind it, the frame's time and the element's currentTime.
   3. Here, the kicks are found in the recorded sound by ear, so to speak: the start of each
      sudden large rise of its low band (38-150 Hz), timed on the 38-680 Hz band: where that
      rise starts (10% of the way up) and its steepest point.
@@ -21,9 +22,12 @@ with nothing added to the site's own code:
      the clock the site reads and the samples it puts out); when the sphere's swell starts,
      is half up and peaks relative to each heard kick; the lag at which the picture's rises
      best match the sound's rises (cross-correlation); how far the map's kicks are from the
-     heard ones; and the band's height against the tune's pitch in the map.
+     heard ones; where there are no drums, each laser ring's first frame against the burst
+     of the laser's lowest partial (472 Hz) in the sound; and where the sound drops out and
+     returns, when the current behind the sphere dims and comes back.
   5. --plots writes a "listening" strip per window: the recorded sound's spectrogram and
-     onset envelope with the sphere's brightness drawn over it, and the heard / mapped kicks.
+     onset envelope with the sphere's brightness drawn over it, the heard / mapped kicks, and
+     the band, the rings and the current's brightness against the map and the sound.
 
     npm run build && npx vite preview --port 4795 --strictPort
     chrome --headless=new --autoplay-policy=no-user-gesture-required --remote-debugging-port=9339 \
@@ -99,15 +103,24 @@ try { sessionStorage.setItem('ta_booted', '1'); localStorage.removeItem('bg-audi
     const el = window.__audio;
     if (!c || !el) return;
     const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
-    let sum = 0, band = 0, bandY = 0;
+    // In all: how bright it is. The band: glyphs tinted away from silver (blue or red), and
+    // where they sit. The rings: ink well outside the sphere (beyond 1.42 of its radius; the
+    // canvas is 2.5 spheres across). Warmth: red less blue over the sphere itself.
+    let sum = 0, band = 0, bandY = 0, ring = 0, warm = 0, ink = 0;
+    const mid = c.width / 2, R = c.width / 5, far = (1.42 * R) ** 2, body = (0.9 * R) ** 2;
     for (let i = 0, y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++, i += 4) {
       const a = d[i + 3];
       if (!a) continue;
       const r = d[i], g = d[i + 1], b = d[i + 2];
       sum += a * (r + g + b);
-      if (a > 200 && r - b > 70) { band += r - b; bandY += (r - b) * y; }
+      const rr = (x - mid) * (x - mid) + (y - mid) * (y - mid);
+      if (a > 200 && rr < body) { warm += r - b; ink++; if (Math.abs(r - b) > 34) { band += Math.abs(r - b); bandY += Math.abs(r - b) * y; } }
+      if (a > 120 && rr > far) ring += a;
     }
-    L.frames.push([ts, performance.now(), el.currentTime, sum / (c.width * c.height * 255 * 3), band / (c.width * c.height), band ? bandY / band / c.height : -1, el.paused ? 1 : 0]);
+    const bg = document.querySelector('.fluid-bg');
+    const m = bg && /opacity\(([\d.]+)\)/.exec(bg.style.filter);
+    L.frames.push([ts, performance.now(), el.currentTime, sum / (c.width * c.height * 255 * 3), band / (c.width * c.height), band ? bandY / band / c.height : -1, el.paused ? 1 : 0,
+      ring / (c.width * c.height * 255), m ? +m[1] : 1, ink ? warm / ink / 255 : 0]);
   };
   window.requestAnimationFrame = (cb) => raf((ts) => { cb(ts); probe(ts); });
   window.__listenStart = async () => {
@@ -194,14 +207,15 @@ class Page:
 
 def read_map():
     b = (ROOT / 'public' / 'visualizer.bin').read_bytes()
-    magic, frames, nk, ns, nh, nn, first, period, dur = struct.unpack('<4sIIIIIfff', b[:36])
-    assert magic == b'VIZ2'
-    at = 36
-    t = np.frombuffer(b, '<f4', nk + ns + nh + nn, at)
-    at += 5 * (nk + ns + nh + nn)
-    per = np.frombuffer(b, np.uint8, frames * 6, at).reshape(6, frames)
-    kick, snare, hat, note = np.split(t, np.cumsum([nk, ns, nh]))
-    return dict(kick=kick, snare=snare, note=note, first=first, period=period, pitch=per[5], mode=per[4])
+    magic, nk, nl, nn, nh, nt, frames, first, period, dur, l0, l1, lp, rate = struct.unpack('<4s6I7f', b[:56])
+    assert magic == b'VIZ3'
+    t = np.frombuffer(b, '<f4', nk + nl + nn + nh + nt, 56)
+    kick, laser, note, heat_t, _ = np.split(t, np.cumsum([nk, nl, nn, nh]))
+    at = 56 + 4 * len(t) + nk + 2 * nl
+    height = np.frombuffer(b, np.uint8, nn, at)
+    heat = np.frombuffer(b, np.uint8, nh, at + nn)
+    full = np.frombuffer(b, np.uint8, frames, at + nn + nh + nt)
+    return dict(kick=kick, laser=laser, note=note, height=height / 255, heat_t=heat_t, heat=heat / 255, full=full / 255, rate=rate, first=first, period=period)
 
 
 def band_env(x, rate, lo, hi, smooth, R=1000):
@@ -291,6 +305,7 @@ def analyse(d, at, music, label):
     t_pcm = block + off
     # The picture, in page time; and the element's clock against it.
     ft, fct, fsum, fband, fy, paused = frames[:, 0] / 1e3, frames[:, 2], frames[:, 3], frames[:, 4], frames[:, 5], frames[:, 6]
+    fring, fbright, fwarm = frames[:, 7], frames[:, 8], frames[:, 9]
     playing = paused == 0
     # What is heard: the low band's envelope, in page time.
     grid = np.arange(len(pcm)) / rate
@@ -336,8 +351,45 @@ def analyse(d, at, music, label):
               % (med(rows[:, 2]), rows[:, 2].std() * 1e3, med(rows[:, 3]), rows[:, 3].std() * 1e3, med(rows[:, 4]), med(rows[:, 5])))
     print('   map kick - heard steepest rise, by currentTime: %+.0f ms (sd %.0f, n %d): the recorded sound trails currentTime by about that much less the map\'s own offset'
           % (med(map_err), map_err.std() * 1e3 if len(map_err) else 0, len(map_err)))
+    # The laser: its pulses are heard in the site track as bursts of its lowest partial (472 Hz).
+    # Each ring's first frame against the start of the nearest burst (half way up its rise).
+    tone = band_env(pcm, rate, 430, 520, 40)[1]
+    rise_t = np.maximum(np.gradient(tone) * 1000, 0)
+    pk, _ = sg.find_peaks(rise_t, height=0.3 * np.percentile(rise_t, 99.5), distance=90)
+    bursts = []
+    for q in pk:
+        if q < 80 or q > len(tone) - 80:
+            continue
+        lo_v, hi_v = tone[q - 60: q].min(), tone[q: q + 60].max()
+        j = q - 60 + int(np.argmax(tone[q - 60: q + 60] >= 0.5 * (lo_v + hi_v)))
+        bursts.append(page_t[j])
+    bursts = np.array(bursts)
+    ring_on = ft[1:][(fring[1:] > 0.004) & (np.diff(fring) > 0.003) & (np.r_[0, np.diff(fring)[:-1]] <= 0.003)]
+    lasers = music['laser'][(music['laser'] > fct[playing].min()) & (music['laser'] < fct[playing].max())]
+    ring_err = np.array([])
+    if len(lasers) >= 6 and len(ring_on) and len(bursts) and len(rows) < 4:      # only where no drums get in the way
+        ring_err = np.array([ring_on[np.argmin(np.abs(ring_on - b0))] - b0 for b0 in bursts])
+        ring_err = ring_err[np.abs(ring_err) < 0.09]
+        print('   laser: %d pulses in the map here, %d bursts heard at 472 Hz, %d ring starts drawn; ring first drawn %+.0f ms from the burst (sd %.0f, n %d)'
+              % (len(lasers), len(bursts), len(ring_on), med(ring_err), ring_err.std() * 1e3 if len(ring_err) else 0, len(ring_err)))
+    # Brightness of the current behind the sphere against the sound's level: the steepest fall
+    # and rise of each (a drop-out and the return after it), if there is one in this window.
+    lvl_t, lvl = band_env(pcm, rate, 38, 3000, 12)
+    lvl_db = 20 * np.log10(np.maximum(lvl, 0) + 1e-6)
+    if np.ptp(fbright[playing]) > 0.3 and lvl_db.max() - np.percentile(lvl_db, 2) > 14:
+        mid_db = 0.5 * (np.percentile(lvl_db, 90) + lvl_db[200:-200].min())
+        quiet = np.where(lvl_db[200:-200] < mid_db)[0] + 200
+        mid_b = 0.5 * (fbright.max() + fbright.min())
+        dim = np.where(fbright < mid_b)[0]
+        if len(quiet) and len(dim):
+            runs_q = np.split(quiet, np.where(np.diff(quiet) > 1)[0] + 1)
+            longest = max(runs_q, key=len)
+            runs_d = np.split(dim, np.where(np.diff(dim) > 1)[0] + 1)
+            near_d = min(runs_d, key=lambda r_: abs(ft[r_[0]] - page_t[longest[0]]))
+            print('   drop-out: sound falls through half at %.3f s and is back at %.3f s (track time); the current dims through half %+.0f ms from the fall and is back %+.0f ms from the return'
+                  % (np.interp(page_t[longest[0]], ft, fct), np.interp(page_t[longest[-1]], ft, fct), (ft[near_d[0]] - page_t[longest[0]]) * 1e3, (ft[near_d[-1] + 1 if near_d[-1] + 1 < len(ft) else -1] - page_t[longest[-1]]) * 1e3))
     return dict(page_t=page_t, e=e, r_snd=r_snd, ft=ft, fct=fct, fsum=fsum, fband=fband, fy=fy, heard=heard, rows=rows, lag=lag,
-                pcm=pcm, t_pcm=t_pcm, rate=rate, playing=playing, map_err=map_err)
+                pcm=pcm, t_pcm=t_pcm, rate=rate, playing=playing, map_err=map_err, fring=fring, fbright=fbright, fwarm=fwarm, bursts=bursts, tone=tone, ring_err=ring_err)
 
 
 def plot(a, music, at, label, path):
@@ -367,20 +419,21 @@ def plot(a, music, at, label, path):
         to_page = lambda c: np.interp(c, a['fct'][pl], a['ft'][pl]) - t0
         for k in music['kick'][(music['kick'] > lo) & (music['kick'] < hi)]:
             ax[1].plot([to_page(k)], [1.04], 'rv', ms=6)
-        for k in music['snare'][(music['snare'] > lo) & (music['snare'] < hi)]:
-            ax[1].plot([to_page(k)], [1.04], 'mv', ms=5)
-        for k in music['note'][(music['note'] > lo) & (music['note'] < hi)]:
-            ax[2].axvline(to_page(k), color='c', lw=0.7)
-        step = music['period'] / 8
-        n = np.clip(((a['fct'] - music['first']) / step).astype(int), 0, len(music['pitch']) - 1)
-        p = music['pitch'][n].astype(float)
-        ax[2].step(a['ft'] - t0, np.where(p > 0, (p - 1) / 254, np.nan), where='post', color='tab:orange', lw=1.4, label='tune pitch in the map (0 low .. 1 high)')
+        for k in music['laser'][(music['laser'] > lo) & (music['laser'] < hi)]:
+            ax[2].axvline(to_page(k), color='m', lw=0.7)
+        n = np.clip(np.searchsorted(music['note'], a['fct'], side='right') - 1, 0, len(music['note']) - 1)
+        ax[2].step(a['ft'] - t0, music['height'][n], where='post', color='tab:orange', lw=1.4, label='hum note in the map (0 low .. 1 high)')
+        ax[2].plot(a['ft'] - t0, np.interp(a['fct'], np.arange(len(music['full'])) / music['rate'], music['full']), color='0.6', lw=1, label='fullness in the map')
     y = np.where((a['fy'] >= 0) & (a['fband'] > 0.3), 1 - (a['fy'] - 0.3) / 0.4, np.nan)
-    ax[2].plot(a['ft'] - t0, y, color='k', lw=1.2, label='height of the sphere\'s coloured band (drawn)')
-    ax[2].set_ylim(-0.1, 1.1); ax[2].legend(loc='upper right')
+    ax[2].plot(a['ft'] - t0, y, color='k', lw=1.2, label='height of the sphere\'s band (drawn)')
+    ax[2].plot(a['ft'] - t0, a['fbright'], color='tab:green', lw=1.2, label='brightness of the current (drawn)')
+    ax[2].plot(a['ft'] - t0, a['fring'] / (a['fring'].max() + 1e-9), color='tab:purple', lw=1, label='laser rings (ink beyond the sphere)')
+    ax[2].plot(a['page_t'] - t0, a['tone'] / (a['tone'].max() + 1e-9), color='c', lw=0.7, label='sound at 472 Hz (the laser\'s lowest partial)')
+    ax[2].plot(a['ft'] - t0, np.clip(a['fwarm'] * 3, 0, 1.1), color='tab:red', lw=0.8, label='warmth of the sphere (red less blue, x3)')
+    ax[2].set_ylim(-0.1, 1.15); ax[2].legend(loc='upper right', ncol=3, fontsize=8)
     ax[1].legend(loc='upper right'); ax[1].set_ylim(0, 1.1)
-    ax[1].set_ylabel('green: kicks heard (start, steepest)\nred / magenta marks: map kicks / snares')
-    ax[2].set_xlabel('page time (s) from the start of the recording; cyan: notes in the map')
+    ax[1].set_ylabel('green: kicks heard (start, steepest)\nred marks: map kicks')
+    ax[2].set_xlabel('page time (s) from the start of the recording; magenta lines: laser pulses in the map')
     ax[0].set_title('%s: picture rises lag sound rises by %+.0f ms' % (label, a['lag'] * 1e3))
     plt.tight_layout(); plt.savefig(path, dpi=70); plt.close()
 

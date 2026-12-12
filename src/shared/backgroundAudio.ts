@@ -39,14 +39,15 @@ const writeOff = (off: boolean) => {
 };
 
 // ---- the track's clock ------------------------------------------------------------------
-// The sphere is a visualizer for this track (SphereViz.tsx): its tune, drums, bass and chords
-// each show on it, and the current behind it carries that away. None of that is listened for
-// while it plays (that always hears a hit late, and takes bass notes for kicks): what happens
-// when in the track was worked out once from the recording (scripts/visualizer-map.py ->
-// public/visualizer.bin, read by beatMap.ts), and the picture simply looks up where the track
-// is. That stays right through pausing and looping, and leaves the music on its ordinary route
-// to the speakers. (scripts/visualizer-listen.py records what a browser really plays and
-// checks the picture against it.)
+// The sphere is a visualizer for this track (SphereViz.tsx): its hum, its kick drum, its laser
+// synth, how full it is and its drops each show on it, and the current behind it carries that
+// away. None of that is listened for while it plays (that always hears a hit late, and takes
+// bass notes for kicks): what happens when in the track was worked out once from the
+// instrumental it was made from (scripts/visualizer-map.py -> public/visualizer.bin, read by
+// beatMap.ts), and the picture simply looks up where the track is. That stays right through
+// pausing and looping, and leaves the music on its ordinary route to the speakers.
+// (scripts/visualizer-listen.py records what a browser really plays and checks the picture
+// against it.)
 
 // The track's position, steadied: some browsers only move currentTime forward in steps of
 // tens of ms, so its offset from the page's clock is averaged (and taken afresh after any
@@ -93,7 +94,7 @@ export const pause = () => {
 
 export const isPlaying = () => !!el && !el.paused;
 
-/** Seconds into the track where the beat drops, after the slow intro (its first kick is at 5.30). */
+/** Seconds into the track where the beat drops, after the slow intro (its first kick is at 5.27). */
 export const BEAT_AT = 5.25;
 /** The swirls start this much before the drop: they start at 4.5 s and take about 1.5 s to fade in and a moment
     to grow out from the logo, so they are already turning when the beat lands. */

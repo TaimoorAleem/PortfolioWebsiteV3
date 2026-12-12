@@ -269,10 +269,11 @@ a.w-name--post:hover { color: var(--c-gold); }
 .m-now-playing .now-playing__btn { grid-row: 1 / 4; }
 
 /* The sphere and the music. The sphere is drawn live on a canvas (SphereViz.tsx): the still
-   logo at rest, and the visualizer of the background track while it plays (the tune as a band
-   that climbs and falls, the kick as a swell, and so on; nothing is animated here). The box
-   is the sphere itself; the canvas reaches past it for the swell, the ring, the sparks and the
-   halo, and takes no clicks. Visitors who ask for reduced motion get the still logo only. */
+   logo at rest, and the visualizer of the background track while it plays (the hum as a band
+   that moves with its note, the kick as a swell, the laser synth as rings, and so on; nothing
+   is animated here). The box is the sphere itself; the canvas reaches past it for the swell,
+   the rings and the glow, and takes no clicks. Visitors who ask for reduced motion get the
+   still logo only. */
 .vortex-sphere canvas {
   position: absolute; left: 50%; top: 50%; width: 250%; height: 250%; translate: -50% -50%;
   pointer-events: none; user-select: none; transition: opacity 400ms ease, filter 200ms ease;

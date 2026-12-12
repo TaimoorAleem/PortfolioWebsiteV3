@@ -1,57 +1,58 @@
 /**
  * The map of the background track that the sphere (SphereViz.tsx) and the current behind it
- * (VortexBackdrop.tsx) play along to: where its kicks, snares, hats and the notes of its tune
- * fall, and, frame by frame, how high the tune is, how strong the bass and the voice are,
- * which way the chords lean, how loud it is and which part of the song it is in.
+ * (VortexBackdrop.tsx) play along to: where its kick drum and the pulses of its high "laser"
+ * synth fall, when its hum (the sustained chords and drones) changes note and how strong it
+ * is, how many of its layers are playing, where its stuck-record loop runs and how that
+ * twists toward its end, and how hot the sphere's colour should be.
  *
  * Nothing is listened for while the music plays (that always runs late). The map was worked
- * out once, from the original recording, by scripts/visualizer-map.py, and written to
- * public/visualizer.bin; here it is fetched (once, when the music first plays) and looked up
- * by the track's own position.
+ * out once, from the instrumental the track was made from, by scripts/visualizer-map.py, and
+ * written to public/visualizer.bin; here it is fetched (once, when the music first plays) and
+ * looked up by the track's own position.
  */
 
 const SRC = '/visualizer.bin';
-const MAGIC = 0x325a4956;            // "VIZ2"
+const MAGIC = 0x335a4956;            // "VIZ3"
 /** The background draws this many frames to the beat, in step with the music. */
 export const FRAMES_PER_BEAT = 8;
 /** Frames a second before the map has loaded (the music's own rate is all but the same). */
 export const IDLE_FPS = 14.17;
 
-export const MODE_PLAIN = 0, MODE_INTRO = 1, MODE_BREAK = 2, MODE_LOOP = 3, MODE_HARD = 4, MODE_OUT = 5;
-
-export interface Hits {
-  /** Seconds into the track, ascending. */
+/** A value that changes now and then: straight lines between the points, 0..255. */
+export interface Curve {
   readonly t: Float32Array;
-  /** Strength, 0..255. */
-  readonly s: Uint8Array;
+  readonly v: Uint8Array;
 }
 
 export interface MusicMap {
   /** Seconds into the track of the first beat, and from one beat to the next. */
   readonly first: number;
   readonly period: number;
-  readonly frames: number;
   /**
-   * When each frame is due, in seconds into the track: FRAMES_PER_BEAT to the beat, except
-   * that a frame with a kick or a snare within half a frame of it is moved onto that hit, so
-   * the drums are drawn the moment they sound and not up to half a frame off.
+   * When each frame of the background is due, in seconds into the track: FRAMES_PER_BEAT to
+   * the beat, except that a frame with a kick within half a frame of it is moved onto the
+   * kick, so its burst is drawn the moment it sounds and not up to half a frame off.
    */
   readonly frameAt: Float32Array;
-  readonly kick: Hits;
-  readonly snare: Hits;
-  readonly hat: Hits;
-  /** The notes of the main tune (voice or lead line): where each one starts. */
-  readonly note: Hits;
-  /**
-   * Per frame, 0..255. `chord` is centred on 128. `mode` is one of the MODE_ values. `pitch`
-   * is the tune's height: 0 while there is no tune, else 1 (its lowest note) to 255 (its highest).
-   */
-  readonly bass: Uint8Array;
-  readonly lead: Uint8Array;
-  readonly chord: Uint8Array;
-  readonly energy: Uint8Array;
-  readonly mode: Uint8Array;
-  readonly pitch: Uint8Array;
+  /** Kick drum hits: seconds into the track (ascending) and strength, 0..255. */
+  readonly kick: { readonly t: Float32Array; readonly s: Uint8Array };
+  /** Pulses of the laser synth: start, how far it stands out of the mix (0..255), length in units of 4 ms. */
+  readonly laser: { readonly t: Float32Array; readonly s: Uint8Array; readonly len: Uint8Array };
+  /** The hum's notes: when each starts, and its height (0 low .. 255 high). */
+  readonly note: { readonly t: Float32Array; readonly h: Uint8Array };
+  /** The sphere's colour: 0 cool silver .. about 50 a gentle warmth .. 115 warm amber .. 255 molten gold. */
+  readonly heat: Curve;
+  /** How deep the loop's twisting has got, 0..255. */
+  readonly twist: Curve;
+  /** The stuck record: where it starts and ends, and the length of the piece that repeats. */
+  readonly loopStart: number;
+  readonly loopEnd: number;
+  readonly loopPeriod: number;
+  /** Per-frame channels, `rate` a second, 0..255: how many layers play; the hum's strength; the twisting's wave (128 = level). */
+  readonly rate: number;
+  readonly full: Uint8Array;
+  readonly hum: Uint8Array;
+  readonly wave: Uint8Array;
 }
 
 /** Index of the last entry of an ascending list at or before `t` (-1 if there is none). */
@@ -64,42 +65,64 @@ export const lastAtOrBefore = (list: Float32Array, t: number) => {
   return lo - 1;
 };
 
+/** A curve's value at `t`, 0..1. */
+export const curveAt = (c: Curve, t: number) => {
+  const i = lastAtOrBefore(c.t, t);
+  if (i < 0) return c.v.length ? c.v[0] / 255 : 0;
+  if (i >= c.t.length - 1) return c.v[c.t.length - 1] / 255;
+  const k = (t - c.t[i]) / (c.t[i + 1] - c.t[i]);
+  return (c.v[i] + (c.v[i + 1] - c.v[i]) * k) / 255;
+};
+
+/** A per-frame channel's value at `t`, 0..1 (between frames: a straight line). */
+export const channelAt = (ch: Uint8Array, rate: number, t: number) => {
+  const x = t * rate;
+  if (!(x > 0)) return ch.length ? ch[0] / 255 : 0;
+  const i = Math.floor(x);
+  if (i >= ch.length - 1) return ch.length ? ch[ch.length - 1] / 255 : 0;
+  return (ch[i] + (ch[i + 1] - ch[i]) * (x - i)) / 255;
+};
+
 const parse = (buf: ArrayBuffer): MusicMap | null => {
-  const HEAD = 36;
+  const HEAD = 56;
   if (buf.byteLength < HEAD) return null;
   const head = new DataView(buf);
   if (head.getUint32(0, true) !== MAGIC) return null;
-  const frames = head.getUint32(4, true);
-  const counts = [head.getUint32(8, true), head.getUint32(12, true), head.getUint32(16, true), head.getUint32(20, true)];
-  const first = head.getFloat32(24, true), period = head.getFloat32(28, true);
-  const hits = counts[0] + counts[1] + counts[2] + counts[3];
-  if (buf.byteLength !== HEAD + hits * 5 + frames * 6 || !(period > 0.1)) return null;
+  const n = [1, 2, 3, 4, 5, 6].map((i) => head.getUint32(i * 4, true));
+  const [kicks, lasers, notes, heats, twists, frames] = n;
+  const f = [0, 1, 2, 3, 4, 5, 6].map((i) => head.getFloat32(28 + i * 4, true));
+  const [first, period, duration, loopStart, loopEnd, loopPeriod, rate] = f;
+  const events = kicks + lasers + notes + heats + twists;
+  if (buf.byteLength !== HEAD + events * 5 + lasers + frames * 3 || !(period > 0.1) || !(rate > 1)) return null;
   let at = HEAD;
-  const times = counts.map((n) => {
-    const t = new Float32Array(n);
-    for (let i = 0; i < n; i++, at += 4) t[i] = head.getFloat32(at, true);
+  const times = (count: number) => {
+    const t = new Float32Array(count);
+    for (let i = 0; i < count; i++, at += 4) t[i] = head.getFloat32(at, true);
     return t;
-  });
-  const bytes = (n: number) => { const b = new Uint8Array(buf, at, n); at += n; return b; };
-  const [kick, snare, hat, note] = times.map((t) => ({ t, s: bytes(t.length) }));
-  const bass = bytes(frames), lead = bytes(frames), chord = bytes(frames), energy = bytes(frames), mode = bytes(frames), pitch = bytes(frames);
+  };
+  const kickT = times(kicks), laserT = times(lasers), noteT = times(notes), heatT = times(heats), twistT = times(twists);
+  const bytes = (count: number) => { const b = new Uint8Array(buf, at, count); at += count; return b; };
+  const kick = { t: kickT, s: bytes(kicks) };
+  const laser = { t: laserT, s: bytes(lasers), len: bytes(lasers) };
+  const note = { t: noteT, h: bytes(notes) };
+  const heat = { t: heatT, v: bytes(heats) }, twist = { t: twistT, v: bytes(twists) };
+  const full = bytes(frames), hum = bytes(frames), wave = bytes(frames);
 
+  // The background's frames: an even grid, pulled onto the kicks.
   const step = period / FRAMES_PER_BEAT;
-  const moved = new Float32Array(frames);      // s: how far each frame is moved off the even grid
-  // Snares first, then kicks, so a kick wins a frame both could claim.
-  for (const list of [snare.t, kick.t]) {
-    for (let i = 0; i < list.length; i++) {
-      const n = Math.round((list[i] - first) / step);
-      if (n >= 0 && n < frames) moved[n] = list[i] - (first + n * step);
-    }
+  const count = Math.max(1, Math.ceil((duration - first) / step));
+  const moved = new Float32Array(count);       // s: how far each frame is moved off the even grid
+  for (let i = 0; i < kickT.length; i++) {
+    const k = Math.round((kickT[i] - first) / step);
+    if (k >= 0 && k < count) moved[k] = kickT[i] - (first + k * step);
   }
   // The frames either side of a moved one go half of the way with it, so the pace stays even.
-  const frameAt = new Float32Array(frames);
-  for (let n = 0; n < frames; n++) {
-    const by = moved[n] !== 0 ? moved[n] : ((n > 0 ? moved[n - 1] : 0) + (n < frames - 1 ? moved[n + 1] : 0)) / 2;
-    frameAt[n] = first + n * step + by;
+  const frameAt = new Float32Array(count);
+  for (let k = 0; k < count; k++) {
+    const by = moved[k] !== 0 ? moved[k] : ((k > 0 ? moved[k - 1] : 0) + (k < count - 1 ? moved[k + 1] : 0)) / 2;
+    frameAt[k] = first + k * step + by;
   }
-  return { first, period, frames, frameAt, kick, snare, hat, note, bass, lead, chord, energy, mode, pitch };
+  return { first, period, frameAt, kick, laser, note, heat, twist, loopStart, loopEnd, loopPeriod, rate, full, hum, wave };
 };
 
 let map: MusicMap | null = null;

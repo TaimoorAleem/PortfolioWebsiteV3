@@ -1,37 +1,36 @@
 import { useEffect, useRef } from 'react';
-import { FRAMES_PER_BEAT, MODE_HARD, MODE_LOOP, lastAtOrBefore, type MusicMap } from './beatMap';
+import { channelAt, curveAt, lastAtOrBefore, type MusicMap } from './beatMap';
 
 /**
  * The logo, and the site's music visualizer: a silver sphere drawn live in ASCII.
  *
  * At rest it is the still logo: lit from the top right, a crescent of shadow at the lower
  * left, a faint rim along the bottom (the glyphs of public/sphere.png, which the boot screen
- * still shows). While the background track plays, nearly the whole song is shown on it; the
- * current behind it (VortexBackdrop.tsx) only carries away what the sphere gives off.
- * Everything is looked up in the map of the track (beatMap.ts) by the track's position:
+ * still shows). While the background track plays, the song shows on it; the current behind it
+ * (VortexBackdrop.tsx) carries away what the sphere gives off. Everything is looked up in the
+ * map of the track (beatMap.ts) by the track's position:
  *
- * - the tune (voice or lead line): a bright, coloured band round the sphere. It sits high on
- *   the sphere for a high note and low for a low one, so it climbs and falls with the melody;
- *   it is as bright as the tune is loud, flares and widens on each new note, and is gone
- *   where there is no tune.
- * - kick: the whole sphere swells (it gains a rim of glyphs) and brightens.
- * - snare: a ring of marks leaves the surface and spreads, and the rows shudder for an instant.
- * - hats and shakers: sparks just off the rim, a few per hit.
- * - bass: the weight of its dark side. The hollow of the crescent fills in on a bass note
- *   and empties in the gaps.
- * - chords: colour. The band, the halo and a trace of the silver itself turn from crimson
- *   through orange to gold as the chords move.
- * - loudness: the halo's reach and strength.
- * - the stuck record: the sphere repeats itself beat for beat (as the sound does), and at
- *   each jump back its rows are torn sideways for an instant.
- * - the distorted riff: molten. The silver turns to embers, amber and gold, and seethes.
+ * - the hum (the sustained chords and drones under everything): a bright band round the
+ *   sphere. It sits high for a high note and low for a low one and only moves when the hum
+ *   changes note; it glows as strongly as the hum sounds (it fades in with the faint held note
+ *   before the beat drops), and is the deep humming layer's while that plays.
+ * - the kick drum: the whole sphere swells (it gains a rim of glyphs) and brightens.
+ * - the laser synth: a ring leaves the rim on each of its pulses, wider for a longer pulse.
+ * - how many layers are playing: the glow round it, which dims when they drop out.
+ * - colour: one calm colour for the whole of it. Cool silver in the calm parts, a little
+ *   warmer as the drums build, warm amber after the first drop; molten gold only at the
+ *   drops, building in over a bar, with white-hot flashes on the kicks.
+ * - the stuck record: the sphere slides a little through each beat and jumps back as the
+ *   sound does, its rows torn sideways for an instant.
+ * - the loop's twisting: its rows start to wind from side to side and the band to ripple, and
+ *   once the twisting is clear a violet, magenta and teal sheen runs over it (the only time
+ *   its hue moves), deeper as the twisting builds.
  *
- * What it gives off (`takeEmission`) is what the current behind it carries downstream: dye
- * from its upper flank for the high notes and its lower flank for the low ones, a burst from
- * both on a kick, in the sphere's colour of that moment.
+ * What it gives off (`takeEmission`) is what the current behind it carries downstream: a
+ * thread of dye from each flank, a burst on a kick, in the sphere's heat of that moment.
  *
  * The `.vortex-sphere` box is the sphere itself (the current treats it as its obstacle); the
- * canvas reaches past it on every side, for the swell, the ring, the sparks and the halo.
+ * canvas reaches past it on every side, for the swell, the rings and the glow.
  */
 
 /** The still sphere, a glyph per cell (3 x 5 px cells in a 56 px box). */
@@ -57,8 +56,9 @@ const CELL_W = 3, CELL_H = 5; // px in that box
 const FONT = 4.1;             // px (smaller than the cell: the glyphs stand apart, as in the still logo)
 const RADIUS = 27.5;          // px
 const REACH = 2.5;            // the canvas is this many boxes across
-/** Silver by brightness, dim to bright (the still logo's colours), and the same sphere molten. */
+/** Silver by brightness, dim to bright (the still logo's colours); the same sphere warm; and molten. */
 const SILVER = ['#000000', '#39343a', '#55545a', '#74777f', '#9a9fa9', '#adb3be', '#c2c9d5', '#dae1ee', '#eaf0f7', '#f3f6f8'];
+const AMBER = ['#000000', '#3d2a20', '#5e3f2a', '#835734', '#ad7440', '#c98848', '#e09c52', '#f2b266', '#f9c98c', '#fbe3c2'];
 const MOLTEN = ['#000000', '#5a1408', '#8a2208', '#b8360c', '#dd4a12', '#f76a1c', '#ff8a24', '#ffab30', '#ffd23f', '#fff0c8'];
 
 // ---- how each part of the music shows -------------------------------------------------
@@ -66,28 +66,26 @@ const KICK_RISE = 0.02;       // s: the swell takes this long to reach its peak
 const KICK_FALL = 0.16;       // s: and falls back with this time constant
 const KICK_SWELL = 0.13;      // how much the sphere grows at the peak (about a column of glyphs)
 const KICK_BRIGHT = 0.14;     // and how much brighter it gets (1 = the whole ramp)
-const NOTE_RISE = 0.015;      // s: a new note's flare
-const NOTE_FALL = 0.24;
-const BAND_HIGH = -0.66;      // where the band sits for the tune's highest note (sphere radii; up is negative)
-const BAND_LOW = 0.6;         // and its lowest
+const BAND_HIGH = -0.62;      // where the band sits for the hum's highest note (sphere radii; up is negative)
+const BAND_LOW = 0.58;        // and its lowest
 const BAND_BOW = 0.14;        // the band sags this much at the middle, like a ring seen from above
-const BAND_WIDTH = 0.17;      // half-width, radii
-const BAND_GAIN = 0.62;       // brightness it adds at full voice
-const PITCH_EASE = 0.055;     // s: the band glides to a new note with this time constant
-const SNARE_TIME = 0.3;       // s: the ring's life
-const SNARE_REACH = 0.6;      // radii it travels beyond the rim
-const SNARE_WIDTH = 0.1;      // half-width, radii
-const SHUDDER = 0.9;          // columns the rows are thrown sideways as it leaves
-const SHUDDER_FALL = 0.045;   // s
-const HAT_TIME = 0.11;        // s: a spark's life
-const HAT_SPARKS = 4;         // sparks for a full-strength hat
-const BASS_FILL = 0.46;       // how far a full bass note fills the dark side
+const BAND_WIDTH = 0.19;      // half-width, radii
+const BAND_GAIN = 0.5;        // brightness it adds at the hum's full strength
+const BAND_EASE = 0.06;       // s: the band glides to a new note with this time constant
+const RING_TIME = 0.5;        // s: a laser ring's life
+const RING_REACH = 1.05;      // radii it travels beyond the rim
+const RING_WIDTH = 0.085;     // half-width, radii, of the shortest pulse's ring
 const HALO_REST = 0.13;       // the still logo's glow
+const DIM = 0.3;              // of its brightness the sphere keeps when every layer has dropped out
 const TEAR_TIME = 0.085;      // s: the tear when the stuck record jumps back
 const TEAR = 3;               // columns, at most
-const SEETHE = 0.2;           // the riff's flicker, of the whole ramp
-/** The sphere's own hue: the chords turn it this far either side of orange. */
-const HUE = 20, HUE_TURN = 18;
+const SKIP = 1.1;             // columns the sphere slides through each turn of the loop before it jumps back
+const WARP = 1.5;             // columns the rows wind from side to side at the twisting's deepest
+const SHEEN = 0.6;            // how far the twisting's sheen colours the sphere at its deepest
+const SHEEN_FROM = 0.5;       // the sheen starts once the twisting is this deep (the map's 0..1)
+const SHEEN_HUES = [178, 204, 232, 262, 290, 318];   // teal .. violet .. magenta, degrees
+const SEETHE = 0.2;           // molten gold's flicker, of the whole ramp
+const WARM_AT = 0.45;         // the map's heat at which the sphere is fully warm amber; above it, toward gold
 
 /** Cheap stable hash of a number to [0, 1). */
 const hash = (n: number) => {
@@ -96,7 +94,8 @@ const hash = (n: number) => {
 };
 const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
 const hex = (c: string) => { const v = parseInt(c.slice(1), 16); return [v >> 16, (v >> 8) & 255, v & 255]; };
-const SILVER_RGB = SILVER.map(hex), MOLTEN_RGB = MOLTEN.map(hex);
+const SILVER_RGB = SILVER.map(hex), AMBER_RGB = AMBER.map(hex), MOLTEN_RGB = MOLTEN.map(hex);
+const COOL = [196, 222, 255], WARM = [255, 172, 84], GOLD = [255, 224, 128], LASER = [208, 236, 255];
 /** r, g, b of an hsl colour (h in degrees, s and l 0..1). */
 const hsl = (h: number, s: number, l: number) => {
   const a = s * Math.min(l, 1 - l);
@@ -117,35 +116,31 @@ const baseAt = (c: number, r: number) => {
 const now = {
   on: 0,                        // 0..1: how much of the music shows at all (fades with play / pause)
   kick: 0,                      // the swell, 0..1
-  note: 0,                      // a new note's flare, 0..1
-  voice: 0,                     // how loud the tune is, 0..1 (0 = no tune)
-  pitch: 0.5,                   // how high, 0..1
-  bass: 0, chord: 0, energy: 0, hot: 0,
-  snareAge: 9, snareAmt: 0, snareSide: 1,
-  hatTop: -1,                   // newest hat that may show
-  tear: -1,                     // >= 0 while the stuck record's jump shows: which beat
+  hum: 0,                       // how strong the hum is, 0..1
+  pitch: 0.5,                   // how high its note, 0..1
+  full: 1,                      // how many layers play, 0..1
+  heat: 0,                      // the map's heat, 0..1
+  twist: 0, wave: 0,            // how deep the loop's twisting is, 0..1, and its wave of the moment, -1..1
+  skip: -1,                     // >= 0 inside the stuck record: how far through the present turn, 0..1
+  tear: -1,                     // >= 0 while the stuck record's jump shows: which turn
+  ringTop: -1,                  // newest laser pulse that may show
   t: -1,                        // the track's clock
-  seethe: 0,                    // a counter that steps a few times a beat, for the riff's flicker
+  seethe: 0,                    // a counter that steps a few times a beat, for molten gold's flicker
 };
-let voiced = false;
-let map_: MusicMap | null = null;   // the map in use (the hats' sparks are read from it while drawing)
+let humming = false;
+let map_: MusicMap | null = null;   // the map in use (the laser rings are read from it while drawing)
 // What the sphere has given off since the current last asked: the most of each.
-const out = { high: 0, low: 0, glow: 0, turn: 0, heat: 0 };
+const out = { burst: 0, glow: 0, heat: 0 };
 export interface Emission {
-  /** Dye for the two flanks, 0..1: the upper one carries the high notes, the lower the low ones, both the kick. */
-  readonly high: number; readonly low: number;
-  /** How bright the sphere is, 0..1; which way the chords have turned its colour, -1..1; how molten, 0..1. */
-  readonly glow: number; readonly turn: number; readonly heat: number;
+  /** The kick's burst, 0..1 (the most since the last call); how bright the sphere is, 0..1; its heat, 0..1. */
+  readonly burst: number; readonly glow: number; readonly heat: number;
 }
 /** What the sphere has given off since the last call: the current behind it carries this away. */
 export const takeEmission = (): Emission => {
   const e = { ...out };
-  out.high = 0; out.low = 0; out.glow = 0;
+  out.burst = 0; out.glow = 0;
   return e;
 };
-/** The sphere's brightness this instant, 0..1. */
-export const sphereGlow = () => glowNow;
-let glowNow = 0;
 
 const ease = (from: number, to: number, dt: number, tau: number) => from + (to - from) * (1 - Math.exp(-dt / tau));
 const pulse = (age: number, rise: number, fall: number) => (age < 0 ? 0 : age < rise ? age / rise : Math.exp(-(age - rise) / fall));
@@ -160,50 +155,43 @@ export const driveSphere = (map: MusicMap | null, t: number, heardTo: number, ga
   map_ = map;
   s.on = gain;
   s.t = t;
-  let pitchTo = -1, voiceTo = 0, bassTo = 0, chordTo = 0, energyTo = 0, hotTo = 0;
-  s.kick = 0; s.note = 0; s.snareAmt = 0; s.snareAge = 9; s.hatTop = -1; s.tear = -1;
+  let pitchTo = -1, humTo = 0, fullTo = 1, heatTo = 0, twistTo = 0;
+  s.kick = 0; s.tear = -1; s.skip = -1; s.ringTop = -1; s.wave = 0;
   if (map && t >= 0 && gain > 0) {
     const upTo = Math.min(t, heardTo);
     const k = lastAtOrBefore(map.kick.t, upTo);
-    if (k >= 0) s.kick = (0.45 + 0.55 * (map.kick.s[k] / 255)) * pulse(t - map.kick.t[k], KICK_RISE, KICK_FALL);
-    const sn = lastAtOrBefore(map.snare.t, upTo);
-    if (sn >= 0 && t - map.snare.t[sn] < SNARE_TIME) {
-      s.snareAge = t - map.snare.t[sn]; s.snareAmt = 0.55 + 0.45 * (map.snare.s[sn] / 255); s.snareSide = sn & 1 ? 1 : -1;
-    }
-    const nt = lastAtOrBefore(map.note.t, upTo);
-    if (nt >= 0) s.note = (0.5 + 0.5 * (map.note.s[nt] / 255)) * pulse(t - map.note.t[nt], NOTE_RISE, NOTE_FALL);
-    s.hatTop = lastAtOrBefore(map.hat.t, upTo);
-    const step = map.period / FRAMES_PER_BEAT;
-    const n = Math.floor((upTo - map.first) / step);
-    if (n >= 0 && n < map.frames && t - upTo < 0.25) {
-      if (map.pitch[n] > 0) { pitchTo = (map.pitch[n] - 1) / 254; voiceTo = Math.max(0.4, map.lead[n] / 255); }
-      bassTo = map.bass[n] / 255; chordTo = map.chord[n] / 127.5 - 1; energyTo = map.energy[n] / 255;
-      hotTo = map.mode[n] === MODE_HARD ? 1 : 0;
-      if (map.mode[n] === MODE_LOOP) {
-        const beat = Math.floor((upTo - map.first) / map.period);
-        if (upTo - (map.first + beat * map.period) < TEAR_TIME) s.tear = beat;
+    if (k >= 0) s.kick = (0.4 + 0.6 * (map.kick.s[k] / 255)) * pulse(t - map.kick.t[k], KICK_RISE, KICK_FALL);
+    s.ringTop = lastAtOrBefore(map.laser.t, upTo);
+    if (t - upTo < 0.25) {
+      const n = lastAtOrBefore(map.note.t, upTo);
+      if (n >= 0) pitchTo = map.note.h[n] / 255;
+      humTo = channelAt(map.hum, map.rate, upTo);
+      fullTo = channelAt(map.full, map.rate, upTo);
+      heatTo = curveAt(map.heat, upTo);
+      twistTo = curveAt(map.twist, upTo);
+      s.wave = channelAt(map.wave, map.rate, upTo) * (255 / 127) - 128 / 127;
+      if (upTo >= map.loopStart && upTo < map.loopEnd) {
+        const turn = (upTo - map.loopStart) / map.loopPeriod, whole = Math.floor(turn);
+        s.skip = turn - whole;
+        if ((turn - whole) * map.loopPeriod < TEAR_TIME && whole > 0) s.tear = whole;
       }
-      s.seethe = Math.floor((upTo - map.first) / (step * 1.5));
+      s.seethe = Math.floor((upTo - map.first) / (map.period * 0.1875));
     }
   }
-  // A new phrase starts on its own note; within one, the band glides from note to note.
-  if (pitchTo >= 0) { s.pitch = voiced ? ease(s.pitch, pitchTo, dt, PITCH_EASE) : pitchTo; voiced = true; }
-  else if (s.voice < 0.03) voiced = false;
-  s.voice = ease(s.voice, voiceTo, dt, voiceTo > s.voice ? 0.04 : 0.11);
-  s.bass = ease(s.bass, bassTo, dt, 0.05);
-  s.chord = ease(s.chord, chordTo, dt, 0.16);
-  s.energy = ease(s.energy, energyTo, dt, 0.4);
-  s.hot = ease(s.hot, hotTo, dt, 0.12);
-  if (s.hot < 0.005) s.hot = 0;
+  // The band starts on the hum's note; after that it glides from note to note.
+  if (pitchTo >= 0) { s.pitch = humming ? ease(s.pitch, pitchTo, dt, BAND_EASE) : pitchTo; humming = true; }
+  else if (s.hum < 0.02) humming = false;
+  s.hum = ease(s.hum, humTo, dt, 0.1);
+  s.full = ease(s.full, fullTo, dt, 0.03);
+  s.heat = ease(s.heat, heatTo, dt, 0.06);
+  s.twist = ease(s.twist, twistTo, dt, 0.08);
+  if (s.heat < 0.004) s.heat = 0;
+  if (s.twist < 0.004) s.twist = 0;
 
-  // What it gives off: its brightness, and dye for the flank the tune is nearer.
-  const sing = s.voice * (0.3 + 0.7 * s.note);
-  glowNow = gain * clamp01(0.2 * s.energy + 0.5 * s.kick + 0.45 * sing + 0.12 * s.bass + 0.3 * s.hot);
-  const both = 0.07 + 0.08 * s.energy + 0.8 * s.kick + 0.25 * s.hot;
-  out.high = Math.max(out.high, clamp01(both + 0.85 * sing * s.pitch));
-  out.low = Math.max(out.low, clamp01(both + 0.85 * sing * (1 - s.pitch)));
-  out.glow = Math.max(out.glow, glowNow);
-  out.turn = s.chord; out.heat = s.hot;
+  const glow = gain * clamp01((0.12 + 0.14 * s.hum + 0.5 * s.kick + 0.3 * clamp01((s.heat - WARM_AT) / (1 - WARM_AT))) * (DIM + (1 - DIM) * s.full));
+  out.burst = Math.max(out.burst, s.kick);
+  out.glow = Math.max(out.glow, glow);
+  out.heat = s.heat;
   surfaces.forEach(paint);
 };
 
@@ -242,6 +230,9 @@ const fit = (f: Surface) => {
   return true;
 };
 
+const MAX_RINGS = 6;
+const ringAt = new Float32Array(MAX_RINGS), ringUp = new Float32Array(MAX_RINGS), ringWide = new Float32Array(MAX_RINGS);
+
 let fitCheck = 0;
 const paint = (f: Surface) => {
   const s = now, on = s.on;
@@ -251,27 +242,39 @@ const paint = (f: Surface) => {
   if (on <= 0 && f.still) return;
   const { ctx, u, size } = f;
   const mid = size / 2, R = RADIUS * u, cw = CELL_W * u, ch = CELL_H * u;
-  const kick = s.kick * on, voice = s.voice * on, note = s.note * on, bass = s.bass * on, hot = s.hot * on, energy = s.energy * on;
-  const swell = 1 + KICK_SWELL * kick * (1 + 0.4 * hot);
+  const kick = s.kick * on, hum = s.hum * on, heat = s.heat * on, twist = s.twist * on;
+  const lit = 1 - on * (1 - DIM) * (1 - s.full);        // 1 with every layer playing (and at rest), DIM with none
+  const warm = clamp01(heat / WARM_AT), gold = clamp01((heat - WARM_AT) / (1 - WARM_AT));
+  const sheen = SHEEN * clamp01((twist - SHEEN_FROM) / (1 - SHEEN_FROM));
+  const swell = 1 + KICK_SWELL * kick * (1 + 0.4 * gold);
   ctx.clearRect(0, 0, size, size);
 
-  // Colours of this moment: silver, turned a little toward the chords' hue; embers in the riff.
-  const hue = HUE + HUE_TURN * s.chord + 14 * hot;
-  const tone = hsl(hue, 1, 0.6);
-  const tint = on * (0.05 + 0.1 * voice + 0.06 * kick);
-  const body: string[] = [], band: string[] = [];
+  // The colours of this moment: silver, warmed by the map's heat; molten at the drops.
+  const tone = mix(mix(COOL, WARM, warm), GOLD, gold);
+  const body: string[] = [], band: string[] = [], ring: string[] = [];
+  const metals: number[][] = [];
   for (let i = 0; i <= TOP; i++) {
-    const metal = mix(mix(SILVER_RGB[i], tone, tint * (i / TOP)), MOLTEN_RGB[i], hot);
-    body.push(str(metal));
-    band.push(str(mix(metal, hsl(hue + 22 * hot, 1, 0.5 + 0.3 * (i / TOP) + 0.06 * hot), 0.8)));
+    const metal = mix(mix(SILVER_RGB[i], AMBER_RGB[i], 0.8 * Math.pow(warm, 1.2)), MOLTEN_RGB[i], gold);
+    // A kick at the drops flashes white-hot.
+    const flash = mix(metal, [255, 244, 214], gold * kick * 0.55 * (i / TOP));
+    metals.push(flash);
+    body.push(str(flash));
+    band.push(str(mix(flash, [tone[0] * (0.6 + 0.4 * (i / TOP)), tone[1] * (0.6 + 0.4 * (i / TOP)), tone[2] * (0.6 + 0.4 * (i / TOP))], 0.78)));
+    ring.push(str(mix(mix(LASER, tone, 0.35 + 0.65 * gold), flash, 0.25)));
+  }
+  // The twisting's sheen: the same sphere in six hues from teal through violet to magenta.
+  const sheens: string[][] = [];
+  if (sheen > 0.01) {
+    for (const h of SHEEN_HUES) sheens.push(metals.map((m, i) => str(mix(m, hsl(h, 0.95, 0.42 + 0.36 * (i / TOP)), sheen))));
   }
 
-  // Halo: the still logo's soft glow, reaching further and stronger the louder the music.
-  const glow = on * clamp01(0.55 * energy + 0.35 * kick + 0.3 * voice * (0.5 + 0.5 * note) + 0.3 * hot);
+  // Glow: the still logo's soft glow; wider with the hum and the kick, fainter when layers drop out.
+  const glow = on * clamp01(0.2 + 0.25 * hum + 0.4 * kick + 0.3 * gold + 0.12 * twist * s.wave) * lit;
   const haloR = R * (1.45 + 0.95 * glow);
-  const haloRgb = mix(mix([205, 214, 232], tone, on * clamp01(0.25 + 0.5 * voice + 0.3 * kick)), [255, 138, 36], hot).map(Math.round).join(',');
+  const haloTone = mix(mix(mix([205, 214, 232], tone, on * clamp01(0.2 + 0.3 * hum + 0.3 * kick)), [255, 138, 36], gold), hsl(275, 0.9, 0.7), sheen * 0.6);
+  const haloRgb = haloTone.map(Math.round).join(',');
   const g = ctx.createRadialGradient(mid, mid, R * 0.5, mid, mid, Math.min(haloR, mid));
-  const haloA = HALO_REST + 0.26 * glow;
+  const haloA = HALO_REST * lit + 0.26 * glow;
   g.addColorStop(0, `rgba(${haloRgb},${haloA.toFixed(3)})`);
   g.addColorStop(0.55, `rgba(${haloRgb},${(haloA * 0.38).toFixed(3)})`);
   g.addColorStop(1, `rgba(${haloRgb},0)`);
@@ -288,62 +291,71 @@ const paint = (f: Surface) => {
     ctx.fillText(ch, x, y);
   };
 
-  // The band's place and strength; the snare's ring; the shudder and the tear.
+  // The laser's rings under way: where each is, how strong, how wide.
+  let rings = 0;
+  if (on > 0 && map_ && s.ringTop >= 0) {
+    for (let p = s.ringTop; p >= 0 && rings < MAX_RINGS; p--) {
+      const age = s.t - map_.laser.t[p];
+      if (age >= RING_TIME) break;
+      if (age < 0) continue;
+      const life = age / RING_TIME;
+      ringAt[rings] = swell * 1.07 + RING_REACH * Math.pow(life, 0.7);
+      ringUp[rings] = on * (0.5 + 0.5 * (map_.laser.s[p] / 255)) * Math.pow(1 - life, 1.1);
+      ringWide[rings] = RING_WIDTH * (1 + Math.min(1.2, (map_.laser.len[p] * 0.004) / 0.2));
+      rings++;
+    }
+  }
+
+  // The band's place and strength; the loop's slide and tear; the twisting's winding.
   const bandY = BAND_LOW + (BAND_HIGH - BAND_LOW) * s.pitch;
-  const bandW = BAND_WIDTH * (1 + 0.45 * note);
-  const bandUp = voice * BAND_GAIN * (0.5 + 0.5 * note);
-  const ringOn = on > 0 && s.snareAmt > 0;
-  const ringAt = 1.06 + SNARE_REACH * Math.pow(s.snareAge / SNARE_TIME, 0.7);
-  const ringUp = ringOn ? s.snareAmt * on * (1 - s.snareAge / SNARE_TIME) : 0;
-  const shudder = ringOn ? SHUDDER * s.snareAmt * on * s.snareSide * Math.exp(-s.snareAge / SHUDDER_FALL) : 0;
+  const bandUp = hum * BAND_GAIN;
   const tear = on > 0 ? s.tear : -1;
+  const slide = on > 0 && s.skip >= 0 ? SKIP * on * (s.skip - 0.5) : 0;
+  const wind = WARP * Math.pow(twist, 1.5);
+  const spin = s.t * 2.6;
   const spanC = Math.floor(mid / cw), spanR = Math.floor(mid / ch);
   for (let j = -spanR; j <= spanR; j++) {
     const y = j * ch, Y = y / R;
-    let slip = j & 1 ? shudder : -shudder;
+    let slip = slide;
+    if (wind > 0) slip += wind * Math.sin(j * 0.85 + spin);
     if (tear >= 0 && hash(j * 7.3 + tear) > 0.55) slip += Math.round((hash(j * 3.1 + tear * 1.7) - 0.5) * 2 * TEAR);
     for (let i = -spanC; i <= spanC; i++) {
       const x = (i + 0.5) * cw, X = x / R;
       const r = Math.hypot(X, Y);
       let lum = 0, colour = body, alpha = 1;
-      if (r < swell + 0.25) {
+      if (r < swell + 0.25 + 0.06 * Math.abs(slip)) {
         const rest = baseAt((COLS - 1) / 2 + (i + 0.5 - slip) / swell, (ROWS - 1) / 2 + j / swell);
         if (rest > 0.04) {
-          lum = rest + KICK_BRIGHT * kick;
-          const xs = X / swell, ys = Y / swell;
-          // Bass: the dark side fills in.
-          lum += BASS_FILL * bass * (1 - rest) * (1 - rest) * Math.max(0, 1 - 0.8 * (xs * xs + ys * ys));
-          // The tune's band.
+          lum = rest + KICK_BRIGHT * kick * (1 + 0.6 * gold);
+          const xs = (X - (slip * cw) / R) / swell, ys = Y / swell;
+          // The hum's band.
           if (bandUp > 0.01) {
-            const off = (ys - bandY - BAND_BOW * Math.sqrt(Math.max(0, 1 - xs * xs))) / bandW;
-            const lit = Math.exp(-off * off);
-            if (lit > 0.05) { lum += bandUp * lit; if (lit > 0.4) colour = band; }
+            const ripple = twist > 0 ? 0.07 * twist * Math.sin(xs * 5 + spin * 1.7) : 0;
+            const off = (ys - bandY - ripple - BAND_BOW * Math.sqrt(Math.max(0, 1 - xs * xs))) / BAND_WIDTH;
+            const shine = Math.exp(-off * off);
+            if (shine > 0.05) { lum += bandUp * shine; if (shine > 0.4) colour = band; }
           }
-          if (hot > 0) lum += SEETHE * hot * (hash(i * 13.7 + j * 31.3 + s.seethe * 7.1) - 0.5);
+          if (gold > 0) lum += SEETHE * gold * (hash(i * 13.7 + j * 31.3 + s.seethe * 7.1) - 0.5);
+          if (twist > 0) lum += 0.1 * twist * s.wave;
+          lum *= 0.72 + 0.28 * lit;
+          if (sheens.length && colour === body) {
+            // Which hue: bands of colour that wind round the sphere and drift with the twisting.
+            const where = Math.atan2(ys, xs) * 2 + Math.hypot(xs, ys) * 4.5 - spin * 0.9 + 1.2 * s.wave;
+            colour = sheens[Math.min(SHEEN_HUES.length - 1, Math.floor((0.5 + 0.5 * Math.sin(where)) * SHEEN_HUES.length))];
+          }
         }
       }
-      if (lum <= 0 && ringUp > 0.02 && r > swell) {
-        const off = (r - ringAt) / SNARE_WIDTH;
-        if (off > -1.6 && off < 1.6) { lum = 0.5 * Math.exp(-off * off); alpha = Math.min(1, 1.3 * ringUp); colour = hot > 0.5 ? band : body; }
+      if (lum <= 0 && rings > 0 && r > swell) {
+        let most = 0;
+        for (let q = 0; q < rings; q++) {
+          const off = (r - ringAt[q]) / ringWide[q];
+          if (off > -1.7 && off < 1.7) most = Math.max(most, ringUp[q] * Math.exp(-off * off));
+        }
+        if (most > 0.05) { lum = 0.25 + 0.45 * Math.min(1, most * 1.4); alpha = Math.min(1, 1.5 * most); colour = ring; }
       }
       const level = lum >= 1 ? TOP : Math.round(lum * TOP);
       if (level <= 0) continue;
       put(RAMP[level], colour[level], alpha, mid + x, mid + y);
-    }
-  }
-
-  // Hats: sparks just off the rim. Where they land is fixed by which hat it is.
-  if (on > 0 && map_ && s.hatTop >= 0) {
-    for (let hat = s.hatTop; hat >= 0; hat--) {
-      const age = s.t - map_.hat.t[hat];
-      if (age >= HAT_TIME) break;
-      const strength = 0.4 + 0.6 * (map_.hat.s[hat] / 255);
-      for (let q = Math.round(HAT_SPARKS * strength); q > 0; q--) {
-        const seed = hat * 37.7 + q * 5.3;
-        const angle = hash(seed) * 2 * Math.PI, far = swell * (1.16 + 0.3 * hash(seed + 1.9));
-        const i = Math.round((Math.cos(angle) * far * R) / cw - 0.5), j = Math.round((Math.sin(angle) * far * R) / ch);
-        put("*+'*"[Math.floor(hash(seed + 4.7) * 4)], hot > 0.5 ? band[TOP] : body[TOP], on * strength * (1 - age / HAT_TIME) ** 0.6, mid + (i + 0.5) * cw, mid + j * ch);
-      }
     }
   }
   ctx.globalAlpha = 1;
