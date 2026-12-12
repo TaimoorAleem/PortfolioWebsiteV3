@@ -16,7 +16,9 @@ export const STEPS_PER_FRAME = 3;  // lattice steps per drawn frame
 export const WARM_STEPS = 1300;    // steps before the street counts as developed (kept short: it is the wait before the current appears)
 export const DYE_FADE = 1;         // per step: the shed dye keeps its strength all the way downstream
 export const RAKE = 9;             // cells between the streak lines of the open current
-export const SPREAD = 0.04;        // sideways drift of the wake, cells/step at full strength (~18 deg at U0)
+export const SPREAD = 0.03;        // sideways drift of the wake, cells/step at its strongest (~14 deg at U0)
+export const SPREAD_FROM = 60;     // cells past the body where the drift starts to die away,
+export const SPREAD_FADE = 50;     // and the distance over which it falls to 1/e
 /** Cheap stable hash of an integer to [0, 1). */
 const hash = (n: number) => {
   const v = Math.sin(n * 127.1 + 311.7) * 43758.5453;
@@ -178,15 +180,17 @@ export function createFlow() {
    * where plain semi-Lagrangian advection would smear them out.
    */
   /**
-   * The wake fans out: dye behind the body drifts away from the centre line, more the
-   * further downstream it is. How strongly varies from lump to lump (a smooth random
+   * The wake fans out: dye behind the body drifts away from the centre line over the first
+   * stretch downstream, and less and less after that, so the street widens and then holds its
+   * width: the eddies stay side by side to the far end instead of parting into two thin
+   * trails with nothing between them. How strongly varies from lump to lump (a smooth random
    * value carried along with the eddies), so some lumps swing far out and some stay close.
    * The drift fades well before the strip's edges, so the open current there stays straight.
    */
   const updateDrift = () => {
     const carry = 0.85 * U0 * steps;                 // eddies travel a little slower than the stream
     for (let x = 0; x < NX; x++) {
-      const ramp = Math.min(1, Math.max(0, (x - BODY_X - 6) / 55));
+      const ramp = Math.min(1, Math.max(0, (x - BODY_X - 6) / 55)) * Math.exp(-Math.max(0, x - BODY_X - SPREAD_FROM) / SPREAD_FADE);
       if (ramp === 0) { for (let y = 0; y < NY; y++) drift[x + y * NX] = 0; continue; }
       const p = (x - carry) / 14, k = Math.floor(p), f = p - k, sm = f * f * (3 - 2 * f);
       const vary = 0.25 + 1.1 * (hash(k + 911) * (1 - sm) + hash(k + 912) * sm);

@@ -69,15 +69,20 @@ What is found, and how
            follows the weight of the kick drum over the last several seconds, 0.45 warm amber,
            1 molten gold. Gold is only reached at the drops, whose edges are measured: the
            return of the sound after each near-silence, and the distorted riff's own band
-           (400-2000 Hz) standing above its level elsewhere.
+           (400-2000 Hz) standing above its level elsewhere. At each drop it steps up on the
+           drop's own kick and builds to full over the bar after it.
+  black    Where the current behind the sphere is black: the near-silence before each drop
+           (from where the sound stops to the kick that brings it back) and the break (from
+           where the bass and drums leave to the kick's return).
 
 File layout (little-endian), see src/shared/beatMap.ts:
-  u32 'VIZ3', u32 kicks, u32 lasers, u32 notes, u32 heat points, u32 twist points, u32 frames,
+  u32 'VIZ4', u32 kicks, u32 lasers, u32 notes, u32 heat points, u32 twist points, u32 frames,
+  u32 black spans,
   f32 first beat, f32 beat period, f32 track seconds, f32 loop start, f32 loop end,
   f32 loop period, f32 frames a second,
-  f32 times of: kicks, lasers, notes, heat points, twist points,
-  u8: kick strengths, laser strengths, laser lengths (units of 4 ms), note heights (0 low ..
-  255 high), heat values, twist values,
+  f32 times of: kicks, lasers, notes, heat points, twist points, black spans' starts, their ends,
+  u8: kick strengths, laser strengths, laser lengths (units of 4 ms), the band's height for
+  each note (0 low on the sphere .. 255 high), heat values, twist values,
   u8 per frame: fullness, hum strength, wave (128 = level, lower = a dip).
 """
 import struct
@@ -488,6 +493,7 @@ for lo, hi, _, _ in BANDS:
 lev = np.array(lev)
 steady = (gt > 10) & (gt < 530)
 full = sum(w * np.clip((lev[i] - np.percentile(lev[i, steady], 75) + r) / r, 0, 1) for i, (_, _, w, r) in enumerate(BANDS))
+full_now = full.copy()                                      # as it is at each instant, nothing held over
 # Between the hits of a full passage the level sags a little: that is not a layer leaving, so
 # it is bridged (the most over half a second) unless the fall is a real one.
 bridged = ndi.maximum_filter1d(full, 45)
@@ -507,6 +513,18 @@ def gap(a, b):
     while full[i] < 0.62 and gt[i] > a:
         i -= 1
     while full[j] < 0.62 and gt[j] < b:
+        j += 1
+    return gt[i], gt[j]
+
+
+def silence(a, b):
+    """The near-silence between a and b, from the sound of the instant: (where it falls silent, where it is back)."""
+    m = np.where((gt >= a) & (gt < b))[0]
+    k = m[np.argmin(ndi.uniform_filter1d(full_now, 15)[m])]
+    i = j = k
+    while full_now[i] < 0.4 and gt[i] > a:
+        i -= 1
+    while full_now[j] < 0.4 and gt[j] < b:
         j += 1
     return gt[i], gt[j]
 
@@ -613,14 +631,40 @@ print('drops: %s and %s (near-silence from %s and %s); short gap %s-%s; riff to 
       % (mmss(DROP1), mmss(DROP2), mmss(drop_gap[0]), mmss(gap3[0]), mmss(gap2[0]), mmss(gap2[1]), mmss(RIFF_END), mmss(RIFF_BACK), mmss(RIFF_OUT), mmss(fade), mmss(gone)))
 AMBER = 0.45
 pts = [(t0, float(np.interp(t0, gt, warm))) for t0 in np.arange(0, DROP1 - 1, 2.0)]
-pts += [(DROP1, float(np.interp(DROP1, gt, warm))), (DROP1 + BAR, 1.0), (DROP1 + 3 * BAR, 1.0), (gap2[0], 0.8),
-        (gap2[1], 0.75), (gap2[1] + 6 * BAR, AMBER), (DROP2, AMBER), (DROP2 + BAR, 1.0), (RIFF_END, 1.0), (RIFF_END + 2 * BAR, AMBER),
-        (RIFF_BACK, AMBER), (RIFF_BACK + BAR, 1.0), (RIFF_OUT, 1.0), (RIFF_OUT + 2 * BAR, AMBER), (max(fade, RIFF_OUT + 2 * BAR + 0.1), AMBER),
+# At a drop the gold is there with the first hit (a step, on the drop itself) and builds from
+# that to full over the bar that follows.
+STRUCK = 0.7
+EDGE = 0.004                                                # s: the step's width
+pts += [(DROP1 - EDGE, float(np.interp(DROP1, gt, warm))), (DROP1, STRUCK), (DROP1 + BAR, 1.0), (DROP1 + 3 * BAR, 1.0), (gap2[0], 0.8),
+        (gap2[1], 0.75), (gap2[1] + 6 * BAR, AMBER), (DROP2 - EDGE, AMBER), (DROP2, STRUCK), (DROP2 + BAR, 1.0), (RIFF_END, 1.0), (RIFF_END + 2 * BAR, AMBER),
+        (RIFF_BACK - EDGE, AMBER), (RIFF_BACK, STRUCK), (RIFF_BACK + BAR, 1.0), (RIFF_OUT, 1.0), (RIFF_OUT + 2 * BAR, AMBER), (max(fade, RIFF_OUT + 2 * BAR + 0.1), AMBER),
         (gone, 0.0), (DUR, 0.0)]
 heat_pts = np.array(pts)
 assert np.all(np.diff(heat_pts[:, 0]) > 0), heat_pts
+
+# ---- black --------------------------------------------------------------------------------
+# Where the current behind the sphere goes black: the near-silence before each drop (and before
+# the beat comes back after the two thinned-out passages), from where the sound stops to the
+# kick that brings it back; and the whole of the break, from where the bass and the drums leave
+# to the kick's return.
+dark = []
+for a, b in [(65.6, 66.6), (151.5, 152.5), (LOOP_END - 0.5, DROP1 + 0.1), (gap2[0] - 0.5, gap2[1] + 0.2), (gap3[0] - 0.5, DROP2 + 0.1)]:
+    s0, s1 = silence(a, b)
+    back = kicks[kicks[:, 0] > s0 + 0.15, 0][0]
+    assert abs(back - s1) < 0.12, (s0, s1, back)
+    dark.append((s0, back))
+rest = np.diff(kicks[:, 0])
+rest[(kicks[:-1, 0] < 100) | (kicks[:-1, 0] > 160)] = 0
+k = int(np.argmax(rest))                                    # the break: the longest stretch with no kick
+i = int(kicks[k, 0] * FR)
+while layers[i] > 0.75:
+    i += 1
+BREAK = (gt[i], kicks[k + 1, 0])
+dark.append(BREAK)
+dark = np.array(sorted(dark))
+print('black: %s' % ' '.join('%s-%s' % (mmss(a), mmss(b)) for a, b in dark))
 # The twisting goes on through the near-silence and stops dead at the drop.
-twist_pts = np.array([p for p in twist_pts if p[0] <= LOOP_END] + [(DROP1, twist_pts[-2][1]), (DROP1 + 0.12, 0.0)])
+twist_pts = np.array([p for p in twist_pts if p[0] <= LOOP_END] + [(DROP1, twist_pts[-2][1]), (DROP1 + 0.03, 0.0)])
 # From the end of the deep layer's tune to the end of the loop the hum is the loop itself, and
 # does not change (what moves there is the twisting, which has its own picture).
 last = notes[notes[:, 0] < DEEP[1]][-1]
@@ -629,16 +673,21 @@ after_loop = int(np.searchsorted(notes[:, 0], LOOP_END))
 if after_loop < len(notes) and notes[after_loop, 1] == last[1]:
     notes = np.delete(notes, after_loop, axis=0)
 
+# The band's place on the sphere for a note of height h (0 the lowest root .. 1 the highest).
+# It is drawn the other way up from the roots: by ear the hum is heard to rise where its root
+# (and the deep layer's fundamental) falls, and the band goes with the ear (the user's call).
+BAND_OF = lambda h: 1 - np.asarray(h)
+
 # ---- write ------------------------------------------------------------------------------
 fullness = np.interp(ft, gt, full)
 u8 = lambda v: np.clip(np.round(np.asarray(v) * 255), 0, 255).astype(np.uint8)
-out = struct.pack('<4s6I7f', b'VIZ3', len(kicks), len(lasers), len(notes), len(heat_pts), len(twist_pts), frames,
+out = struct.pack('<4s7I7f', b'VIZ4', len(kicks), len(lasers), len(notes), len(heat_pts), len(twist_pts), frames, len(dark),
                   FIRST, PERIOD, DUR, LOOP_START, LOOP_END, LOOP_PERIOD, RATE)
-for arr in (kicks[:, 0], lasers[:, 0], notes[:, 0], heat_pts[:, 0], twist_pts[:, 0]):
+for arr in (kicks[:, 0], lasers[:, 0], notes[:, 0], heat_pts[:, 0], twist_pts[:, 0], dark[:, 0], dark[:, 1]):
     out += arr.astype('<f4').tobytes()
 out += u8(kicks[:, 1]).tobytes() + u8(lasers[:, 1]).tobytes()
 out += np.clip(np.round(lasers[:, 2] / 0.004), 1, 255).astype(np.uint8).tobytes()
-out += u8(notes[:, 1]).tobytes() + u8(heat_pts[:, 1]).tobytes() + u8(twist_pts[:, 1]).tobytes()
+out += u8(BAND_OF(notes[:, 1])).tobytes() + u8(heat_pts[:, 1]).tobytes() + u8(twist_pts[:, 1]).tobytes()
 out += u8(fullness).tobytes() + u8(hum).tobytes()
 out += np.clip(np.round(128 + 127 * wave), 0, 255).astype(np.uint8).tobytes()
 dst = ROOT / 'public' / 'visualizer.bin'

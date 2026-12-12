@@ -12,17 +12,19 @@ import { channelAt, curveAt, lastAtOrBefore, type MusicMap } from './beatMap';
  * map of the track (beatMap.ts) by the track's position:
  *
  * - the hum (the sustained chords and drones under everything): a bright band round the
- *   sphere. It sits high for a high note and low for a low one and moves, a row of glyphs or
- *   more, whenever the hum changes and only then; it glows as strongly as the hum sounds (it
- *   fades in with the faint held note before the beat drops). While the deep humming layer
- *   plays its tune the band follows that voice's own pitch, note for note.
+ *   sphere. It goes up as the hum is heard to go up and down as it goes down (the map says
+ *   where it sits for each note) and moves, a row of glyphs or more, whenever the hum changes
+ *   and only then; it glows as strongly as the hum sounds (it fades in with the faint held
+ *   note before the beat drops). While the deep humming layer plays its tune the band follows
+ *   that voice, note for note.
  * - the kick drum: the whole sphere swells (it gains a rim of glyphs) and brightens.
  * - the laser synth: a ring leaves the rim on each of its pulses (six to the bar wherever it
  *   plays), wider for a longer pulse.
  * - how many layers are playing: the glow round it, which dims when they drop out.
  * - colour: one calm colour for the whole of it. Cool silver in the calm parts, a little
  *   warmer as the drums build, warm amber after the first drop; molten gold only at the
- *   drops, building in over a bar, with white-hot flashes on the kicks.
+ *   drops: it is there with the drop's first hit and builds to full over the bar after it,
+ *   with white-hot flashes on the kicks.
  * - the stuck record: the sphere slides a little through each beat and jumps back as the
  *   sound does, its rows torn sideways for an instant.
  * - the loop's twisting: its rows start to wind from side to side and the band to ripple, and
@@ -69,8 +71,8 @@ const KICK_RISE = 0.02;       // s: the swell takes this long to reach its peak
 const KICK_FALL = 0.16;       // s: and falls back with this time constant
 const KICK_SWELL = 0.13;      // how much the sphere grows at the peak (about a column of glyphs)
 const KICK_BRIGHT = 0.14;     // and how much brighter it gets (1 = the whole ramp)
-const BAND_HIGH = -0.7;       // where the band sits for the hum's highest note (sphere radii; up is negative)
-const BAND_LOW = 0.66;        // and its lowest: the notes the song uses come a row of glyphs apart
+const BAND_HIGH = -0.7;       // where the band sits at the top of its travel (sphere radii; up is negative)
+const BAND_LOW = 0.66;        // and at the bottom: the notes the song uses come a row of glyphs apart
 const BAND_BOW = 0.14;        // the band sags this much at the middle, like a ring seen from above
 const BAND_WIDTH = 0.19;      // half-width, radii
 const BAND_GAIN = 0.5;        // brightness it adds at the hum's full strength
@@ -88,6 +90,8 @@ const SHEEN = 0.6;            // how far the twisting's sheen colours the sphere
 const SHEEN_FROM = 0.5;       // the sheen starts once the twisting is this deep (the map's 0..1)
 const SHEEN_HUES = [178, 204, 232, 262, 290, 318];   // teal .. violet .. magenta, degrees
 const SEETHE = 0.2;           // molten gold's flicker, of the whole ramp
+const HEAT_UP = 0.012;         // s: the colour follows the map's heat with this time constant when it rises (a drop lands at once),
+const HEAT_DOWN = 0.06;       // and this one when it falls
 const WARM_AT = 0.45;         // the map's heat at which the sphere is fully warm amber; above it, toward gold
 
 /** Cheap stable hash of a number to [0, 1). */
@@ -120,7 +124,7 @@ const now = {
   on: 0,                        // 0..1: how much of the music shows at all (fades with play / pause)
   kick: 0,                      // the swell, 0..1
   hum: 0,                       // how strong the hum is, 0..1
-  pitch: 0.5,                   // how high its note, 0..1
+  pitch: 0.5,                   // how high the band sits for its note, 0..1
   full: 1,                      // how many layers play, 0..1
   heat: 0,                      // the map's heat, 0..1
   twist: 0, wave: 0,            // how deep the loop's twisting is, 0..1, and its wave of the moment, -1..1
@@ -186,8 +190,8 @@ export const driveSphere = (map: MusicMap | null, t: number, heardTo: number, ga
   else if (s.hum < 0.02) humming = false;
   s.hum = ease(s.hum, humTo, dt, 0.1);
   s.full = ease(s.full, fullTo, dt, 0.03);
-  s.heat = ease(s.heat, heatTo, dt, 0.06);
-  s.twist = ease(s.twist, twistTo, dt, 0.08);
+  s.heat = ease(s.heat, heatTo, dt, heatTo > s.heat ? HEAT_UP : HEAT_DOWN);
+  s.twist = ease(s.twist, twistTo, dt, twistTo < s.twist ? 0.025 : 0.08);   // it stops dead at the drop
   if (s.heat < 0.004) s.heat = 0;
   if (s.twist < 0.004) s.twist = 0;
 
@@ -387,3 +391,25 @@ export function Sphere({ className }: { className?: string }) {
     </span>
   );
 }
+
+/** One glyph of the still sphere: where its middle sits (px from the box's centre, in the 56 px design), what it is and its colour. */
+export interface RestCell { readonly col: number; readonly row: number; readonly x: number; readonly y: number; readonly ch: string; readonly colour: string }
+/**
+ * The still sphere, glyph by glyph, as `paint` draws it at rest: for the boot screen, which
+ * builds the sphere out of its own glyphs (Boot.tsx). Sizes are px in the 56 px design; the
+ * canvas is `reach` boxes across, centred on the box; glyphs are drawn bold, centred on (x, y).
+ */
+export const restSphere = () => {
+  const cells: RestCell[] = [];
+  for (let row = 0; row < ROWS; row++) {
+    for (let col = 0; col < COLS; col++) {
+      const level = RAMP.indexOf(BASE[row][col]);
+      if (level > 0) cells.push({ col, row, x: (col - (COLS - 1) / 2) * CELL_W, y: (row - (ROWS - 1) / 2) * CELL_H, ch: RAMP[level], colour: SILVER[level] });
+    }
+  }
+  return {
+    box: BOX, reach: REACH, font: FONT, radius: RADIUS, cells,
+    /** The glow behind it: a radial gradient from `from` to `to` radii, in this colour, at this strength in the middle. */
+    halo: { rgb: [205, 214, 232], alpha: HALO_REST, from: 0.5, to: 1.45, knee: 0.55, kneeAlpha: 0.38 },
+  };
+};

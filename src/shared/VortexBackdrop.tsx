@@ -14,9 +14,11 @@ import { driveSphere, takeEmission } from './SphereViz';
  *   Reynolds number is about 230, so the wake goes unstable by itself and sheds a von
  *   Karman vortex street: nothing about the eddies is drawn by formula.
  * - The open current is shown as continuous lines with a brighter band travelling along them, released
- *   across the whole inflow and carried downstream. They run straight and steady, and split
- *   around the logo. The music dims and brightens them, and in one passage only (the stuck
- *   record's twisting, below) it makes them wave.
+ *   across the whole inflow and carried downstream. They run steady, split around the logo,
+ *   and beside the swirls they sway a little with them: each line is drawn shifted by the
+ *   wake's own sideways motion at that point downstream, less the further it lies from the
+ *   swirls. The music dims and brightens them, and in one passage only (the stuck record's
+ *   twisting, below) it makes them wave.
  * - It follows the background music: empty until the music plays, then the grey current
  *   sweeps in from the top-right corner, and when the beat drops (after the track's slow
  *   intro) dye begins to bleed where the current passes the logo and is carried downstream at
@@ -29,14 +31,19 @@ import { driveSphere, takeEmission } from './SphereViz';
  * The sphere is the visualizer of the background track (SphereViz.tsx). This picture follows the
  * same map of the track (beatMap.ts), in these ways and no others:
  * - brightness: the grey current and the swirls are as bright as the track is full. When layers
- *   drop out (the break, the short gaps, the near-silence before each drop, the fade) the whole
- *   picture dims, and comes back the moment they do.
- * - the kick: a burst of dye leaves the sphere's two flanks, and a bright packet of colour runs
- *   down the swirls from it, all the way to the far corner of the screen.
- * - the loop's twisting (5:17 to the drop at 6:00): the grey lines themselves wave. A wave
- *   travels down each of them from the sphere, one wavelength a beat (the loop's own rhythm),
- *   faint at first, clear within some ten seconds and building until the drop, where they
- *   run straight again. Everywhere else the grey lines are calm. (The flow itself is not
+ *   drop out (the short gaps, the thinned-out passages, the fade) the whole picture dims, and
+ *   comes back the moment they do.
+ * - black: in the near-silence before each drop, and all through the break (only the hum and
+ *   the laser play there), the picture is black: nothing but the sphere and its rings. When
+ *   the kick comes back the sphere lights first; the current and the swirls then come back
+ *   outward from it, a front that crosses the screen in a little over half a second, as if
+ *   the sphere had let its energy go again.
+ * - the kick: a burst of dye leaves the sphere's two flanks, and a long, soft packet of
+ *   colour runs down the swirls from it, all the way to the far corner of the screen.
+ * - the loop's twisting (5:17 to the drop at 6:00): the grey lines themselves wave, all of
+ *   them. A gentle wave travels down each from the corner the current comes in at, one
+ *   wavelength a beat (the loop's own rhythm), faint at first, clear within some ten seconds
+ *   and building until the drop, where they run straight again. (The flow itself is not
  *   touched: the lines are only drawn displaced.)
  * - heat: dye that left the sphere at a drop stays near the logo's red-orange and amber, with
  *   gold and white-hot cores, and the kick's packets are gold and white-hot there.
@@ -78,17 +85,28 @@ const BURST_DYE = 0.8;      // and the extra on a full kick
 const SWIRL = 1.2;          // the swirls' brightness; dye from a drop is brighter still
 const SWIRL_HOT = 1.5;
 // The kick's packet of colour.
-const BURST_SPEED = 0.55;   // screen diagonals a second it runs down the swirls
-const BURST_REACH = 1.06;   // diagonals from the sphere it travels: past the far corner of the screen
-const BURST_WIDTH = 0.035;  // diagonals, half-width
-const BURST_GAIN = 1.7;     // how much brighter the swirl is at its centre, by the sphere
-const BURST_FAR = 1.5;      // and how much more than that at the far end, where the dye is thin
+const BURST_SPEED = 0.69;   // screen diagonals a second it runs down the swirls
+const BURST_REACH = 1.1;    // diagonals from the sphere it travels: past the far corner of the screen
+const BURST_WIDTH = 0.075;  // diagonals, half-width
+const BURST_GAIN = 0.8;     // how much brighter the swirl is at its centre, by the sphere
+const BURST_FAR = 0.9;      // and how much more than that at the far end
+const BURST_TINT = 0.45;    // the packet shows in its own colour where it is stronger than this
 // The twisting's waves in the grey lines.
 const WAVE_LENGTH = 46;     // grid cells from crest to crest (a wave runs one of these a beat)
-const WAVE_HEIGHT = 5.2;    // grid cells the lines swing to either side at the twisting's deepest (they are 9 apart)
+const WAVE_HEIGHT = 3.0;    // grid cells the lines swing to either side at the twisting's deepest (they are 9 apart)
 const WAVE_CURVE = 0.8;     // the map's depth of the twisting, raised to this, sets the height
-const WAVE_FROM = 6;        // grid cells past the sphere where the waving starts,
-const WAVE_FULL = 46;       // and where it has its full height
+const WAVE_GROW = 14;       // grid cells from the corner the current comes in at over which the waving reaches its height
+const WAVE_CLEAR = 8;       // grid cells: this close to the sphere the lines hold still (they split round it)
+// The grey lines beside the swirls sway with them.
+const SWAY = 7;             // grid cells of shift per (the wake's sideways speed / the current's speed)
+const SWAY_MAX = 1.5;       // grid cells: the most any line is shifted
+const SWAY_REACH = 30;      // grid cells beyond the swirls' edge where the sway has halved
+// Black, and the way back from it.
+const DARK_FADE = 0.012;    // s: the picture goes black with this time constant at a near-silence,
+const BREAK_FADE = 0.09;    // and this one at the break
+const EMERGE_WAIT = 0.07;   // s after the kick's return before anything but the sphere shows
+const EMERGE_TIME = 0.6;    // s the front then takes from the sphere to the far corner
+const EMERGE_EDGE = 0.22;   // screen diagonals: the front's soft edge
 const HOT_FROM = 0.45;      // the map's heat above which dye counts as from a drop (1 = molten gold)
 const HOT_SHADES = 0.85;    // dye from a drop is pulled this far back toward red-orange and amber
 const FRONT_LEAD = 12;      // grid cells: how far ahead of the dye's tip the swirls' effect on the grey lines ends
@@ -121,29 +139,37 @@ export function VortexBackdrop() {
     flow.setBleed(0, 0);                          // no dye until the beat
 
     // Where the swirls are, column by column: the grey lines are left out inside them.
-    const wakeHw = new Float32Array(NX), wakeTmp = new Float32Array(NX);
-    /** Refreshes the swirls' width per column; false while they are off. */
+    // And how the wake swings from side to side there: the grey lines beside it sway with it,
+    // the way a passing eddy rocks the water next to it.
+    const wakeHw = new Float32Array(NX), wakeSway = new Float32Array(NX), wakeTmp = new Float32Array(NX);
+    const smoothX = (f: Float32Array, r: number) => {
+      for (let pass = 0; pass < 2; pass++) {
+        wakeTmp.set(f);
+        for (let x = 0; x < NX; x++) {
+          let acc = 0;
+          for (let k = -r; k <= r; k++) acc += wakeTmp[Math.min(NX - 1, Math.max(0, x + k))];
+          f[x] = acc / (2 * r + 1);
+        }
+      }
+    };
+    /** Refreshes the swirls' width and sideways swing per column; false while they are off. */
     const measureWake = (gain: number) => {
       if (gain <= 0) return false;
-      const a = flow.a, b = flow.b;
+      const a = flow.a, b = flow.b, uy = flow.uy;
       dyeEnd = -1;
       for (let x = 0; x < NX; x++) {
-        let wsum = 0, w2 = 0;
+        let wsum = 0, w2 = 0, swing = 0;
+        for (let y = BODY_Y - 15; y <= BODY_Y + 15; y++) swing += uy[x + y * NX];
         for (let y = 1; y < NY - 1; y++) {
           const wgt = a[x + y * NX] + b[x + y * NX], off = y - BODY_Y;
           wsum += wgt; w2 += wgt * off * off;
         }
         wakeHw[x] = wsum > 0.5 ? 1.6 * Math.sqrt(w2 / wsum) : 8;   // half-width of the swirls
+        // The flow's own sideways speed across the middle of the strip, none at the logo or the far end.
+        wakeSway[x] = (swing / 31 / U0) * gain * smooth(BODY_X + 4, BODY_X + 30, x) * (1 - smooth(NX - 40, NX - 3, x));
         if (wsum > 0.3) dyeEnd = x;
       }
-      for (let pass = 0; pass < 2; pass++) {
-        wakeTmp.set(wakeHw);
-        for (let x = 0; x < NX; x++) {
-          let acc = 0;
-          for (let k = -8; k <= 8; k++) acc += wakeTmp[Math.min(NX - 1, Math.max(0, x + k))];
-          wakeHw[x] = acc / 17;
-        }
-      }
+      smoothX(wakeHw, 8); smoothX(wakeSway, 6);
       return true;
     };
 
@@ -183,7 +209,7 @@ export function VortexBackdrop() {
         const to = Math.min(NX - 1, Math.ceil(BODY_X + (at + 2.5 * BURST_WIDTH) / reach));
         for (let x = from; x <= to; x++) {
           const far = (x - BODY_X) * reach, off = (far - at) / BURST_WIDTH;
-          const v = strength * Math.exp(-off * off) * (1 - smooth(0.95 * BURST_REACH, BURST_REACH, far));
+          const v = strength * Math.exp(-off * off) * (1 - smooth(0.92 * BURST_REACH, BURST_REACH, far));
           if (v > colBurst[x]) { colBurst[x] = v; colBurstHeat[x] = hot; }
         }
       }
@@ -236,6 +262,9 @@ export function VortexBackdrop() {
     let musicT = -1;                              // runs on by itself while paused, so what is under way dies away
     let heardTo = -1;                             // the furthest the track has really played: nothing later is shown
     let bright = 1, brightShown = 1;              // the picture's brightness (the track's fullness), and as last set
+    let shade = 1;                                // 0 while the picture is black (a near-silence, the break), else 1
+    // Coming back from black: how far from the sphere (screen diagonals) the picture has come back. Infinity: all of it.
+    let emerged = Infinity;
 
     /** Re-reads where the body is and, if its outline in the flow changed, reshapes it. */
     const locate = () => {
@@ -321,24 +350,37 @@ export function VortexBackdrop() {
       const cell = Math.max(across / BODY_D, (diag * 1.03) / (NX - BODY_X - 8));
       const A = flow.a, B = flow.b, C = flow.c, ux = flow.ux, uy = flow.uy, solid = flow.solid, now = clock;
       const front = wakeFront;
+      const emerging = emerged !== Infinity, front2 = emerged;
       const mixAt = (sx: number) => 1 - smooth(front - 24, front, sx);
       const swirling = measureWake(wakeGain * liveGain);
       carry(cell / diag);
       // The grey lines' wave: how far a line at column sx is drawn to the side of where it runs
-      // (grid cells), and how steeply that changes along it. None at the sphere itself (the lines
-      // still split round it); full height a little way down; a second, slower swell under the
-      // main wave keeps the crests from marching in ranks.
+      // (grid cells), and how steeply that changes along it. Every line waves, from the corner
+      // the current comes in at; only right at the sphere do they hold still (they split round
+      // it). A second, slower swell under the main wave keeps the crests from marching in ranks.
       const waving = waveHeight > 0.05;
       const waveK = (2 * Math.PI) / WAVE_LENGTH;
+      const cornerX = BODY_X + (dx * (startX - bx) - dy * by) / cell;   // the inflow corner, in grid cells
+      const grownAt = (sx: number, sy: number) => {
+        const ox = sx - BODY_X, oy = sy - BODY_Y;
+        return waveHeight * smooth(cornerX, cornerX + WAVE_GROW, sx) * (1 - Math.exp(-(ox * ox + oy * oy) / (2 * WAVE_CLEAR * WAVE_CLEAR)));
+      };
       const swing = (sx: number, sy: number) => {
-        const grown = waveHeight * smooth(BODY_X + WAVE_FROM, BODY_X + WAVE_FULL, sx);
         const th = (sx - BODY_X) * waveK - wavePhase + 0.045 * (sy - BODY_Y);
-        return grown * (Math.sin(th) + 0.3 * Math.sin(0.41 * th + 1.7 + 0.11 * (sy - BODY_Y)));
+        return grownAt(sx, sy) * (Math.sin(th) + 0.3 * Math.sin(0.41 * th + 1.7 + 0.11 * (sy - BODY_Y)));
       };
       const slope = (sx: number, sy: number) => {
-        const grown = waveHeight * smooth(BODY_X + WAVE_FROM, BODY_X + WAVE_FULL, sx);
         const th = (sx - BODY_X) * waveK - wavePhase + 0.045 * (sy - BODY_Y);
-        return grown * waveK * (Math.cos(th) + 0.123 * Math.cos(0.41 * th + 1.7 + 0.11 * (sy - BODY_Y)));
+        return grownAt(sx, sy) * waveK * (Math.cos(th) + 0.123 * Math.cos(0.41 * th + 1.7 + 0.11 * (sy - BODY_Y)));
+      };
+      /** How far (grid cells) the grey line at a grid point is shifted across the stream by the swirls' swing. */
+      const swayAt = (sx: number, sy: number) => {
+        if (!swirling || sx < 0 || sx >= NX - 1) return 0;
+        const x0 = sx | 0, tx = sx - x0;
+        const sig = wakeSway[x0] * (1 - tx) + wakeSway[x0 + 1] * tx;
+        const hw = wakeHw[x0] * (1 - tx) + wakeHw[x0 + 1] * tx;
+        const out = Math.max(0, Math.abs(sy - BODY_Y) - hw) / SWAY_REACH;
+        return SWAY_MAX * Math.tanh((SWAY * sig * mixAt(sx)) / (1 + out * out) / SWAY_MAX);
       };
       /** 1 where the grey lines may show, 0 inside the swirls (which have none of their own). */
       const clearAt = (sx: number, sy: number) => {
@@ -355,7 +397,7 @@ export function VortexBackdrop() {
         const rx = qx - bx, ry = qy - by;
         const sx = BODY_X + (dx * rx + dy * ry) / cell;
         const flat = BODY_Y + (px * rx + py * ry) / cell;
-        const sy = waving ? flat - swing(sx, flat) : flat;
+        const sy = flat - swayAt(sx, flat) - (waving ? swing(sx, flat) : 0);
         const y0 = Math.floor(sy), ty = sy - y0;
         let inside = 0;
         if (sx >= 1 && sx < NX - 2 && sy >= 1 && sy < NY - 2) {
@@ -381,6 +423,10 @@ export function VortexBackdrop() {
           const reveal = 1 - smooth(arrived - 110 * k, arrived, dx * (x - startX) + dy * y);
           if (reveal <= 0) continue;
           const rx = x - bx, ry = y - by;
+          const away = Math.hypot(rx, ry);
+          // Coming back from black: nothing beyond the front that is spreading from the sphere.
+          const back = emerging ? 1 - smooth(front2 - EMERGE_EDGE, front2, away / diag) : 1;
+          if (back <= 0) continue;
           const sx = BODY_X + (dx * rx + dy * ry) / cell;
           const sy = BODY_Y + (px * rx + py * ry) / cell;
 
@@ -407,7 +453,6 @@ export function VortexBackdrop() {
 
           // Dye shed by the body, lifted so the thin far wake still registers. It is held
           // down right behind the logo, where the caption sits.
-          const away = Math.hypot(rx, ry);
           const near = 0.45 + 0.55 * smooth(40 * k, 260 * k, away);
           // Make up for the thinning as the wake spreads, so its colour carries all the way down.
           const downstream = Math.min(1, Math.max(0, (sx - BODY_X) / 140));
@@ -419,9 +464,9 @@ export function VortexBackdrop() {
           const burst = colBurst[column];
           // The coloured swirls only show while the music's beat is on (see wakeGain).
           const wakeAlpha = heat < 0.14 || wakeGain <= 0 ? 0 : (0.1 + 0.34 * Math.min(1, heat)) * wakeGain * liveGain * quiet
-            * (SWIRL + (SWIRL_HOT - SWIRL) * hot) * (1 + BURST_GAIN * (1 + BURST_FAR * Math.min(1, Math.max(0, (sx - BODY_X) / (NX - BODY_X)))) * burst);
+            * (SWIRL + (SWIRL_HOT - SWIRL) * hot) * (1 + BURST_GAIN * (1 + BURST_FAR * Math.min(1, Math.max(0, (sx - BODY_X) / (NX - BODY_X)))) * burst) * back;
           // Open-current lines: always present, opacity rising with the travelling band.
-          const lineAlpha = c < 0.19 ? 0 : (0.05 + 0.3 * Math.min(1, c)) * liveGain * clearAt(sx, sy) * (0.5 + 0.5 * quiet);
+          const lineAlpha = c < 0.19 ? 0 : (0.05 + 0.3 * Math.min(1, c)) * liveGain * clearAt(sx, sy) * (0.5 + 0.5 * quiet) * back;
           if (wakeAlpha === 0 && lineAlpha === 0) continue;
 
           // Glyph from the local heading on screen (y runs down).
@@ -456,10 +501,10 @@ export function VortexBackdrop() {
             // The wake keeps its flank colour however thin it gets; its densest cores are pale.
             // Dye from a drop stays near the logo's own colours, with gold and white-hot cores.
             const shade = Math.floor(Math.min(SHADES - 1, Math.floor(SHADES * smooth(BODY_X + 25, BODY_X + 170, sx + 6 * Math.sin(sy * 0.21)))) * (1 - HOT_SHADES * hot));
-            if (burst > 0.3) {
+            if (burst > BURST_TINT) {
               // The kick's packet: the flanks' own red-orange and amber; gold and white-hot at a drop.
               const drop = colBurstHeat[column] > 0.8;
-              colour = drop ? (burst > 0.7 ? WHITE_HOT : a > b ? A0 : GOLD) : colBurstHeat[column] > HOT_FROM - 0.05 ? B0 : a > b ? A0 : B0;
+              colour = drop ? (burst > 0.8 ? WHITE_HOT : a > b ? A0 : GOLD) : colBurstHeat[column] > HOT_FROM - 0.05 ? B0 : a > b ? A0 : B0;
             } else {
               colour = raw > 0.95 - 0.2 * hot ? (hot > 0.5 ? (raw > 0.93 ? WHITE_HOT : GOLD) : PALE) : (a > b ? A0 : B0) + shade;
             }
@@ -531,9 +576,29 @@ export function VortexBackdrop() {
         // as a whole, so it changes on this refresh and not at the next drawn frame).
         const full = map && at >= 0 ? channelAt(map.full, map.rate, musicT) : 1;
         bright += (BRIGHT_MIN + (1 - BRIGHT_MIN) * Math.pow(full, BRIGHT_CURVE) - bright) * (1 - Math.exp(-dt / BRIGHT_EASE));
-        if (Math.abs(bright - brightShown) > 0.004) {
-          brightShown = bright;
-          canvas.style.filter = bright > 0.996 ? '' : `opacity(${bright.toFixed(3)})`;
+        // Black through the near-silence before a drop and through the break; when the kick
+        // comes back the picture returns outward from the sphere (see `emerged`, and draw).
+        const wasEmerging = emerged !== Infinity;
+        let black = false;
+        emerged = Infinity;
+        const span = map && at >= 0 ? lastAtOrBefore(map.dark.from, musicT) : -1;
+        if (map && span >= 0) {
+          const since = musicT - map.dark.to[span];
+          if (since < 0) {
+            black = true;
+            shade *= Math.exp(-dt / (map.dark.to[span] - map.dark.from[span] > 2 ? BREAK_FADE : DARK_FADE));
+            if (shade < 0.004) shade = 0;
+          } else if (since < EMERGE_WAIT + EMERGE_TIME) {
+            emerged = (Math.max(0, since - EMERGE_WAIT) / EMERGE_TIME) * (1.05 + EMERGE_EDGE);
+          }
+        }
+        // (Paused in the black: it comes back slowly, under the fade-out, not in a flash.)
+        if (!black) shade = at >= 0 || !map ? 1 : Math.min(1, shade + dt / 0.6);
+        const emerging = emerged !== Infinity;
+        const lit = bright * shade;
+        if (Math.abs(lit - brightShown) > 0.004 || (lit === 0) !== (brightShown === 0)) {
+          brightShown = lit;
+          canvas.style.filter = lit > 0.996 ? '' : `opacity(${lit.toFixed(3)})`;
         }
         // Level as soon as the ready-made flow has loaded. Without it, the warm-up gets most of
         // each frame until the wake is developed. Once level, only real-time steps run.
@@ -541,7 +606,12 @@ export function VortexBackdrop() {
         // With the music the current's frames are the track's own: eight to the beat, each
         // drawn when the track reaches it. Without it they simply tick over at the same rate.
         const n = map && at >= 0 ? lastAtOrBefore(map.frameAt, musicT) : -1;
-        if (n >= 0 ? n === shown : ts - last < 1000 / FPS - 2) return;
+        if (n >= 0 ? n === shown : ts - last < 1000 / FPS - 2) {
+          // Between frames the picture stands, except on its way back from black: the front
+          // moves on every screen refresh (and the picture is drawn whole once it has passed).
+          if (emerging || wasEmerging) draw();
+          return;
+        }
         shown = n;
         last = ts;
         if (++frame % REMEASURE_EVERY === 0) locate();
@@ -588,7 +658,8 @@ export function VortexBackdrop() {
         }
         // The solver's picture reaches a little beyond the dye (and always round the logo).
         if (wakeFront !== NEVER) wakeFront = Math.min(Math.max(BODY_X + 12, dyeEnd + FRONT_LEAD), wakeFront + 2);
-        draw();
+        // (In the black nothing of it would be seen: the flow runs on, undrawn.)
+        if (shade > 0) draw(); else measureWake(wakeGain * liveGain);
       };
       raf = requestAnimationFrame(tick);
     }

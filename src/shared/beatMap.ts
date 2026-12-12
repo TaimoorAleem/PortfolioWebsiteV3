@@ -3,7 +3,8 @@
  * (VortexBackdrop.tsx) play along to: where its kick drum and the pulses of its high "laser"
  * synth fall, when its hum (the sustained chords and drones) changes note and how strong it
  * is, how many of its layers are playing, where its stuck-record loop runs and how that
- * twists toward its end, and how hot the sphere's colour should be.
+ * twists toward its end, how hot the sphere's colour should be, and where the current behind
+ * the sphere goes black.
  *
  * Nothing is listened for while the music plays (that always runs late). The map was worked
  * out once, from the instrumental the track was made from, by scripts/visualizer-map.py, and
@@ -12,7 +13,7 @@
  */
 
 const SRC = '/visualizer.bin';
-const MAGIC = 0x335a4956;            // "VIZ3"
+const MAGIC = 0x345a4956;            // "VIZ4"
 /** The background draws this many frames to the beat, in step with the music. */
 export const FRAMES_PER_BEAT = 8;
 /** Frames a second before the map has loaded (the music's own rate is all but the same). */
@@ -38,7 +39,7 @@ export interface MusicMap {
   readonly kick: { readonly t: Float32Array; readonly s: Uint8Array };
   /** Pulses of the laser synth: start, how far it stands out of the mix (0..255), length in units of 4 ms. */
   readonly laser: { readonly t: Float32Array; readonly s: Uint8Array; readonly len: Uint8Array };
-  /** The hum's notes: when each starts, and its height (0 low .. 255 high). */
+  /** The hum's notes: when each starts, and where the band sits for it (0 low on the sphere .. 255 high). */
   readonly note: { readonly t: Float32Array; readonly h: Uint8Array };
   /** The sphere's colour: 0 cool silver .. about 50 a gentle warmth .. 115 warm amber .. 255 molten gold. */
   readonly heat: Curve;
@@ -48,6 +49,11 @@ export interface MusicMap {
   readonly loopStart: number;
   readonly loopEnd: number;
   readonly loopPeriod: number;
+  /**
+   * Where the current behind the sphere is black: the near-silence before each drop and the
+   * break. Each span runs from where the sound stops to the kick that brings it back.
+   */
+  readonly dark: { readonly from: Float32Array; readonly to: Float32Array };
   /** Per-frame channels, `rate` a second, 0..255: how many layers play; the hum's strength; the twisting's wave (128 = level). */
   readonly rate: number;
   readonly full: Uint8Array;
@@ -84,16 +90,16 @@ export const channelAt = (ch: Uint8Array, rate: number, t: number) => {
 };
 
 const parse = (buf: ArrayBuffer): MusicMap | null => {
-  const HEAD = 56;
+  const HEAD = 60;
   if (buf.byteLength < HEAD) return null;
   const head = new DataView(buf);
   if (head.getUint32(0, true) !== MAGIC) return null;
-  const n = [1, 2, 3, 4, 5, 6].map((i) => head.getUint32(i * 4, true));
-  const [kicks, lasers, notes, heats, twists, frames] = n;
-  const f = [0, 1, 2, 3, 4, 5, 6].map((i) => head.getFloat32(28 + i * 4, true));
+  const n = [1, 2, 3, 4, 5, 6, 7].map((i) => head.getUint32(i * 4, true));
+  const [kicks, lasers, notes, heats, twists, frames, darks] = n;
+  const f = [0, 1, 2, 3, 4, 5, 6].map((i) => head.getFloat32(32 + i * 4, true));
   const [first, period, duration, loopStart, loopEnd, loopPeriod, rate] = f;
   const events = kicks + lasers + notes + heats + twists;
-  if (buf.byteLength !== HEAD + events * 5 + lasers + frames * 3 || !(period > 0.1) || !(rate > 1)) return null;
+  if (buf.byteLength !== HEAD + events * 5 + lasers + darks * 8 + frames * 3 || !(period > 0.1) || !(rate > 1)) return null;
   let at = HEAD;
   const times = (count: number) => {
     const t = new Float32Array(count);
@@ -101,6 +107,7 @@ const parse = (buf: ArrayBuffer): MusicMap | null => {
     return t;
   };
   const kickT = times(kicks), laserT = times(lasers), noteT = times(notes), heatT = times(heats), twistT = times(twists);
+  const dark = { from: times(darks), to: times(darks) };
   const bytes = (count: number) => { const b = new Uint8Array(buf, at, count); at += count; return b; };
   const kick = { t: kickT, s: bytes(kicks) };
   const laser = { t: laserT, s: bytes(lasers), len: bytes(lasers) };
@@ -122,7 +129,7 @@ const parse = (buf: ArrayBuffer): MusicMap | null => {
     const by = moved[k] !== 0 ? moved[k] : ((k > 0 ? moved[k - 1] : 0) + (k < count - 1 ? moved[k + 1] : 0)) / 2;
     frameAt[k] = first + k * step + by;
   }
-  return { first, period, frameAt, kick, laser, note, heat, twist, loopStart, loopEnd, loopPeriod, rate, full, hum, wave };
+  return { first, period, frameAt, kick, laser, note, heat, twist, loopStart, loopEnd, loopPeriod, dark, rate, full, hum, wave };
 };
 
 let map: MusicMap | null = null;

@@ -207,11 +207,11 @@ class Page:
 
 def read_map():
     b = (ROOT / 'public' / 'visualizer.bin').read_bytes()
-    magic, nk, nl, nn, nh, nt, frames, first, period, dur, l0, l1, lp, rate = struct.unpack('<4s6I7f', b[:56])
-    assert magic == b'VIZ3'
-    t = np.frombuffer(b, '<f4', nk + nl + nn + nh + nt, 56)
+    magic, nk, nl, nn, nh, nt, frames, nd, first, period, dur, l0, l1, lp, rate = struct.unpack('<4s7I7f', b[:60])
+    assert magic == b'VIZ4'
+    t = np.frombuffer(b, '<f4', nk + nl + nn + nh + nt + 2 * nd, 60)
     kick, laser, note, heat_t, _ = np.split(t, np.cumsum([nk, nl, nn, nh]))
-    at = 56 + 4 * len(t) + nk + 2 * nl
+    at = 60 + 4 * len(t) + nk + 2 * nl
     height = np.frombuffer(b, np.uint8, nn, at)
     heat = np.frombuffer(b, np.uint8, nh, at + nn)
     full = np.frombuffer(b, np.uint8, frames, at + nn + nh + nt)
