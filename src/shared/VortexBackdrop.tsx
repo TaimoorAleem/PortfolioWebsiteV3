@@ -97,8 +97,9 @@ const DEEP_HUM_IN = 287.7;  // s (site track): the deep humming layer enters (4:
 const GREY_OUT = 1.0;       // s the lines take to go when the loop starts
 const GREY_BACK = 16;       // s they take to come back after the hum enters (full again by the second layer, 5:04)
 // At the drops the grey lines take on the sphere's molten colour, in a softer shade.
-const LINE_WARM = [255, 160, 70], LINE_GOLD = [255, 210, 112];
-const LINE_TINT = 0.8;      // how far toward that colour they go at the hottest
+const LINE_WARM = [255, 150, 50], LINE_GOLD = [255, 205, 80];
+const LINE_TINT = 1;        // how far toward that colour they go at the hottest
+const LINE_LIFT = 0.9;      // and how much brighter they get then (x1.9)
 // Before a drop the picture fades to black ahead of the near-silence and holds there till the drop.
 const DARK_EARLY = 1.0;     // s before the near-silence by which the picture is fully black
 const DARK_RAMP = 1.6;      // s the fade down to black takes
@@ -339,7 +340,7 @@ export function VortexBackdrop() {
       const molten = tNow >= 0 && map ? Math.max(0, (curveAt(map.heat, tNow) - HOT_FROM) / (1 - HOT_FROM)) : 0;
       if (molten > 0.01) {
         const to = LINE_WARM.map((v, i) => v + (LINE_GOLD[i] - v) * molten);
-        const f = Math.min(1, 1.4 * molten) * LINE_TINT;
+        const f = Math.min(1, 2 * molten) * LINE_TINT;
         PALETTE[0] = `rgb(${INK_RGB.map((v, i) => Math.round(v + (to[i] - v) * f)).join(',')})`;
       } else PALETTE[0] = ink;
 
@@ -451,7 +452,7 @@ export function VortexBackdrop() {
           const wakeAlpha = heat < 0.14 || wakeGain <= 0 ? 0 : (0.1 + 0.34 * Math.min(1, heat)) * wakeGain * liveGain * quiet
             * (SWIRL + (SWIRL_HOT - SWIRL) * hot) * (1 + BURST_GAIN * (1 + BURST_FAR * Math.min(1, Math.max(0, (sx - BODY_X) / (NX - BODY_X)))) * burst) * back;
           // Open-current lines: always present, opacity rising with the travelling band.
-          const lineAlpha = c < 0.19 || greyGain <= 0 ? 0 : (0.05 + 0.3 * Math.min(1, c)) * liveGain * clearAt(sx, sy) * (0.5 + 0.5 * quiet) * back * greyGain;
+          const lineAlpha = c < 0.19 || greyGain <= 0 ? 0 : (0.05 + 0.3 * Math.min(1, c)) * liveGain * clearAt(sx, sy) * (0.5 + 0.5 * quiet) * back * greyGain * (1 + LINE_LIFT * Math.min(1, 2 * molten));
           if (wakeAlpha === 0 && lineAlpha === 0) continue;
 
           // Glyph from the local heading on screen (y runs down).
