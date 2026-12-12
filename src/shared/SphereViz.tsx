@@ -4,18 +4,21 @@ import { channelAt, curveAt, lastAtOrBefore, type MusicMap } from './beatMap';
 /**
  * The logo, and the site's music visualizer: a silver sphere drawn live in ASCII.
  *
- * At rest it is the still logo: lit from the top right, a crescent of shadow at the lower
- * left, a faint rim along the bottom (the glyphs of public/sphere.png, which the boot screen
- * still shows). While the background track plays, the song shows on it; the current behind it
+ * At rest it is the still logo: a whole ball of glyphs, lit from the top right (the highlight
+ * sits there) and shaded gently toward the lower left, with no dark side: heavy marks where it
+ * is bright, lighter ones round the far edge. (The boot screen shows the older drawing of it,
+ * public/sphere.png, with a crescent of shadow.) While the background track plays, the song shows on it; the current behind it
  * (VortexBackdrop.tsx) carries away what the sphere gives off. Everything is looked up in the
  * map of the track (beatMap.ts) by the track's position:
  *
  * - the hum (the sustained chords and drones under everything): a bright band round the
- *   sphere. It sits high for a high note and low for a low one and only moves when the hum
- *   changes note; it glows as strongly as the hum sounds (it fades in with the faint held note
- *   before the beat drops), and is the deep humming layer's while that plays.
+ *   sphere. It sits high for a high note and low for a low one and moves, a row of glyphs or
+ *   more, whenever the hum changes and only then; it glows as strongly as the hum sounds (it
+ *   fades in with the faint held note before the beat drops). While the deep humming layer
+ *   plays its tune the band follows that voice's own pitch, note for note.
  * - the kick drum: the whole sphere swells (it gains a rim of glyphs) and brightens.
- * - the laser synth: a ring leaves the rim on each of its pulses, wider for a longer pulse.
+ * - the laser synth: a ring leaves the rim on each of its pulses (six to the bar wherever it
+ *   plays), wider for a longer pulse.
  * - how many layers are playing: the glow round it, which dims when they drop out.
  * - colour: one calm colour for the whole of it. Cool silver in the calm parts, a little
  *   warmer as the drums build, warm amber after the first drop; molten gold only at the
@@ -33,19 +36,19 @@ import { channelAt, curveAt, lastAtOrBefore, type MusicMap } from './beatMap';
  * canvas reaches past it on every side, for the swell, the rings and the glow.
  */
 
-/** The still sphere, a glyph per cell (3 x 5 px cells in a 56 px box). */
+/** The still sphere, a glyph per cell (3 x 5 px cells in a 56 px box): a ball under a soft light, by its normals. */
 const BASE = [
-  '     #####%%%     ',
-  '   ***###%%%%%%   ',
-  ' -+***###%%%%%%%% ',
-  ' :=++**##%@@@%%%% ',
-  ': -=++**#@@@@%%%%#',
-  ':  :--++**#%######',
-  ':   :::=+***######',
-  ' .   .::-=+****## ',
-  ' :.    .:-=++**** ',
-  '   .     .:==+=   ',
-  '     :......:     ',
+  '     **######     ',
+  '   **###%%%%%%#   ',
+  ' ++**##%%%@@@@%%# ',
+  ' +**###%%%@@@@%%# ',
+  '++***###%%%%%%%%##',
+  '=++***####%%%%%###',
+  '=+++***##########*',
+  ' =+++*****#####** ',
+  ' ===++++********+ ',
+  '   ===+++++++++   ',
+  '     ========     ',
 ];
 const RAMP = ' .:-=+*#%@';
 const TOP = RAMP.length - 1;
@@ -66,8 +69,8 @@ const KICK_RISE = 0.02;       // s: the swell takes this long to reach its peak
 const KICK_FALL = 0.16;       // s: and falls back with this time constant
 const KICK_SWELL = 0.13;      // how much the sphere grows at the peak (about a column of glyphs)
 const KICK_BRIGHT = 0.14;     // and how much brighter it gets (1 = the whole ramp)
-const BAND_HIGH = -0.62;      // where the band sits for the hum's highest note (sphere radii; up is negative)
-const BAND_LOW = 0.58;        // and its lowest
+const BAND_HIGH = -0.7;       // where the band sits for the hum's highest note (sphere radii; up is negative)
+const BAND_LOW = 0.66;        // and its lowest: the notes the song uses come a row of glyphs apart
 const BAND_BOW = 0.14;        // the band sags this much at the middle, like a ring seen from above
 const BAND_WIDTH = 0.19;      // half-width, radii
 const BAND_GAIN = 0.5;        // brightness it adds at the hum's full strength

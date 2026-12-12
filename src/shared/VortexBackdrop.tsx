@@ -15,7 +15,8 @@ import { driveSphere, takeEmission } from './SphereViz';
  *   Karman vortex street: nothing about the eddies is drawn by formula.
  * - The open current is shown as continuous lines with a brighter band travelling along them, released
  *   across the whole inflow and carried downstream. They run straight and steady, and split
- *   around the logo. Nothing in the music moves them; they only dim and brighten with it.
+ *   around the logo. The music dims and brightens them, and in one passage only (the stuck
+ *   record's twisting, below) it makes them wave.
  * - It follows the background music: empty until the music plays, then the grey current
  *   sweeps in from the top-right corner, and when the beat drops (after the track's slow
  *   intro) dye begins to bleed where the current passes the logo and is carried downstream at
@@ -26,16 +27,17 @@ import { driveSphere, takeEmission } from './SphereViz';
  *   side and each eddy ends up a different distance off the centreline.
  *
  * The sphere is the visualizer of the background track (SphereViz.tsx). This picture follows the
- * same map of the track (beatMap.ts), in four ways and no others:
+ * same map of the track (beatMap.ts), in these ways and no others:
  * - brightness: the grey current and the swirls are as bright as the track is full. When layers
  *   drop out (the break, the short gaps, the near-silence before each drop, the fade) the whole
- *   picture dims, and comes back the moment they do. Nothing else about the grey lines changes.
+ *   picture dims, and comes back the moment they do.
  * - the kick: a burst of dye leaves the sphere's two flanks, and a bright packet of colour runs
- *   down the swirls from it, fading out about half way down the screen.
- * - the loop's twisting: waves of bright and dim roll from the sphere down the swirls, once a
- *   beat with the loop and once a bar with the twisting's own dips (the wave is the sound's
- *   measured level). Faint at first, then clear and building; once clear, the waves bend from
- *   side to side as they travel and their crests turn toward violet and teal.
+ *   down the swirls from it, all the way to the far corner of the screen.
+ * - the loop's twisting (5:17 to the drop at 6:00): the grey lines themselves wave. A wave
+ *   travels down each of them from the sphere, one wavelength a beat (the loop's own rhythm),
+ *   faint at first, clear within some ten seconds and building until the drop, where they
+ *   run straight again. Everywhere else the grey lines are calm. (The flow itself is not
+ *   touched: the lines are only drawn displaced.)
  * - heat: dye that left the sphere at a drop stays near the logo's red-orange and amber, with
  *   gold and white-hot cores, and the kick's packets are gold and white-hot there.
  * - time: the picture is drawn eight frames to the beat, in step with the track; its brightness
@@ -77,18 +79,16 @@ const SWIRL = 1.2;          // the swirls' brightness; dye from a drop is bright
 const SWIRL_HOT = 1.5;
 // The kick's packet of colour.
 const BURST_SPEED = 0.55;   // screen diagonals a second it runs down the swirls
-const BURST_REACH = 0.47;   // diagonals from the sphere at which it has faded out (about half way down the screen)
+const BURST_REACH = 1.06;   // diagonals from the sphere it travels: past the far corner of the screen
 const BURST_WIDTH = 0.035;  // diagonals, half-width
-const BURST_GAIN = 1.7;     // how much brighter the swirl is at its centre
-// The twisting's waves.
-const WAVE_SPEED = 0.2;     // diagonals a second
-const WAVE_DEPTH = 0.85;    // how far the swirls brighten and dim at the twisting's deepest
-const WAVE_BEAT = 0.35;     // the share of the once-a-beat ripple in the wave
-const WAVE_BEND = 11;       // grid cells the waves bend from side to side at the twisting's deepest
-const BEND_FROM = 0.5;      // bending and the turn of hue start once the twisting is this deep (the map's 0..1)
-const HUE_NEAR = 25;        // degrees a wave's crest turns the colours by the sphere, toward violet
-const HUE_FAR = 60;         // and the colours at the far end of the wake, toward teal
-const HUES = 5;             // palettes kept ready between no turn and the full one
+const BURST_GAIN = 1.7;     // how much brighter the swirl is at its centre, by the sphere
+const BURST_FAR = 1.5;      // and how much more than that at the far end, where the dye is thin
+// The twisting's waves in the grey lines.
+const WAVE_LENGTH = 46;     // grid cells from crest to crest (a wave runs one of these a beat)
+const WAVE_HEIGHT = 5.2;    // grid cells the lines swing to either side at the twisting's deepest (they are 9 apart)
+const WAVE_CURVE = 0.8;     // the map's depth of the twisting, raised to this, sets the height
+const WAVE_FROM = 6;        // grid cells past the sphere where the waving starts,
+const WAVE_FULL = 46;       // and where it has its full height
 const HOT_FROM = 0.45;      // the map's heat above which dye counts as from a drop (1 = molten gold)
 const HOT_SHADES = 0.85;    // dye from a drop is pulled this far back toward red-orange and amber
 const FRONT_LEAD = 12;      // grid cells: how far ahead of the dye's tip the swirls' effect on the grey lines ends
@@ -152,16 +152,16 @@ export function VortexBackdrop() {
     const pastHeat = new Float32Array(HISTORY);
     let pastHead = 0, pastCount = 0;
     const colHeat = new Float32Array(NX), colBurst = new Float32Array(NX), colBurstHeat = new Float32Array(NX);
-    const colWave = new Float32Array(NX), colTurn = new Float32Array(NX);
-    let bend = 0;                                 // grid cells the waves bend sideways just now
+    // The grey lines' waving of this moment: how far they swing (grid cells) and where the wave is (radians).
+    let waveHeight = 0, wavePhase = 0;
     const remember = (heat: number) => {
       pastHead = (pastHead + 1) % HISTORY; pastCount = Math.min(HISTORY, pastCount + 1);
       pastHeat[pastHead] = heat;
     };
     /**
      * Works out, for every column of the strip, what is passing it: how hot the sphere was when
-     * the dye now there left it, the kick's packets, and the twisting's wave. `reach` is the
-     * length of one grid cell in screen diagonals.
+     * the dye now there left it, and the kick's packets; and how the grey lines wave just now.
+     * `reach` is the length of one grid cell in screen diagonals.
      */
     const carry = (reach: number) => {
       const map = musicMap();
@@ -170,9 +170,9 @@ export function VortexBackdrop() {
       for (let x = 0; x < NX; x++) {
         const ago = Math.min(pastCount - 1, Math.max(0, Math.round((x - BODY_X - 3) / (U0 * STEPS_PER_FRAME * WAKE_SPEED))));
         colHeat[x] = ago < 0 ? 0 : pastHeat[(pastHead - ago + HISTORY) % HISTORY];
-        colBurst[x] = 0; colBurstHeat[x] = 0; colWave[x] = 0; colTurn[x] = 0;
+        colBurst[x] = 0; colBurstHeat[x] = 0;
       }
-      bend = 0;
+      waveHeight = 0;
       if (!map || !live) return;
       // The kicks of the last moments: each one's packet is somewhere down the swirls.
       const life = BURST_REACH / BURST_SPEED;
@@ -183,49 +183,37 @@ export function VortexBackdrop() {
         const to = Math.min(NX - 1, Math.ceil(BODY_X + (at + 2.5 * BURST_WIDTH) / reach));
         for (let x = from; x <= to; x++) {
           const far = (x - BODY_X) * reach, off = (far - at) / BURST_WIDTH;
-          const v = strength * Math.exp(-off * off) * (1 - smooth(0.55 * BURST_REACH, BURST_REACH, far));
+          const v = strength * Math.exp(-off * off) * (1 - smooth(0.95 * BURST_REACH, BURST_REACH, far));
           if (v > colBurst[x]) { colBurst[x] = v; colBurstHeat[x] = hot; }
         }
       }
-      // The twisting: what the sphere sent off a while ago is passing each column now.
-      if (t < map.loopStart || t > map.loopEnd + 1 / WAVE_SPEED) return;
-      for (let x = BODY_X; x < NX; x++) {
-        const then = t - ((x - BODY_X) * reach) / WAVE_SPEED;
-        const deep = curveAt(map.twist, then);
-        if (deep <= 0) continue;
-        const level = channelAt(map.wave, map.rate, then) * (255 / 127) - 128 / 127;
-        const beat = Math.cos((2 * Math.PI * (then - map.loopStart)) / map.loopPeriod);
-        const wave = (1 - WAVE_BEAT) * level + WAVE_BEAT * beat;
-        colWave[x] = Math.pow(deep, 1.5) * wave;
-        colTurn[x] = Math.max(0, Math.min(1, (deep - BEND_FROM) / (1 - BEND_FROM))) * (0.5 + 0.5 * wave);
+      // The twisting: the grey lines wave, one wavelength a beat, as high as the twisting is deep.
+      const deep = curveAt(map.twist, t);
+      if (deep > 0) {
+        waveHeight = WAVE_HEIGHT * Math.pow(deep, WAVE_CURVE);
+        wavePhase = (2 * Math.PI * (t - map.loopStart)) / map.loopPeriod;
       }
-      bend = WAVE_BEND * Math.max(0, Math.min(1, (curveAt(map.twist, t) - BEND_FROM) / (1 - BEND_FROM)));
     };
 
     // The wake's colours drift as it travels: right behind the logo the two flanks are the
     // site's red-orange and amber; further down one turns through magenta to blue and the
     // other through rose to purple. The densest cores are a pale silver-white; gold and
-    // white-hot only in dye from a drop. A crest of the twisting's waves turns the whole set
-    // toward violet and teal (more at the far end than by the logo): one palette is kept ready
-    // for each of HUES steps of that turn, the first being the plain colours.
+    // white-hot only in dye from a drop.
     const SHADES = 6;
     const hsl = (h: number, sat: number, l: number) => `hsl(${(((h % 360) + 360) % 360).toFixed(1)} ${sat.toFixed(1)}% ${l.toFixed(1)}%)`;
-    const ramp = (h0: number, h1: number, s0: number, s1: number, l0: number, l1: number, turn: number) =>
+    const ramp = (h0: number, h1: number, s0: number, s1: number, l0: number, l1: number) =>
       Array.from({ length: SHADES }, (_, k) => {
         const t = k / SHADES;
-        return hsl(h0 + (h1 - h0) * t - turn * (HUE_NEAR + (HUE_FAR - HUE_NEAR) * t), s0 + (s1 - s0) * t, l0 + (l1 - l0) * t);
+        return hsl(h0 + (h1 - h0) * t, s0 + (s1 - s0) * t, l0 + (l1 - l0) * t);
       });
-    const PALETTES = Array.from({ length: HUES }, (_, i) => {
-      const turn = i / (HUES - 1);
-      return [
-        ink,
-        ...ramp(11, -130, 100, 100, 61, 68, turn),    // red-orange -> magenta -> blue (230)
-        ...ramp(36, -90, 100, 95, 55, 72, turn),      // amber -> rose -> purple (270)
-        '#ece8f4',                                    // the densest cores: pale silver-white
-        gold,                                         // and in dye from a drop: gold,
-        '#fff0c8',                                    // burnt out toward white
-      ];
-    });
+    const PALETTE = [
+      ink,
+      ...ramp(11, -130, 100, 100, 61, 68),    // red-orange -> magenta -> blue (230)
+      ...ramp(36, -90, 100, 95, 55, 72),      // amber -> rose -> purple (270)
+      '#ece8f4',                              // the densest cores: pale silver-white
+      gold,                                   // and in dye from a drop: gold,
+      '#fff0c8',                              // burnt out toward white
+    ];
     const A0 = 1, B0 = 1 + SHADES, PALE = 1 + 2 * SHADES, GOLD = PALE + 1, WHITE_HOT = GOLD + 1;
     let font = `${FONT_PX}px ${fontFamily}`;
     let cellW = CELL_W, cellH = CELL_H, k = 1;   // k: the stage's scale (1 on phones)
@@ -336,7 +324,22 @@ export function VortexBackdrop() {
       const mixAt = (sx: number) => 1 - smooth(front - 24, front, sx);
       const swirling = measureWake(wakeGain * liveGain);
       carry(cell / diag);
-      const sway = (now / STEPS_PER_FRAME) * 0.33;   // the bend of the waves swings as the frames go by
+      // The grey lines' wave: how far a line at column sx is drawn to the side of where it runs
+      // (grid cells), and how steeply that changes along it. None at the sphere itself (the lines
+      // still split round it); full height a little way down; a second, slower swell under the
+      // main wave keeps the crests from marching in ranks.
+      const waving = waveHeight > 0.05;
+      const waveK = (2 * Math.PI) / WAVE_LENGTH;
+      const swing = (sx: number, sy: number) => {
+        const grown = waveHeight * smooth(BODY_X + WAVE_FROM, BODY_X + WAVE_FULL, sx);
+        const th = (sx - BODY_X) * waveK - wavePhase + 0.045 * (sy - BODY_Y);
+        return grown * (Math.sin(th) + 0.3 * Math.sin(0.41 * th + 1.7 + 0.11 * (sy - BODY_Y)));
+      };
+      const slope = (sx: number, sy: number) => {
+        const grown = waveHeight * smooth(BODY_X + WAVE_FROM, BODY_X + WAVE_FULL, sx);
+        const th = (sx - BODY_X) * waveK - wavePhase + 0.045 * (sy - BODY_Y);
+        return grown * waveK * (Math.cos(th) + 0.123 * Math.cos(0.41 * th + 1.7 + 0.11 * (sy - BODY_Y)));
+      };
       /** 1 where the grey lines may show, 0 inside the swirls (which have none of their own). */
       const clearAt = (sx: number, sy: number) => {
         if (!swirling || sx < 0 || sx >= NX - 1) return 1;
@@ -351,7 +354,8 @@ export function VortexBackdrop() {
       const lineAt = (qx: number, qy: number) => {
         const rx = qx - bx, ry = qy - by;
         const sx = BODY_X + (dx * rx + dy * ry) / cell;
-        const sy = BODY_Y + (px * rx + py * ry) / cell;
+        const flat = BODY_Y + (px * rx + py * ry) / cell;
+        const sy = waving ? flat - swing(sx, flat) : flat;
         const y0 = Math.floor(sy), ty = sy - y0;
         let inside = 0;
         if (sx >= 1 && sx < NX - 2 && sy >= 1 && sy < NY - 2) {
@@ -409,15 +413,13 @@ export function VortexBackdrop() {
           const downstream = Math.min(1, Math.max(0, (sx - BODY_X) / 140));
           const heat = Math.min(1, 2.3 * Math.pow((a + b) * (1 + 1.8 * downstream), 0.75)) * near;
           const raw = Math.min(1, 2.3 * Math.pow(a + b, 0.75)) * near;   // picks the glyph weight
-          // What is passing this column: the kick's packet, the twisting's wave (bent a little
-          // from side to side once the twisting is clear), and how hot the dye left the sphere.
+          // What is passing this column: the kick's packet, and how hot the dye left the sphere.
           const column = sx < 0 ? 0 : sx > NX - 1 ? NX - 1 : sx | 0;
-          const waved = bend > 0 ? Math.min(NX - 1, Math.max(0, Math.round(column + bend * Math.sin(sy * 0.24 + sway)))) : column;
           const hot = Math.max(0, (colHeat[column] - HOT_FROM) / (1 - HOT_FROM));
           const burst = colBurst[column];
           // The coloured swirls only show while the music's beat is on (see wakeGain).
           const wakeAlpha = heat < 0.14 || wakeGain <= 0 ? 0 : (0.1 + 0.34 * Math.min(1, heat)) * wakeGain * liveGain * quiet
-            * (SWIRL + (SWIRL_HOT - SWIRL) * hot) * Math.max(0.15, 1 + WAVE_DEPTH * colWave[waved]) * (1 + BURST_GAIN * burst);
+            * (SWIRL + (SWIRL_HOT - SWIRL) * hot) * (1 + BURST_GAIN * (1 + BURST_FAR * Math.min(1, Math.max(0, (sx - BODY_X) / (NX - BODY_X)))) * burst);
           // Open-current lines: always present, opacity rising with the travelling band.
           const lineAlpha = c < 0.19 ? 0 : (0.05 + 0.3 * Math.min(1, c)) * liveGain * clearAt(sx, sy) * (0.5 + 0.5 * quiet);
           if (wakeAlpha === 0 && lineAlpha === 0) continue;
@@ -460,19 +462,27 @@ export function VortexBackdrop() {
               colour = drop ? (burst > 0.7 ? WHITE_HOT : a > b ? A0 : GOLD) : colBurstHeat[column] > HOT_FROM - 0.05 ? B0 : a > b ? A0 : B0;
             } else {
               colour = raw > 0.95 - 0.2 * hot ? (hot > 0.5 ? (raw > 0.93 ? WHITE_HOT : GOLD) : PALE) : (a > b ? A0 : B0) + shade;
-              if (colour !== PALE) colour += Math.round(colTurn[waved] * (HUES - 1)) * 32;
             }
             ctx.globalAlpha = Math.min(1, wakeAlpha * reveal);
           } else {
             // A shallow line climbs through a row of cells: low, middle, then high in the
             // cell, so it reads as one unbroken stroke rather than a row of dashes.
-            if (av < au * 1.3) {
+            // A waving line is drawn along its own slope where that is steep, not the current's.
+            let lu = su, lv = sv;
+            if (waving) {
+              const tilt = slope(sx, sy);
+              lu = dx + px * tilt; lv = dy + py * tilt;
+            }
+            const alu = Math.abs(lu), alv = Math.abs(lv);
+            if (alv < alu * 1.3) {
               const up = lineAt(x, y - cellH * 0.3), down = lineAt(x, y + cellH * 0.3);
               glyph = up > down * 1.3 ? G_HIGH : down > up * 1.3 ? G_LOW : G_DASH;
+            } else if (waving) {
+              glyph = alv > alu * 2.4142 ? G_BAR : lu * lv < 0 ? G_UP : G_DOWN;
             }
             ctx.globalAlpha = Math.min(1, lineAlpha * reveal);
           }
-          if (colour !== inked) { inked = colour; ctx.fillStyle = PALETTES[colour >> 5][colour & 31]; }
+          if (colour !== inked) { inked = colour; ctx.fillStyle = PALETTE[colour]; }
           ctx.fillText(GLYPHS[glyph], x, y);
         }
       }

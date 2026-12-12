@@ -23,25 +23,36 @@ That original is only ever read here. It is not part of the site and is never co
 the page really plays. All times below are site-track seconds; frequencies are the original's.
 
 What is found, and how
-  kicks    Every drum hit shows as a sharp rise of the 150-900 Hz band. A kick drum is one whose
-           pitch sweep ends in a thump at 28-52 Hz (under the bass guitar): a burst there, at
-           least half the size of the strong ones nearby. Snares (no thump, a noise tail) and
-           bass notes (no sharp attack) are left out. Timed where the 35-800 Hz band (what the
-           site track still plays of it) starts its rise: 10% of the way up. Strength: the
-           size of the thump.
-  lasers   The high gated synth: a comb of partials 555 Hz apart from 4 to 14 kHz. It is found
-           by the spectrum's autocorrelation at that spacing (two bands, 3.8-8 and 9-13.8 kHz),
-           at the level that synth always has, and each pulse is timed where the comb's level
-           crosses half of the pulse's own. Pulses with no other within two bars are dropped.
+  kicks    Every drum hit shows as a sharp rise of the 150-900 Hz band, or of the low band
+           (35-200 Hz) alone. A kick drum is one whose pitch sweep ends in a thump at 28-52 Hz
+           (under the bass guitar): a burst there, at least half the size of the strong ones
+           nearby, with a click or, where the click is buried, a sharp low rise. Snares (no
+           thump, a noise tail) and bass notes (no sharp attack, a low end that rings on) are
+           left out. Where the drums are filtered (the thinned-out passages and the short
+           drop-outs, where they play on without their thump) the short sharp low hits with no
+           full kick near them count as kicks too, at about a quarter of the strength. Timed
+           where the 35-800 Hz band (what the site track still plays of it) starts its rise:
+           10% of the way up. Strength: the size of the thump.
+  lasers   The high gated synth: partials 557 Hz apart (on its multiples from 3.3 to 8 kHz, between
+           them from 10 to 15 kHz). It is sequenced: in every bar it plays there are six pulses,
+           on the same sixteenths (2, 4, 6, 7, 9 and 10 after the bar line, each some 23 ms late),
+           then a gap to the next bar. The drums cover some of them every time (the snare on beat
+           2 always covers the start of the second), so it is looked for a bar at a time: a bar
+           has it when the comb stands out of the mix at four or more of the six places and not
+           in the gaps of the pattern. All six pulses of such a bar are kept, each timed where
+           the comb's level crosses half of the pulse's own if that rise is clean, and on the
+           pattern if a drum is in the way.
   hum      The sustained chords and drones: the 150-1100 Hz spectrum with the drums filtered
            out (median over time). A change of note or chord is a peak in how different the
            spectrum just after a moment is from the one just before; it is timed where the
-           partials that change are half way across. Between changes the hum has one height:
-           where the weight of its partials sits (log frequency), stretched to the range it
-           covers over the surrounding minute. From the deep humming layer's entry to the end
-           of its tune the band is 90-1100 Hz, so that layer leads. Its strength, 50 times a
-           second: the level of that sustained part, on a 50 dB scale (the faint held note that
-           fades in before the beat drops is some 35 dB down).
+           partials that change are half way across. Between changes the hum has one note: the
+           root its partials agree on, one of twelve. The notes the song uses are spread evenly
+           over the band's travel in pitch order (the octave is cut where the song never goes),
+           and a clear change over the same root moves the band one step, the way the weight of
+           the partials went. The deep humming layer is a single low voice with its own tune:
+           over that the band follows its real pitch (its fundamental, 58-118 Hz). The hum's
+           strength, 50 times a second: the level of the sustained part, on a 50 dB scale (the
+           faint held note that fades in before the beat drops is some 35 dB down).
   fullness How many of the layers are playing: the level of five bands (35-120, 120-400,
            400-2000, 2000-6000, 6000-14000 Hz), each against its usual level over a 26-30 dB
            range, weighted toward what the site track still plays. Loudness itself hardly moves
@@ -52,7 +63,8 @@ What is found, and how
   wave     The twisting toward the end of the loop: the 600-6000 Hz level, averaged over a
            beat (the loop itself then cancels out), against its level in the plain loop. It
            dips once a bar, deeper and deeper. Kept 50 times a second, with how deep the dips
-           have got (`twist`, 0..1) as a curve.
+           have got (`twist`, 0..1) as a curve: from 5:17, through the near-silence, to the
+           drop, where it stops dead (the grey lines of the current wave by it).
   heat     The sphere's colour, one curve: 0 cool silver, to about 0.2 a gentle warmth that
            follows the weight of the kick drum over the last several seconds, 0.45 warm amber,
            1 molten gold. Gold is only reached at the drops, whose edges are measured: the
@@ -78,7 +90,7 @@ import scipy.signal as sg
 
 SPEED = 0.85          # the site track is the original at this speed
 RATE = 50             # per-frame channels, a second of site time
-LASER_F0 = 555.5      # Hz between the laser synth's partials
+LASER_F0 = 557.3      # Hz between the laser synth's partials
 DEEP = (287.0, 318.0)  # s: the deep humming layer's tune (its entry is measured, see below)
 
 argv = sys.argv[1:]
@@ -122,30 +134,60 @@ def envelope(lo, hi, smooth=60):
 et = np.arange(len(x[:: sr // ER])) / ER / SPEED      # site time of each envelope sample
 
 # ---- kicks ------------------------------------------------------------------------------
-e_mid, e_sub, e_wide = envelope(150, 900), envelope(28, 52), envelope(35, 800)
+e_mid, e_sub, e_wide, e_low = envelope(150, 900), envelope(28, 52), envelope(35, 800), envelope(35, 200)
 d_mid = np.maximum(np.gradient(e_mid) * ER, 0)
+d_low = np.maximum(np.gradient(e_low) * ER, 0)
 d_ref = np.percentile(d_mid, 99)
 cand, _ = sg.find_peaks(d_mid, height=0.2 * d_ref, distance=int(0.09 * ER))
+# Hits whose click is buried or filtered off show as a sharp rise of the low band alone.
+cand2, _ = sg.find_peaks(d_low, height=0.3 * np.percentile(d_low, 99), distance=int(0.09 * ER))
+cand = np.sort(np.r_[cand, cand2[np.abs(cand[None, :] - cand2[:, None]).min(1) > int(0.05 * ER)]])
 cand = cand[(cand > 400) & (cand < len(e_mid) - 600)]
+win = lambda v, i, a, b: v[i + int(a * ER): i + int(b * ER)]
 thump = np.array([e_sub[i: i + int(0.085 * ER)].max() - e_sub[i - int(0.05 * ER): i + 1].min() for i in cand])
 thump /= np.percentile(thump, 95)
 ct = et[cand]
 nearby = np.array([np.percentile(thump[(ct > T - 10) & (ct < T + 10)], 90) for T in ct])
 held = np.array([e_sub[i + int(0.17 * ER): i + int(0.21 * ER)].mean() / (e_sub[i: i + int(0.085 * ER)].max() + 1e-12) for i in cand])
-is_kick = (thump > 0.5 * nearby) & (thump > 0.06) & (d_mid[cand] > 0.45 * d_ref) & (held < 0.6)
+click = np.array([win(d_mid, i, -0.02, 0.02).max() for i in cand]) / d_ref
+rise = np.array([win(d_low, i, -0.03, 0.04).max() for i in cand])
+jump = np.array([win(e_low, i, -0.01, 0.07).max() - win(e_low, i, -0.05, 0.0).min() for i in cand])
+usual = (thump > 0.5 * nearby) & (thump > 0.06) & (click > 0.45) & (held < 0.6)
+rise /= np.median(rise[usual])
+jump /= np.median(jump[usual])
+# Where there are no kicks at all (the break) the nearest thing to one is a bass note, with a laser pulse
+# for its click: no sharp low rise, or a low end that rings on. A thump of a fair size against the kicks of
+# the surrounding minute is a kick whatever follows it.
+rings_on = np.array([win(e_low, i, 0.17, 0.21).mean() / (win(e_low, i, 0, 0.085).max() + 1e-12) for i in cand])
+strong = thump > 0.5 * np.array([np.percentile(thump[(ct > T - 30) & (ct < T + 30)], 90) for T in ct])
+is_kick = usual & (strong | ((rise > 0.3) & (rings_on < 0.7)))
+# A kick whose click is buried (the one on the "and" of three often is): its thump and a sharp low rise are enough.
+buried = ~is_kick & (thump > 0.7 * nearby) & (thump > 0.06) & (held < 0.6) & (click > 0.12) & (rise > 0.6) & (rings_on < 0.6)
+is_kick |= buried
+# Where the drums are filtered (the thinned-out passages, the short drop-outs) the kick goes on without its
+# thump: a short, sharp low hit with no full kick near it. Drawn smaller.
+apart = np.abs(ct[:, None] - ct[is_kick][None, :]).min(1)
+filtered = ~is_kick & (jump > 0.6) & (rise > 0.5) & (rings_on < 0.5) & (apart > 0.75)
+print('kick candidates: %d; full kicks %d (of them %d with a buried click); filtered kicks %d: %s'
+      % (len(cand), is_kick.sum(), buried.sum(), filtered.sum(), ' '.join(mmss(v) for v in ct[filtered])))
+cand_dump = dict(ct=ct, thump=thump, nearby=nearby, held=held, click=click, rise=rise, jump=jump, rings_on=rings_on, full=is_kick.copy(), filtered=filtered, apart=apart)
+size = np.where(is_kick, thump, 1.1 * (0.28 * np.clip(jump, 0, 1.2)) ** 2)      # a filtered kick: about a quarter of a full swell
+is_kick |= filtered
 d_wide = np.maximum(np.gradient(e_wide) * ER, 0)
 kicks = []
-for i, s in zip(cand[is_kick], thump[is_kick]):
+for i, s, c in zip(cand[is_kick], size[is_kick], click[is_kick]):
     st = i - int(0.02 * ER) + int(np.argmax(d_wide[i - int(0.02 * ER): i + int(0.015 * ER)]))
     pk = st + int(np.argmax(e_wide[st: st + int(0.035 * ER)]))
     base = e_wide[st - int(0.03 * ER): st + 1].min()
     on = st
     while on > st - int(0.03 * ER) and e_wide[on] - base > 0.1 * (e_wide[pk] - base):
         on -= 1
-    kicks.append((et[on], min(1.0, (s / 1.1) ** 0.5)))
-kicks = np.array(kicks)
-keep = np.r_[True, np.diff(kicks[:, 0]) > 0.12]
-kicks = kicks[keep]
+    if kicks and et[on] - kicks[-1][0] <= 0.12:             # two candidates of one hit: the one with the click
+        if c > kicks[-1][2]:
+            kicks[-1] = (et[on], min(1.0, (s / 1.1) ** 0.5), c)
+        continue
+    kicks.append((et[on], min(1.0, (s / 1.1) ** 0.5), c))
+kicks = np.array(kicks)[:, :2]
 # The beat grid, fitted to the kicks (most are on a beat or half a beat).
 PERIOD = 0.5647351
 for _ in range(3):
@@ -166,65 +208,92 @@ print('kicks: %d; beat grid: first %.4f s, period %.6f s (%.2f bpm); %.0f%% of k
 BAR = 4 * PERIOD
 
 # ---- lasers -----------------------------------------------------------------------------
-NPS, HOP = 2048, 128
-df = sr / NPS
-lag = LASER_F0 / df
-ph_idx = np.round(int(3800 / df) + np.arange(int(np.ceil(lag)))[:, None] + np.arange(8)[None, :] * lag).astype(int)
+NPS, HOP = 1024, 64
+fb = np.arange(NPS // 2 + 1) * sr / NPS
 
 
-def comb_acf(S, lo, hi):
-    X = S[int(lo / df): int(hi / df)]
-    X = X - sg.savgol_filter(X, 41, 2, axis=0)
-    n = X.shape[0]
-    i0 = int(np.floor(lag))
-    fr = lag - i0
-    A, B = X[: n - i0 - 1], X[i0: n - 1] * (1 - fr) + X[i0 + 1: n] * fr
-    return (A * B).sum(0) / np.sqrt((A * A).sum(0) * (B * B).sum(0) + 1e-9)
+def comb(ks, shift):
+    """Which bins lie on the synth's partials (k + shift) * LASER_F0, and which half way between them."""
+    on, off = np.zeros(len(fb), bool), np.zeros(len(fb), bool)
+    for k in ks:
+        on |= np.abs(fb - (k + shift) * LASER_F0) < 75
+        off |= np.abs(fb - (k + shift + 0.5) * LASER_F0) < 75
+    return on, off
 
 
-acf, level, floor = [], [], []
-CH = sr * 20
+combs = [comb(range(6, 15), 0.0), comb(range(18, 27), 0.6)]
+parts = [[], [], [], []]
+CH = sr * 30
 for s0 in range(0, len(x), CH):
     seg = x[max(0, s0 - NPS // 2): s0 + CH + NPS // 2]
     if s0 == 0:
         seg = np.r_[np.zeros(NPS // 2, np.float32), seg]
-    Z = np.abs(sg.stft(seg, fs=sr, nperseg=NPS, noverlap=NPS - HOP, boundary=None, padded=False)[2])
-    S = np.log(Z + 1e-6)
-    a, b = comb_acf(S, 3800, 8000), comb_acf(S, 9000, 13800)
-    acf.append(0.5 * (a + b))
-    c = Z[ph_idx].mean(1)
-    level.append(c.max(0))
-    floor.append(np.median(c, 0))
-acf, level, floor = sg.medfilt(np.concatenate(acf), 5), np.concatenate(level), np.concatenate(floor)
-lt = np.arange(len(acf)) * HOP / sr / SPEED
-state, runs, start = False, [], 0
-for i, v in enumerate(acf):
-    if not state and v > 0.42:
-        state, start = True, i
-    elif state and v < 0.25:
-        state = False
-        runs.append((start, i))
-runs = [(a, b) for a, b in runs if lt[b - 1] - lt[a] > 0.035]
-usual = np.median([level[a:b].max() for a, b in runs])       # the synth's own level never changes
+    Pw = np.abs(sg.stft(seg, fs=sr, nperseg=NPS, noverlap=NPS - HOP, boundary=None, padded=False)[2]) ** 2
+    for i, (on, off) in enumerate(combs):
+        parts[2 * i].append(Pw[on].mean(0))
+        parts[2 * i + 1].append(Pw[off].mean(0))
+on1, off1, on2, off2 = [np.concatenate(p) for p in parts]
+lt = np.arange(len(on1)) * HOP / sr / SPEED
+comb_db = 5 * np.log10((on1 + 1e-14) / (off1 + 1e-14)) + 5 * np.log10((on2 + 1e-14) / (off2 + 1e-14))
+comb_lv = on2                                              # the upper partials: the cleanest for timing
+S16 = PERIOD / 4
+LASER_AT = [2, 4, 6, 7, 9, 10]                             # sixteenths after the bar line
+LASER_SEEN = [2, 5, 6, 7, 9, 10]                           # where each can be seen (the snare on beat 2 covers the second's start)
+LASER_LEN = [0.06, 0.2, 0.07, 0.11, 0.07, 0.24]            # s: each pulse's length (short, long, short, long, short, long)
+between = lambda v, a, b: v[np.searchsorted(lt, a): max(np.searchsorted(lt, a) + 1, np.searchsorted(lt, b))]
+
+
+def laser_onset(T):
+    """Where the comb's level crosses half of the pulse's own near T, if it rises cleanly."""
+    a, b = np.searchsorted(lt, T - 0.06), np.searchsorted(lt, T + 0.09)
+    seg = comb_lv[a:b]
+    pk = seg.max()
+    i = int(np.argmax(seg >= 0.5 * pk))
+    if i == 0 or seg[max(0, i - 12): max(1, i - 4)].mean() > 0.2 * pk:
+        return None
+    f = (0.5 * pk - seg[i - 1]) / (seg[i] - seg[i - 1] + 1e-20)
+    return lt[a + i - 1] + f * (lt[1] - lt[0])
+
+
+def laser_bars(B0):
+    """For every bar from B0: the comb's contrast at each of the six pulses, and in the gaps of the pattern."""
+    rows = []
+    for b in range(int((DUR - B0) / BAR)):
+        B = B0 + b * BAR
+        sc = np.array([between(comb_db, B + k * S16 + 0.04, B + k * S16 + 0.10).mean() for k in LASER_SEEN])
+        quiet = 0.5 * (between(comb_db, B + 12.7 * S16, B + 15.8 * S16).mean() + between(comb_db, B + 8.3 * S16, B + 9.0 * S16).mean())
+        rows.append((B, sc, quiet))
+    return rows
+
+
+plays = lambda sc, quiet: (sc > 3.5).sum() >= 4 and np.median(sc) - quiet > 2.5
+# Which beat the bars start on: the one the pattern fits best.
+B0 = max((FIRST + ph * PERIOD for ph in range(4)), key=lambda v: sum(plays(sc, q) for _, sc, q in laser_bars(v)))
+rows = laser_bars(B0)
+on_bar = np.array([plays(sc, q) for _, sc, q in rows])
+on_bar[1:-1] |= on_bar[:-2] & on_bar[2:]                    # one bar the drums cover, in the middle of a run
+on_bar[1:-1] &= on_bar[:-2] | on_bar[2:]                    # a bar by itself is something else
+found = [(b, k, laser_onset(rows[b][0] + LASER_AT[k] * S16 + 0.023)) for b in np.where(on_bar)[0] for k in range(6)]
+late = np.array([f - (rows[b][0] + LASER_AT[k] * S16) for b, k, f in found if f])
+LATE = float(np.median(late[np.abs(late - 0.023) < 0.012]))   # the half-way point of a pulse's rise, after its sixteenth
+level_db = lambda T: 10 * np.log10(between(comb_lv, T, T + 0.1).max() + 1e-14)
+usual = np.median([level_db(rows[b][0] + LASER_AT[k] * S16 + LATE) for b, k, _ in found])
 lasers = []
-for a, b in runs:
-    lv = 20 * np.log10(level[a:b].max() / usual)
-    contrast = 20 * np.log10((level[a:b] / floor[a:b]).max())
-    if lv < -3.3 or contrast < 15:
-        continue
-    half = 0.5 * level[a:b].max()
-    on = a + int(np.argmax(level[a:b] >= half))
-    while on > a - 12 and level[on - 1] >= half:
-        on -= 1
-    f = (half - level[on - 1]) / (level[on] - level[on - 1] + 1e-12) if on > 0 else 0
-    off = b
-    while off < len(level) - 1 and level[off] >= half:
-        off += 1
-    lasers.append((lt[on - 1] + f * (lt[1] - lt[0]), min(1.0, max(0.0, (contrast - 12) / 14)), lt[off] - lt[on]))
-lasers = np.array(lasers)
-alone = np.array([np.sum(np.abs(lasers[:, 0] - t0) < 2 * BAR) < 2 for t0 in lasers[:, 0]])
-lasers = lasers[~alone]
-print('laser pulses: %d (%d dropped as stray)' % (len(lasers), alone.sum()))
+for b, k, f in found:
+    T = rows[b][0] + LASER_AT[k] * S16 + LATE
+    if f and abs(f - T) < 0.012:
+        T = f
+    lasers.append((T, float(np.clip(1 + (level_db(T) - usual) / 12, 0.4, 1)), LASER_LEN[k]))
+# The bar it fades in over, before a run: fainter rings.
+for b in np.where(on_bar[1:] & ~on_bar[:-1])[0]:
+    B, sc, _ = rows[b]
+    lv = np.array([level_db(B + k * S16 + LATE) for k in LASER_AT])
+    if (sc > 1.2).sum() >= 4 and np.median(lv) > usual - 11:
+        lasers += [(B + k * S16 + LATE, 0.4, LASER_LEN[i]) for i, k in enumerate(LASER_AT)]
+lasers = np.array(sorted(lasers))
+runs = np.split(np.where(on_bar)[0], np.where(np.diff(np.where(on_bar)[0]) > 1)[0] + 1)
+print('laser: %d pulses, six to the bar, in bars from %s; a pulse is %.0f ms after its sixteenth; %d timed on their own rise'
+      % (len(lasers), ', '.join('%s to %s' % (mmss(rows[r[0]][0]), mmss(rows[r[-1]][0] + BAR)) for r in runs), LATE * 1e3, sum(1 for _, _, f in found if f)))
 
 # ---- the spectrum, for the hum ----------------------------------------------------------
 NH, HH = 4096, 441
@@ -289,7 +358,7 @@ for i in range(len(edges) - 1):
     a, b = edges[i], edges[i + 1]
     m = (ht >= a + 0.06) & (ht < max(a + 0.12, b - 0.06))
     s = Hm[:, m].mean(1) if m.any() else Hm[:, int(np.searchsorted(ht, a))]
-    r0 = r90 if DEEP[0] <= 0.5 * (a + b) < DEEP[1] else r150
+    r0 = r150
     s = np.sqrt(s / (s[r0:].max() + 1e-9))
     s[:r0] = 0
     centre[i] = (logf * s ** 3).sum() / ((s ** 3).sum() + 1e-12)
@@ -306,28 +375,101 @@ root = score.argmax(1)
 for i in range(1, len(root)):
     if edges[i + 1] - edges[i] < 0.45:
         root[i] = root[i - 1]
-# The octave is cut at the note the song uses least, so the band never wraps where it matters.
+# The octave is cut at the note the song uses least, so the band never wraps where it matters,
+# and the notes the song does use are spread evenly over the band's travel (a row of glyphs or
+# so apart), in pitch order: every change of note is a move that can be seen.
 length = np.diff(edges)
 used = np.array([length[root == c].sum() for c in range(12)])
 cut = int(np.argmin(used + np.roll(used, 1)))                # between `cut - 1` and `cut`
-height = 0.06 + 0.88 * ((root - cut) % 12) / 11.0
-# A clear change of the chord over the same root (a suspension resolving, a layer joining)
-# still shows: the band shifts a little, up or down as the weight of the partials moves.
-NUDGE = 0.07
-lean = 0.0
+order = (np.arange(12) - cut) % 12                           # each note's place in the octave above the cut
+rungs = np.sort(order[used >= 4.0])                          # the notes really used (4 s or more in all)
+STEP = 0.88 / (len(rungs) - 1)
+height = 0.06 + STEP * np.interp(order[root], rungs, np.arange(len(rungs)))
+# A clear change of the chord over the same root (a suspension resolving, a layer joining, a
+# melody note over a held chord) moves the band too: one rung up or down, the way the weight of
+# the partials went, and back when it changes back.
+CLEAR = 0.08
+lean = 0
 notes = [(0.0, height[0])]
 for i in range(1, len(height)):
     if root[i] != root[i - 1]:
-        lean = 0.0
-    elif how_new[i] >= 0.13 and edges[i + 1] - edges[i] >= 0.4:
-        lean = NUDGE * np.sign(centre[i] - centre[i - 1])
-    h = float(np.clip(height[i] + lean, 0, 1))
+        lean = 0
+    elif how_new[i] >= CLEAR and edges[i + 1] - edges[i] >= 0.3:
+        way = 1 if centre[i] >= centre[i - 1] else -1
+        lean = 0 if lean == way else lean + way
+    h = float(np.clip(height[i] + lean * STEP, 0.02, 0.98))
+    if root[i] != root[i - 1] and abs(h - notes[-1][1]) < 1e-6:   # the new note's rung is where the band already was
+        lean = 1 if centre[i] >= centre[i - 1] else -1
+        h = float(np.clip(height[i] + lean * STEP, 0.02, 0.98))
     if abs(h - notes[-1][1]) > 1e-6:
         notes.append((edges[i], h))
 notes = np.array(notes)
 NAMES = ['E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B', 'C', 'C#', 'D', 'D#']
-print('hum: %d changes, %d that change its note; notes used (s): %s; octave cut below %s'
-      % (len(changes), len(notes) - 1, ' '.join('%s:%.0f' % (NAMES[c], used[c]) for c in np.argsort(-used) if used[c] > 1), NAMES[cut]))
+print('hum: %d changes, %d that move the band; notes used (s): %s; octave cut below %s; %d rungs %.3f apart'
+      % (len(changes), len(notes) - 1, ' '.join('%s:%.0f' % (NAMES[c], used[c]) for c in np.argsort(-used) if used[c] > 1), NAMES[cut], len(rungs), STEP))
+
+# The deep humming layer is one voice with a tune of its own, low under the loop: the band
+# follows its real pitch. The loop's own bass holds one note (A, 110 Hz); the layer's notes lie
+# below it (58-100 Hz), where the loop alone has little, and when the tune reaches A it is that
+# held note again. So the pitch, through short windows: the strongest partial at 58-100 Hz if it
+# stands well above what the loop alone has there (heard just before the layer enters), else A.
+# It is cut into notes where it settles a semitone or more away; each note starts at the change
+# found above nearest to it, and the band's height is the pitch itself (log frequency).
+DEEP_LOW, DEEP_HIGH = 62.0, 110.0                           # Hz: the tune's lowest and highest notes
+WN, WH = int(0.22 * sr), int(0.02 * sr)
+ff = np.fft.rfftfreq(1 << 16, 1 / sr)
+sel = (ff >= 58) & (ff <= 226)
+hann = np.hanning(WN)
+low_spec = lambda k0, k1: np.array([np.abs(np.fft.rfft(x[k: k + WN] * hann, 1 << 16))[sel] for k in range(k0, k1, WH)])
+fs_ = ff[sel]
+below, gsharp, held_a = fs_ <= 100, (fs_ >= 203) & (fs_ <= 212), (fs_ >= 215.5) & (fs_ <= 225)
+alone = low_spec(int((DEEP[0] - 12) * SPEED * sr), int((DEEP[0] - 1) * SPEED * sr))
+alone_low = np.percentile(alone[:, below].max(1), 90)
+i0, i1 = int(DEEP[0] * SPEED * sr), int(DEEP[1] * SPEED * sr)
+under = low_spec(i0, i1)
+f0t = (np.arange(i0, i1, WH) + WN / 2) / sr / SPEED
+semi = np.full(len(under), np.nan)
+is_low = under[:, below].max(1) > 1.1 * alone_low
+semi[is_low] = 12 * np.log2(fs_[below][np.argmax(under[is_low][:, below], axis=1)] / 55.0)
+# G sharp, a semitone under the held note, is told from it by its octave (208 against 220 Hz).
+semi[~is_low & (under[:, gsharp].max(1) > 1.3 * under[:, held_a].max(1))] = 11.0
+# Nothing of its own for a moment: the note before it stands; for longer (0.5 s): the tune is on A.
+k = 0
+while k < len(semi):
+    if np.isnan(semi[k]):
+        j = k
+        while j < len(semi) and np.isnan(semi[j]):
+            j += 1
+        semi[k:j] = semi[k - 1] if k > 0 and (j - k) * WH / sr / SPEED < 0.5 else 12.0
+        k = j
+    else:
+        k += 1
+semi[: int(np.argmax(is_low))] = 12.0                        # before it enters: the loop's own note
+semi = ndi.median_filter(semi, 11)
+deep = [(f0t[0], semi[0])]
+k = 0
+while k < len(semi) - 6:
+    if np.all(np.abs(semi[k: k + 6] - deep[-1][1]) > 0.8) and np.ptp(semi[k: k + 6]) < 0.8:
+        near = changes[np.argmin(np.abs(changes - f0t[k]))]
+        at = near if abs(near - f0t[k]) < 0.25 and near > deep[-1][0] + 0.1 else max(f0t[k], deep[-1][0] + 0.1)
+        deep.append((at, float(np.median(semi[k: k + 6]))))
+        k += 6
+    else:
+        k += 1
+deep = np.array(deep)
+# A moment that jumps away and straight back (under half a second, three semitones or more off
+# both its neighbours, on the same side) is the tracker slipping, not a note.
+spike = np.zeros(len(deep), bool)
+for k in range(1, len(deep) - 1):
+    da, db = deep[k, 1] - deep[k - 1, 1], deep[k, 1] - deep[k + 1, 1]
+    spike[k] = deep[k + 1, 0] - deep[k, 0] < 0.5 and da * db > 0 and min(abs(da), abs(db)) >= 3 and not spike[k - 1]
+deep = deep[~spike]
+deep_h = 0.06 + 0.88 * np.clip((deep[:, 1] - 12 * np.log2(DEEP_LOW / 55)) / (12 * np.log2(DEEP_HIGH / DEEP_LOW)), 0, 1)
+deep_notes = np.c_[deep[:, 0], deep_h]
+print('deep hum: %d notes; %s' % (len(deep), ' '.join('%s:%.0fHz' % (mmss(t0), 55 * 2 ** (v / 12)) for t0, v in deep)))
+# Its notes replace the chords' over its tune.
+notes = np.r_[notes[notes[:, 0] < DEEP[0]], deep_notes, notes[notes[:, 0] >= DEEP[1]]]
+notes = notes[np.r_[True, np.abs(np.diff(notes[:, 1])) > 1e-6]]
 
 frames = int(np.ceil(DUR * RATE))
 ft = np.arange(frames) / RATE
@@ -426,7 +568,7 @@ dev = (sm - np.median(sm[:, plain], axis=1, keepdims=True)).mean(0)
 deep_on = tw_t[np.argmax((np.abs(dev) > 1.0) & (tw_t > LOOP_START + 5))]
 swell = ndi.median_filter(dev, int(1.5 * BAR / (ht[1] - ht[0])) | 1)
 wave_raw = dev - swell
-tw_start = DEEP[1]
+tw_start = DEEP[1] - 1.0                                    # 5:17: it starts under the last note of the deep layer's tune
 wave_raw[(tw_t < tw_start) | (tw_t > LOOP_END)] = 0
 depth = np.sqrt(ndi.uniform_filter1d(wave_raw ** 2, int(BAR / (ht[1] - ht[0]))))
 depth[(tw_t < tw_start) | (tw_t > LOOP_END)] = 0
@@ -477,7 +619,8 @@ pts += [(DROP1, float(np.interp(DROP1, gt, warm))), (DROP1 + BAR, 1.0), (DROP1 +
         (gone, 0.0), (DUR, 0.0)]
 heat_pts = np.array(pts)
 assert np.all(np.diff(heat_pts[:, 0]) > 0), heat_pts
-twist_pts = np.array(twist_pts)
+# The twisting goes on through the near-silence and stops dead at the drop.
+twist_pts = np.array([p for p in twist_pts if p[0] <= LOOP_END] + [(DROP1, twist_pts[-2][1]), (DROP1 + 0.12, 0.0)])
 # From the end of the deep layer's tune to the end of the loop the hum is the loop itself, and
 # does not change (what moves there is the twisting, which has its own picture).
 last = notes[notes[:, 0] < DEEP[1]][-1]
@@ -519,6 +662,7 @@ print('band moves    2:03-2:24:', ' '.join('%s>%.2f' % (mmss(c), h) for c, h in 
 print('band moves    4:45-5:20:', ' '.join('%s>%.2f' % (mmss(c), h) for c, h in notes[(notes[:, 0] > 285) & (notes[:, 0] < 320)]))
 
 if plots:
+    np.savez(plots / 'hum.npz', **cand_dump, changes=changes, how_new=how_new[1:], root=root, edges=edges, notes=notes, kicks=kicks, lasers=lasers)
     import matplotlib
     matplotlib.use('Agg')
     import matplotlib.pyplot as plt
