@@ -93,6 +93,8 @@ interface ScrambleProps {
   initial?: boolean;
   /** sessionStorage key: play once per visit, then never again until the tab closes. */
   once?: string;
+  /** Wait for the boot screen to go before playing (default). The boot screen's own text doesn't. */
+  hold?: boolean;
 }
 
 const played = (key: string) => { try { return sessionStorage.getItem(key) === '1'; } catch { return false; } };
@@ -103,7 +105,7 @@ const markPlayed = (key: string) => { try { sessionStorage.setItem(key, '1'); } 
  * cell the whole time (the glyph is drawn over it), so the layout never shifts and the
  * real text is always what is in the page.
  */
-export function Scramble({ text, duration = 600, initial = true, once }: ScrambleProps) {
+export function Scramble({ text, duration = 600, initial = true, once, hold = true }: ScrambleProps) {
   const root = useRef<HTMLSpanElement>(null);
   const mounted = useRef(false);
 
@@ -123,7 +125,7 @@ export function Scramble({ text, duration = 600, initial = true, once }: Scrambl
     let done = 0;
     const frame = (now: number) => {
       // Hold the scramble while the boot screen still covers the page.
-      if (!start && !booting()) start = now;
+      if (!start && !(hold && booting())) start = now;
       const p = start ? Math.min(1, (now - start) / duration) : 0;
       const upTo = p >= 1 ? n : Math.floor(p * (n + 1));
       for (; done < upTo; done++) cells[done].removeAttribute('data-g');
@@ -137,7 +139,7 @@ export function Scramble({ text, duration = 600, initial = true, once }: Scrambl
     };
     raf = requestAnimationFrame(frame);
     return () => { cancelAnimationFrame(raf); cells.forEach((c) => c.removeAttribute('data-g')); };
-  }, [text, duration, initial, once]);
+  }, [text, duration, initial, once, hold]);
 
   return (
     <span className="fx-scr" ref={root}>

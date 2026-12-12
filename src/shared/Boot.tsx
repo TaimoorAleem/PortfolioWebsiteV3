@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { AWARDS, LEADERSHIP, PROJECTS } from '../data';
+import { Scramble } from './fx';
 
 /**
  * The boot screen, shown once per session, and the way in.
  *
- * A short log types out one line a second, built from the site's real numbers:
+ * A short log comes in one line a second, each resolving out of scrambled glyphs (the same
+ * effect as the page titles), built from the site's real numbers:
  *   > mounting projects ........ 8
  *   > loading honours .......... 10
  *   > syncing events ........... 21
@@ -121,9 +123,10 @@ export function Boot({ onDone, phone = false }: { onDone: () => void; phone?: bo
       </div>
       <div className="boot__center">
         <pre className="boot__log" aria-live="polite">
-          {lines.slice(0, shown).map(([label, value], i) => (
-            <span key={label} className={i === shown - 1 ? 'boot__line is-new' : 'boot__line'}>
-              <span className="boot__mark">&gt;</span> {pad(label)}<span className="boot__value">{value}</span>{'\n'}
+          {lines.slice(0, shown).map(([label, value]) => (
+            <span key={label} className="boot__line">
+              <span className="boot__mark">&gt;</span> <Scramble text={pad(label)} duration={520} hold={false} /><span className="boot__value"><Scramble text={value} duration={520} hold={false} /></span>
+              {'\n'}
             </span>
           ))}
         </pre>
