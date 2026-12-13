@@ -15,8 +15,9 @@ import { driveSphere, takeEmission } from './SphereViz';
  *   Karman vortex street: nothing about the eddies is drawn by formula.
  * - The open current is shown as continuous lines with a brighter band travelling along them, released
  *   across the whole inflow and carried downstream. They run steady, split around the logo,
- *   and beside the swirls they sway a little with them: each line is drawn shifted by the
- *   wake's own sideways motion at that point downstream, less the further it lies from the
+ *   and the swirls push them aside: the lines that would run where the swirls are crowd
+ *   into the open current on either side, hugging the swirls' edges as the street swings
+ *   and spreads, and easing back to their own places further out. No line runs behind the
  *   swirls. The music dims and brightens them; it never bends them.
  * - It follows the background music: empty until the music plays, then the grey current
  *   sweeps in from the top-right corner, and when the beat drops (after the track's slow
@@ -92,10 +93,11 @@ const BURST_WIDTH = 0.075;  // diagonals, half-width
 const BURST_GAIN = 0.8;     // how much brighter the swirl is at its centre, by the sphere
 const BURST_FAR = 0.9;      // and how much more than that at the far end
 const BURST_TINT = 0.45;    // the packet shows in its own colour where it is stronger than this
-// The grey lines beside the swirls sway with them.
-const SWAY = 7;             // grid cells of shift per (the wake's sideways speed / the current's speed)
-const SWAY_MAX = 1.5;       // grid cells: the most any line is shifted
-const SWAY_REACH = 30;      // grid cells beyond the swirls' edge where the sway has halved
+// The swirls push the grey lines aside.
+const EDGE_SHARE = 0.03;    // the swirls' edge on each side of a column: this share of its dye lies beyond it
+const EDGE_PAD = 2;         // grid cells of open water kept between the swirls' edge and the nearest line
+const EDGE_EASE = 0.4;      // how far toward their new place the edges move each frame (keeps them from flickering)
+const PUSH_REACH = 42;      // grid cells from the strip's middle out to where the lines are back in their own places
 // Black, and the way back from it.
 // The grey lines through the stuck record: gone from its start until the deep hum comes in,
 // then back slowly as it builds.
@@ -144,10 +146,10 @@ export function VortexBackdrop() {
     const flow = createFlow();
     flow.setBleed(0, 0);                          // no dye until the beat
 
-    // Where the swirls are, column by column: the grey lines are left out inside them.
-    // And how the wake swings from side to side there: the grey lines beside it sway with it,
-    // the way a passing eddy rocks the water next to it.
-    const wakeHw = new Float32Array(NX), wakeSway = new Float32Array(NX), wakeTmp = new Float32Array(NX);
+    // Where the swirls are, column by column: their edge on either side (grid rows). The grey
+    // lines keep out of the space between and are pushed aside into the open current.
+    const wakeLo = new Float32Array(NX).fill(BODY_Y), wakeHi = new Float32Array(NX).fill(BODY_Y);
+    const newLo = new Float32Array(NX), newHi = new Float32Array(NX), wakeTmp = new Float32Array(NX);
     const smoothX = (f: Float32Array, r: number) => {
       for (let pass = 0; pass < 2; pass++) {
         wakeTmp.set(f);
@@ -161,21 +163,32 @@ export function VortexBackdrop() {
     /** Refreshes the swirls' width and sideways swing per column; false while they are off. */
     const measureWake = (gain: number) => {
       if (gain <= 0) return false;
-      const a = flow.a, b = flow.b, uy = flow.uy;
+      const a = flow.a, b = flow.b;
       dyeEnd = -1;
       for (let x = 0; x < NX; x++) {
-        let wsum = 0, w2 = 0, swing = 0;
-        for (let y = BODY_Y - 15; y <= BODY_Y + 15; y++) swing += uy[x + y * NX];
-        for (let y = 1; y < NY - 1; y++) {
-          const wgt = a[x + y * NX] + b[x + y * NX], off = y - BODY_Y;
-          wsum += wgt; w2 += wgt * off * off;
+        let wsum = 0;
+        for (let y = 1; y < NY - 1; y++) wsum += a[x + y * NX] + b[x + y * NX];
+        let lo = BODY_Y, hi = BODY_Y;
+        if (wsum > 0.3) {
+          // The rows within which all but a small share of the column's dye lies, on each side.
+          const cut = EDGE_SHARE * wsum;
+          let acc = 0;
+          lo = -1;
+          for (let y = 1; y < NY - 1; y++) {
+            acc += a[x + y * NX] + b[x + y * NX];
+            if (lo < 0 && acc >= cut) lo = y;
+            if (acc >= wsum - cut) { hi = y; break; }
+          }
+          lo -= EDGE_PAD; hi += EDGE_PAD;
+          dyeEnd = x;
         }
-        wakeHw[x] = wsum > 0.5 ? 1.6 * Math.sqrt(w2 / wsum) : 8;   // half-width of the swirls
-        // The flow's own sideways speed across the middle of the strip, none at the logo or the far end.
-        wakeSway[x] = (swing / 31 / U0) * gain * smooth(BODY_X + 4, BODY_X + 30, x) * (1 - smooth(NX - 40, NX - 3, x));
-        if (wsum > 0.3) dyeEnd = x;
+        newLo[x] = lo; newHi[x] = hi;
       }
-      smoothX(wakeHw, 8); smoothX(wakeSway, 6);
+      smoothX(newLo, 3); smoothX(newHi, 3);
+      for (let x = 0; x < NX; x++) {
+        wakeLo[x] += (Math.min(BODY_Y, newLo[x]) - wakeLo[x]) * EDGE_EASE;
+        wakeHi[x] += (Math.max(BODY_Y, newHi[x]) - wakeHi[x]) * EDGE_EASE;
+      }
       return true;
     };
 
@@ -366,23 +379,37 @@ export function VortexBackdrop() {
       const mixAt = (sx: number) => 1 - smooth(front - 24, front, sx);
       const swirling = measureWake(wakeGain * liveGain);
       carry(cell / diag);
-      /** How far (grid cells) the grey line at a grid point is shifted across the stream by the swirls' swing. */
-      const swayAt = (sx: number, sy: number) => {
-        if (!swirling || sx < 0 || sx >= NX - 1) return 0;
+      /** How much the swirls hold the lines aside at a column: none right by the logo (the lines split round it there). */
+      const pushAt = (sx: number) => (!swirling || sx < 0 || sx >= NX - 1 ? 0 : mixAt(sx) * Math.min(1, wakeGain) * smooth(BODY_X + 6, BODY_X + 24, sx));
+      /** The swirls' edges at a column, as far as they hold the lines aside there. */
+      const edgesAt = (sx: number, g: number) => {
         const x0 = sx | 0, tx = sx - x0;
-        const sig = wakeSway[x0] * (1 - tx) + wakeSway[x0 + 1] * tx;
-        const hw = wakeHw[x0] * (1 - tx) + wakeHw[x0 + 1] * tx;
-        const out = Math.max(0, Math.abs(sy - BODY_Y) - hw) / SWAY_REACH;
-        return SWAY_MAX * Math.tanh((SWAY * sig * mixAt(sx)) / (1 + out * out) / SWAY_MAX);
+        top = BODY_Y + (wakeLo[x0] * (1 - tx) + wakeLo[x0 + 1] * tx - BODY_Y) * g;
+        bot = BODY_Y + (wakeHi[x0] * (1 - tx) + wakeHi[x0 + 1] * tx - BODY_Y) * g;
+        top = Math.max(top, BODY_Y - PUSH_REACH + 6); bot = Math.min(bot, BODY_Y + PUSH_REACH - 6);
+      };
+      let top = BODY_Y, bot = BODY_Y;
+      /**
+       * Where a grey line drawn at grid row sy came from, once the swirls have pushed the lines
+       * aside: the open current on each side, from the strip's middle out to PUSH_REACH, is
+       * squeezed into the room between the swirls' edge and PUSH_REACH. NaN inside the swirls.
+       */
+      const pushed = (sx: number, sy: number) => {
+        const g = pushAt(sx);
+        if (g <= 0) return sy;
+        edgesAt(sx, g);
+        const F = BODY_Y - PUSH_REACH, G = BODY_Y + PUSH_REACH;
+        if (sy <= F || sy >= G) return sy;
+        if (sy <= top) return F + ((sy - F) * (BODY_Y - F)) / (top - F);
+        if (sy >= bot) return G - ((G - sy) * (G - BODY_Y)) / (G - bot);
+        return NaN;
       };
       /** 1 where the grey lines may show, 0 inside the swirls (which have none of their own). */
       const clearAt = (sx: number, sy: number) => {
-        if (!swirling || sx < 0 || sx >= NX - 1) return 1;
-        const x0 = sx | 0, tx = sx - x0;
-        const hw = wakeHw[x0] * (1 - tx) + wakeHw[x0 + 1] * tx;
-        const within = 1 - smooth(hw - 3, hw + 5, Math.abs(sy - BODY_Y));
-        // Right by the logo the lines still split around it.
-        return 1 - within * mixAt(sx) * Math.min(1, wakeGain) * smooth(BODY_X + 6, BODY_X + 24, sx);
+        const g = pushAt(sx);
+        if (g <= 0) return 1;
+        edgesAt(sx, 1);
+        return 1 - g * smooth(top - 1.5, top + 1.5, sy) * (1 - smooth(bot - 1.5, bot + 1.5, sy));
       };
 
       /** Streak-line dye of the open current at a screen point (solver near the logo, formula elsewhere). */
@@ -390,7 +417,7 @@ export function VortexBackdrop() {
         const rx = qx - bx, ry = qy - by;
         const sx = BODY_X + (dx * rx + dy * ry) / cell;
         const flat = BODY_Y + (px * rx + py * ry) / cell;
-        const sy = flat - swayAt(sx, flat) ;
+        const sy = flat;
         const y0 = Math.floor(sy), ty = sy - y0;
         let inside = 0;
         if (sx >= 1 && sx < NX - 2 && sy >= 1 && sy < NY - 2) {
@@ -404,7 +431,14 @@ export function VortexBackdrop() {
           const x0 = sx | 0, tx = sx - x0, j = x0 + y0 * NX;
           v = ((C[j] * (1 - tx) + C[j + 1] * tx) * (1 - ty) + (C[j + NX] * (1 - tx) + C[j + NX + 1] * tx) * ty) * inside;
         }
-        if (inside < 1) v += (streak(sx, y0, now) * (1 - ty) + streak(sx, y0 + 1, now) * ty) * (1 - inside);
+        if (inside < 1) {
+          // The open current's own lines, pushed aside by the swirls (none inside them).
+          const from = pushed(sx, flat);
+          if (from === from) {
+            const f0 = Math.floor(from), tf = from - f0;
+            v += (streak(sx, f0, now) * (1 - tf) + streak(sx, f0 + 1, now) * tf) * (1 - inside);
+          }
+        }
         return v;
       };
 
