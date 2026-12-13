@@ -105,17 +105,19 @@ const LINE_WIDE = 0.45;     // and where they are smeared wider than this (1 = t
 // The swirls push the grey lines aside, smoothly: a line is moved off the street by
 // half-width * exp(-distance / reach), so the nearest lines are moved most, a few lines out
 // the push has died away, and it reaches further as the street widens downstream. The
-// sphere bows the incoming lines round it a little too: gently, and close to it, so that the
-// lines on its two sides are drawn with the same marks and both bows are on the screen (the
-// lower line only comes on to it a few cells ahead of the sphere). Every line stays: the two
-// nearest the sphere run on down the street's two edges.
+// sphere bows the incoming lines round it a little too. The push comes on gradually, from a
+// few cells ahead of the sphere to some way past it, and never turns a line by more than about
+// 14 degrees: on the screen's diagonal a steeper bow flattens the upper line into a level shelf
+// while the lower one only steepens a little, so the two would not look alike. Every line
+// stays: the two nearest the sphere run on down the street's two edges.
 const PUSH_WIDTH = 1.7;     // the street's half-width, in standard deviations of its dye across the strip
 const PUSH_SMOOTH = 10;     // grid cells it is smoothed over along the stream,
 const PUSH_EASE = 0.12;     // and how far toward its new shape it moves each frame
 const PUSH_REACH = 1.6;     // how far out the push carries, in street half-widths (at least PUSH_REACH_MIN)
 const PUSH_REACH_MIN = 12;  // grid cells
-const PUSH_BOW = BODY_D / 2 + 1;   // grid cells: how far the sphere bows the lines aside as they meet it
-const PUSH_AHEAD = 7;       // grid cells ahead of the sphere over which they start to bow
+const PUSH_BOW = BODY_D / 2 + 1;   // grid cells: the least the lines are held off the axis beside and behind the sphere
+const PUSH_AHEAD = 4;       // grid cells ahead of the sphere where the push starts,
+const PUSH_AFTER = 45;      // and past it where it is fully on
 const LINE_HALO = 0.5;      // how far the lines dim right against the swirls' colour
 const LINE_STIR = 0.2;      // a line turned or crowded by the swirls is this much more opaque all along, so the push shows
 const STIR_TURN = 2.2;      // how fast that comes on with the line's slope across the stream,
@@ -407,8 +409,8 @@ export function VortexBackdrop() {
         if (g <= 0) return sy;
         const x0 = sx | 0, tx = sx - x0;
         const mid = BODY_Y;
-        const bow = sx < BODY_X ? PUSH_BOW * Math.exp(-Math.pow((BODY_X - sx) / PUSH_AHEAD, 2)) : PUSH_BOW;
-        const half = (sx < BODY_X ? bow : Math.max(bow, streetHalf[x0] * (1 - tx) + streetHalf[x0 + 1] * tx)) * g;
+        const street = sx < BODY_X ? 0 : streetHalf[x0] * (1 - tx) + streetHalf[x0 + 1] * tx;
+        const half = Math.max(PUSH_BOW, street) * smooth(BODY_X - PUSH_AHEAD, BODY_X + PUSH_AFTER, sx) * g;
         if (half < 0.05) return sy;
         const reach = Math.max(PUSH_REACH_MIN, PUSH_REACH * half);
         const v = sy - mid, av = Math.abs(v);
