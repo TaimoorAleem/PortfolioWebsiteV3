@@ -107,20 +107,19 @@ const LINE_WIDE = 0.45;     // and where they are smeared wider than this (1 = t
 // the push has died away, and it reaches further as the street widens downstream. The
 // sphere bows the incoming lines round it too: the moment the beat starts (when it starts to
 // stand in the current's way) the lines nearest it swing out round it, as they reach it.
-// The street's own push comes on gradually past the sphere. Every line stays: the two
-// nearest the sphere run on down the street's two edges.
-const PUSH_WIDTH = 1.7;     // the street's half-width, in standard deviations of its dye across the strip
-const PUSH_SMOOTH = 10;     // grid cells it is smoothed over along the stream,
-const PUSH_EASE = 0.12;     // and how far toward its new shape it moves each frame
+// Past it the swirls push the lines on each side out of their own way: the nearest line on
+// each side follows that side's edge of the swirls (loosely, smoothed along the stream), so
+// it bulges where an eddy swings out and comes back in behind it. Every line stays.
+const PUSH_EASE = 0.12;     // how far each frame the push eases back in where the swirls have drawn in
 const PUSH_REACH = 1.6;     // how far out the push carries, in street half-widths (at least PUSH_REACH_MIN)
 const PUSH_REACH_MIN = 12;  // grid cells
 const PUSH_BOW = BODY_D / 2 + 2;   // grid cells the sphere holds the lines off its axis, beside it and behind it
 const BOW_AHEAD = 9;        // grid cells ahead of the sphere where the lines start to swing out round it
 const BOW_ON = 0.3;         // s the sphere's push takes to come on at the beat (and to go when it stops)
-const PUSH_AFTER = 45;      // grid cells past the sphere by which the street's own push is fully on
 const DYE_SEEN = 0.024;     // dye (both flanks) below which no swirl mark is drawn, before the far wake's lift
 const CLEAR = 1.5;          // grid cells the lines are always kept clear of any swirl that shows,
-const CLEAR_SPAN = 6;       // and over how many cells along the stream that clearance is spread
+const CLEAR_SPAN = 3;       // and over how many cells along the stream each side's edge is smoothed
+const LINE_IN = 4.5;        // grid cells off the sphere's axis the nearest lines come in (see streak)
 const LINE_HALO = 0.5;      // how far the lines dim right against the swirls' colour
 const LINE_STIR = 0.2;      // a line turned or crowded by the swirls is this much more opaque all along, so the push shows
 const STIR_TURN = 2.2;      // how fast that comes on with the line's slope across the stream,
@@ -175,59 +174,47 @@ export function VortexBackdrop() {
     const flow = createFlow();
     flow.setBleed(0, 0);                          // no dye until the beat
 
-    // How far the swirls' street reaches either side of the sphere's axis, column by column,
-    // smoothed in space and time (grid cells). The grey lines are pushed aside from it.
-    const streetHalf = new Float32Array(NX);
-    const newHalf = new Float32Array(NX), wakeTmp = new Float32Array(NX);
-    // How far from the axis any swirl that shows actually reaches, column by column: the lines
-    // are never let into it, whatever the street's average shape says.
-    const dyeReach = new Float32Array(NX), dyeSeen = new Float32Array(NX);
-    const smoothX = (f: Float32Array, r: number) => {
-      for (let pass = 0; pass < 2; pass++) {
-        wakeTmp.set(f);
-        for (let x = 0; x < NX; x++) {
-          let acc = 0;
-          for (let k = -r; k <= r; k++) acc += wakeTmp[Math.min(NX - 1, Math.max(0, x + k))];
-          f[x] = acc / (2 * r + 1);
-        }
-      }
-    };
-    /** Finds how far downstream the swirls' dye has got, and where their street runs; false while they are off. */
-    const measureWake = (gain: number) => {
-      if (gain <= 0) { dyeReach.fill(0); return false; }
-      const a = flow.a, b = flow.b;
-      dyeEnd = -1;
-      for (let x = 0; x < NX; x++) {
-        let wsum = 0, wy = 0, w2 = 0, far = 0;
-        // The far wake's dye is lifted when drawn (see `heat`), so thinner dye shows there.
-        const shows = DYE_SEEN / (1 + 1.8 * Math.min(1, Math.max(0, (x - BODY_X) / 140)));
-        for (let y = 1; y < NY - 1; y++) {
-          const wgt = a[x + y * NX] + b[x + y * NX], off = y - BODY_Y;
-          wsum += wgt; wy += wgt * off; w2 += wgt * off * off;
-          if (wgt > shows && Math.abs(off) + 1 > far) far = Math.abs(off) + 1;
-        }
-        dyeSeen[x] = far;
-        if (wsum > 0.3) dyeEnd = x;
-        const mean = wsum > 0.3 ? wy / wsum : 0;
-        // Measured from the sphere's own axis, so the lines either side are pushed alike: the
-        // street's swing off that axis widens it on both sides.
-        newHalf[x] = wsum > 0.3 ? Math.abs(mean) + PUSH_WIDTH * Math.sqrt(Math.max(0, w2 / wsum - mean * mean)) : 0;
-      }
-      smoothX(newHalf, PUSH_SMOOTH);
-      for (let x = 0; x < NX; x++) streetHalf[x] += (newHalf[x] - streetHalf[x]) * PUSH_EASE;
-      // The widest reach within CLEAR_SPAN, then averaged over the same span: smooth along the
-      // stream and never short of the dye at any column. It widens at once and eases back.
+    // How far from the sphere's axis any swirl that shows reaches, on each side (above: +y),
+    // column by column: the lines on that side are pushed out of its way and never let into it.
+    const reachUp = new Float32Array(NX), reachDown = new Float32Array(NX);
+    const seenUp = new Float32Array(NX), seenDown = new Float32Array(NX), wakeTmp = new Float32Array(NX);
+    /** The widest reach within CLEAR_SPAN, averaged over the same span: smooth along the stream
+     *  and never short of the dye at any column. It widens at once and eases back in. */
+    const fitEdge = (seen: Float32Array, out: Float32Array) => {
       for (let x = 0; x < NX; x++) {
         let m = 0;
-        for (let j = Math.max(0, x - CLEAR_SPAN); j <= Math.min(NX - 1, x + CLEAR_SPAN); j++) if (dyeSeen[j] > m) m = dyeSeen[j];
+        for (let j = Math.max(0, x - CLEAR_SPAN); j <= Math.min(NX - 1, x + CLEAR_SPAN); j++) if (seen[j] > m) m = seen[j];
         wakeTmp[x] = m;
       }
       for (let x = 0; x < NX; x++) {
         let acc = 0;
         for (let j = -CLEAR_SPAN; j <= CLEAR_SPAN; j++) acc += wakeTmp[Math.min(NX - 1, Math.max(0, x + j))];
         const want = acc / (2 * CLEAR_SPAN + 1);
-        dyeReach[x] = want > dyeReach[x] ? want : dyeReach[x] + (want - dyeReach[x]) * PUSH_EASE;
+        out[x] = want > out[x] ? want : out[x] + (want - out[x]) * PUSH_EASE;
       }
+    };
+    /** Finds how far downstream the swirls' dye has got, and where their street runs; false while they are off. */
+    const measureWake = (gain: number) => {
+      if (gain <= 0) { reachUp.fill(0); reachDown.fill(0); return false; }
+      const a = flow.a, b = flow.b;
+      dyeEnd = -1;
+      for (let x = 0; x < NX; x++) {
+        let wsum = 0, up = 0, down = 0;
+        // The far wake's dye is lifted when drawn (see `heat`), so thinner dye shows there.
+        const shows = DYE_SEEN / (1 + 1.8 * Math.min(1, Math.max(0, (x - BODY_X) / 140)));
+        for (let y = 1; y < NY - 1; y++) {
+          const wgt = a[x + y * NX] + b[x + y * NX], off = y - BODY_Y;
+          wsum += wgt;
+          if (wgt > shows) {
+            if (off + 1 > up) up = off + 1;
+            if (1 - off > down) down = 1 - off;
+          }
+        }
+        seenUp[x] = up; seenDown[x] = down;
+        if (wsum > 0.3) dyeEnd = x;
+      }
+      fitEdge(seenUp, reachUp);
+      fitEdge(seenDown, reachDown);
       return true;
     };
 
@@ -433,21 +420,26 @@ export function VortexBackdrop() {
         const end = 1 - smooth(NX - 16, NX - 3, sx);
         const x0 = sx | 0, tx = sx - x0;
         const mid = BODY_Y;
-        // The sphere's own push, on from the beat, and the street's, as far as its swirls have got.
+        // The sphere's own push, on from the beat, and the swirls' on this side, wherever they show.
         const bow = PUSH_BOW * smooth(BODY_X - BOW_AHEAD, BODY_X + 1, sx) * obstacle;
-        const g = front === NEVER ? 0 : mixAt(sx) * Math.min(1, wakeGain);
-        const street = sx < BODY_X || g <= 0 ? 0 : (streetHalf[x0] * (1 - tx) + streetHalf[x0 + 1] * tx) * smooth(BODY_X, BODY_X + PUSH_AFTER, sx) * g;
-        const shown = (dyeReach[x0] * (1 - tx) + dyeReach[x0 + 1] * tx) * Math.min(1, wakeGain);
-        const half = Math.max(bow, street, shown > 0 ? shown + CLEAR : 0) * end;
-        if (half < 0.05) return sy;
-        const reach = Math.max(PUSH_REACH_MIN, PUSH_REACH * half);
         const v = sy - mid, av = Math.abs(v);
-        if (av < half) return NaN;
-        // Undo the push: find the distance a with a + half * exp(-a / reach) = |v|.
-        let a = Math.max(0, av - half * Math.exp(-(av - half) / reach));
-        for (let it = 0; it < 4; it++) {
-          const e = half * Math.exp(-a / reach);
-          a = Math.max(0, a - (a + e - av) / (1 - e / reach));
+        const edge = v >= 0 ? reachUp : reachDown;
+        const shown = (edge[x0] * (1 - tx) + edge[x0 + 1] * tx) * Math.min(1, wakeGain);
+        // A line that came in a cells off the axis is drawn at a + push(a). The sphere moves
+        // everything near it out by up to `bow`; the swirls move this side's nearest line to just
+        // outside their edge (`clear` off the axis) and the ones beyond it out less and less.
+        const bw = bow * end, clear = shown > 0 ? (shown + CLEAR) * end : 0;
+        const sw = Math.max(0, clear - LINE_IN);
+        if (bw < 0.05 && sw < 0.05) return sy;
+        const bowReach = Math.max(PUSH_REACH_MIN, PUSH_REACH * bw), swReach = Math.max(PUSH_REACH_MIN, PUSH_REACH * clear);
+        const inner = Math.max(bw, sw * Math.exp(LINE_IN / swReach));
+        if (av < inner) return NaN;
+        // Undo the push: find a with a + push(a) = |v| (both pushes fall off, so this is one-to-one).
+        let a = Math.max(0, av - inner);
+        for (let it = 0; it < 6; it++) {
+          const eb = bw * Math.exp(-a / bowReach), es = sw * Math.exp((LINE_IN - a) / swReach);
+          const p = eb >= es ? eb : es, dp = eb >= es ? -eb / bowReach : -es / swReach;
+          a = Math.max(0, a - (a + p - av) / (1 + dp));
         }
         return sy - Math.sign(v) * (av - a);
       };
