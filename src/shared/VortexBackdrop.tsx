@@ -15,10 +15,10 @@ import { driveSphere, takeEmission } from './SphereViz';
  *   Karman vortex street: nothing about the eddies is drawn by formula.
  * - The open current is shown as continuous lines with a brighter band travelling along them, released
  *   across the whole inflow and carried downstream. They run steady, split around the logo,
- *   and the swirls push them aside: the lines that would run where the swirls are crowd
- *   into the open current on either side, hugging the swirls' edges as the street swings
- *   and spreads, and easing back to their own places further out. No line runs behind the
- *   swirls. The music dims and brightens them; it never bends them.
+ *   and once the swirls start they are the flow's own streamlines (from the solver's
+ *   velocity): the eddies the logo sheds shove them aside, so they crowd beside the street,
+ *   swing with it, and ease back further out. The swirls are that same current, not a layer
+ *   over it: no line runs behind them. The music dims and brightens them; it never bends them.
  * - It follows the background music: empty until the music plays, then the grey current
  *   sweeps in from the top-right corner, and when the beat drops (after the track's slow
  *   intro) dye begins to bleed where the current passes the logo and is carried downstream at
@@ -150,6 +150,8 @@ export function VortexBackdrop() {
     // lines keep out of the space between and are pushed aside into the open current.
     const wakeLo = new Float32Array(NX).fill(BODY_Y), wakeHi = new Float32Array(NX).fill(BODY_Y);
     const newLo = new Float32Array(NX), newHi = new Float32Array(NX), wakeTmp = new Float32Array(NX);
+    // Which undisturbed grey line each grid point lies on (its stream function, in grid rows).
+    const lineRow = new Float32Array(NX * NY);
     const smoothX = (f: Float32Array, r: number) => {
       for (let pass = 0; pass < 2; pass++) {
         wakeTmp.set(f);
@@ -373,7 +375,7 @@ export function VortexBackdrop() {
       // would then stop short of the far corner.
       const across = 2 * Math.max(bhw, bhh);      // the sphere's diameter
       const cell = Math.max(across / BODY_D, (diag * 1.03) / (NX - BODY_X - 8));
-      const A = flow.a, B = flow.b, C = flow.c, ux = flow.ux, uy = flow.uy, solid = flow.solid, now = clock;
+      const A = flow.a, B = flow.b, ux = flow.ux, uy = flow.uy, solid = flow.solid, now = clock;
       const front = wakeFront;
       const emerging = emerged !== Infinity, front2 = emerged;
       const mixAt = (sx: number) => 1 - smooth(front - 24, front, sx);
@@ -389,21 +391,6 @@ export function VortexBackdrop() {
         top = Math.max(top, BODY_Y - PUSH_REACH + 6); bot = Math.min(bot, BODY_Y + PUSH_REACH - 6);
       };
       let top = BODY_Y, bot = BODY_Y;
-      /**
-       * Where a grey line drawn at grid row sy came from, once the swirls have pushed the lines
-       * aside: the open current on each side, from the strip's middle out to PUSH_REACH, is
-       * squeezed into the room between the swirls' edge and PUSH_REACH. NaN inside the swirls.
-       */
-      const pushed = (sx: number, sy: number) => {
-        const g = pushAt(sx);
-        if (g <= 0) return sy;
-        edgesAt(sx, g);
-        const F = BODY_Y - PUSH_REACH, G = BODY_Y + PUSH_REACH;
-        if (sy <= F || sy >= G) return sy;
-        if (sy <= top) return F + ((sy - F) * (BODY_Y - F)) / (top - F);
-        if (sy >= bot) return G - ((G - sy) * (G - BODY_Y)) / (G - bot);
-        return NaN;
-      };
       /** 1 where the grey lines may show, 0 inside the swirls (which have none of their own). */
       const clearAt = (sx: number, sy: number) => {
         const g = pushAt(sx);
@@ -412,34 +399,60 @@ export function VortexBackdrop() {
         return 1 - g * smooth(top - 1.5, top + 1.5, sy) * (1 - smooth(bot - 1.5, bot + 1.5, sy));
       };
 
-      /** Streak-line dye of the open current at a screen point (solver near the logo, formula elsewhere). */
+      // The grey lines are the flow's own streamlines. Where the solver's picture has taken
+      // over, each column's stream function (the flow passing below a point) says which
+      // undisturbed line a point lies on: the lines bend round the logo and are shoved aside
+      // by the eddies the logo sheds, crowding where the current runs fast beside the street
+      // and opening up where it is slowed or turned back inside it. Ahead of that, and before
+      // the swirls start, they run straight.
+      if (front !== NEVER) {
+        for (let x = 0; x < NX; x++) {
+          let acc = 0;
+          lineRow[x] = 0;
+          for (let y = 1; y < NY; y++) {
+            acc += 0.5 * (ux[x + (y - 1) * NX] + ux[x + y * NX]);
+            lineRow[x + y * NX] = acc;
+          }
+          const scale = acc > 1e-6 ? (NY - 1) / acc : 0;
+          for (let y = 0; y < NY; y++) lineRow[x + y * NX] = scale ? lineRow[x + y * NX] * scale : y;
+        }
+      }
+      /** The undisturbed line (grid row) through a grid point. */
+      const rowAt = (sx: number, sy: number) => {
+        const yy = Math.min(NY - 1.001, Math.max(0, sy));
+        const x0 = sx | 0, tx = sx - x0, y0 = yy | 0, ty = yy - y0, j = x0 + y0 * NX;
+        return (lineRow[j] * (1 - tx) + lineRow[j + 1] * tx) * (1 - ty) + (lineRow[j + NX] * (1 - tx) + lineRow[j + NX + 1] * tx) * ty;
+      };
+      /** Streak-line dye of the open current at a screen point: the flow's streamlines where it has taken over, straight lines elsewhere. */
       const lineAt = (qx: number, qy: number) => {
         const rx = qx - bx, ry = qy - by;
         const sx = BODY_X + (dx * rx + dy * ry) / cell;
         const flat = BODY_Y + (px * rx + py * ry) / cell;
-        const sy = flat;
-        const y0 = Math.floor(sy), ty = sy - y0;
-        let inside = 0;
-        if (sx >= 1 && sx < NX - 2 && sy >= 1 && sy < NY - 2) {
-          // The solver's own lines only around the logo, where they split around it. Further
-          // down they would be churned into the wake and vanish, so there the lines stay the
-          // clean formula ones.
-          inside = mixAt(sx) * smooth(0, 7, Math.min(sx - 1, sy - 1, NY - 2 - sy)) * (1 - smooth(BODY_X + 22, BODY_X + 55, sx));
-        }
-        let v = 0;
-        if (inside > 0) {
-          const x0 = sx | 0, tx = sx - x0, j = x0 + y0 * NX;
-          v = ((C[j] * (1 - tx) + C[j + 1] * tx) * (1 - ty) + (C[j + NX] * (1 - tx) + C[j + NX + 1] * tx) * ty) * inside;
-        }
-        if (inside < 1) {
-          // The open current's own lines, pushed aside by the swirls (none inside them).
-          const from = pushed(sx, flat);
-          if (from === from) {
-            const f0 = Math.floor(from), tf = from - f0;
-            v += (streak(sx, f0, now) * (1 - tf) + streak(sx, f0 + 1, now) * tf) * (1 - inside);
+        let src = flat;
+        if (front !== NEVER && sx >= 0 && sx < NX - 1 && flat >= 0 && flat < NY - 1) {
+          const g = mixAt(sx);
+          if (g > 0) {
+            const q = rowAt(sx, flat);
+            src = flat + (q - flat) * g;
+            // And every line that came in toward where the swirls now are is shoved out to
+            // their edges: the lines crowd along each side of the street, none behind it.
+            const push = pushAt(sx);
+            if (push > 0) {
+              edgesAt(sx, push);
+              const F = BODY_Y - PUSH_REACH, G = BODY_Y + PUSH_REACH;
+              if (flat > top && flat < bot) return 0;
+              if (flat <= top && flat > F) {
+                const qe = rowAt(sx, top);
+                if (qe - F > 1) src = F + ((src - F) * (BODY_Y - F)) / (qe - F);
+              } else if (flat >= bot && flat < G) {
+                const qe = rowAt(sx, bot);
+                if (G - qe > 1) src = G - ((G - src) * (G - BODY_Y)) / (G - qe);
+              }
+            }
           }
         }
-        return v;
+        const f0 = Math.floor(src), tf = src - f0;
+        return streak(sx, f0, now) * (1 - tf) + streak(sx, f0 + 1, now) * tf;
       };
 
       for (let row = 0; row < rows; row++) {
