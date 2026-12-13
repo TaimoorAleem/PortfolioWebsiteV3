@@ -14,11 +14,15 @@ import { driveSphere, takeEmission } from './SphereViz';
  *   Reynolds number is about 230, so the wake goes unstable by itself and sheds a von
  *   Karman vortex street: nothing about the eddies is drawn by formula.
  * - The open current is shown as continuous lines with a brighter band travelling along them, released
- *   across the whole inflow and carried downstream. They run steady, split around the logo,
- *   and once the swirls start they are the flow's own streamlines (from the solver's
- *   velocity): the eddies the logo sheds shove them aside, so they crowd beside the street,
- *   swing with it, and ease back further out. The swirls are that same current, not a layer
- *   over it: no line runs behind them. The music dims and brightens them; it never bends them.
+ *   across the whole inflow and carried downstream. Once the swirls start they are true streak
+ *   lines: the solver carries, with the very motion that carries the swirls' dye, a label saying
+ *   which inflow line each bit of fluid is on, and the lines are drawn from that. So they split
+ *   round the logo, are shoved aside by the street as it widens, and bow in and out as each
+ *   eddy passes; the ones that came in at the logo itself are the ones its flanks dye, and
+ *   from there on they are the swirls. The swirls are that same current, not a layer over it:
+ *   nothing carries a line across them. Lines the swirls have turned or shoved aside are drawn
+ *   stronger, so the push shows.
+ *   The music dims and brightens the lines; it never bends them.
  * - It follows the background music: empty until the music plays, then the grey current
  *   sweeps in from the top-right corner, and when the beat drops (after the track's slow
  *   intro) dye begins to bleed where the current passes the logo and is carried downstream at
@@ -67,7 +71,7 @@ const REMEASURE_EVERY = 6;  // frames between checks of where the logo is
 const LOGO = '.vortex-sphere';
 /** The loading overlays shown on a first visit. */
 const BOOT = '.d-boot, .loading-screen';
-const SNAPSHOT = '/vortex-warm.bin';
+const SNAPSHOT = '/vortex-warm.bin?v=2';
 // ---- the music ------------------------------------------------------------------------
 // s: how far the picture runs ahead of the track's clock. A little behind it, in fact: the
 // sound a browser puts out trails the clock it reports by some tens of ms, while a frame is on
@@ -93,11 +97,19 @@ const BURST_WIDTH = 0.075;  // diagonals, half-width
 const BURST_GAIN = 0.8;     // how much brighter the swirl is at its centre, by the sphere
 const BURST_FAR = 0.9;      // and how much more than that at the far end
 const BURST_TINT = 0.45;    // the packet shows in its own colour where it is stronger than this
-// The swirls push the grey lines aside.
-const EDGE_SHARE = 0.03;    // the swirls' edge on each side of a column: this share of its dye lies beyond it
-const EDGE_PAD = 2;         // grid cells of open water kept between the swirls' edge and the nearest line
-const EDGE_EASE = 0.4;      // how far toward their new place the edges move each frame (keeps them from flickering)
-const PUSH_REACH = 42;      // grid cells from the strip's middle out to where the lines are back in their own places
+// The grey lines among the swirls.
+const LINE_GRAIN = 1.2;     // glyph widths: a line squeezed thinner than this is drawn this wide, so it stays one unbroken stroke
+const LINE_FINE = 2.6;      // lines squeezed this many times closer than at the inflow start to fade,
+const LINE_GONE = 4.4;      // and are gone by here: wound that tight they would only be noise
+const LINE_WIDE = 0.45;     // and where they are smeared wider than this (1 = their own width) they fade too
+const CORE_ROWS = 7;        // lines that came in within this many rows of the sphere's middle become the swirls,
+const CORE_BY = 16;         // their grey gone by this many grid cells past it
+const LINE_HALO = 0.5;      // how far the lines dim right against the swirls' colour
+const LINE_STIR = 0.2;      // a line turned or crowded by the swirls is this much more opaque all along, so the push shows
+const STIR_TURN = 2.2;      // how fast that comes on with the line's slope across the stream,
+const STIR_CROWD = 1.3;     // with its crowding against its neighbours,
+const STIR_SHOVE = 0.45;    // and this much of it for a line simply shoved off its own place,
+const STIR_FAR = 5;         // by this many grid cells or more
 // Black, and the way back from it.
 // The grey lines through the stuck record: gone from its start until the deep hum comes in,
 // then back slowly as it builds.
@@ -146,50 +158,15 @@ export function VortexBackdrop() {
     const flow = createFlow();
     flow.setBleed(0, 0);                          // no dye until the beat
 
-    // Where the swirls are, column by column: their edge on either side (grid rows). The grey
-    // lines keep out of the space between and are pushed aside into the open current.
-    const wakeLo = new Float32Array(NX).fill(BODY_Y), wakeHi = new Float32Array(NX).fill(BODY_Y);
-    const newLo = new Float32Array(NX), newHi = new Float32Array(NX), wakeTmp = new Float32Array(NX);
-    // Which undisturbed grey line each grid point lies on (its stream function, in grid rows).
-    const lineRow = new Float32Array(NX * NY);
-    const smoothX = (f: Float32Array, r: number) => {
-      for (let pass = 0; pass < 2; pass++) {
-        wakeTmp.set(f);
-        for (let x = 0; x < NX; x++) {
-          let acc = 0;
-          for (let k = -r; k <= r; k++) acc += wakeTmp[Math.min(NX - 1, Math.max(0, x + k))];
-          f[x] = acc / (2 * r + 1);
-        }
-      }
-    };
-    /** Refreshes the swirls' width and sideways swing per column; false while they are off. */
+    /** Finds how far downstream the swirls' dye has got; false while they are off. */
     const measureWake = (gain: number) => {
       if (gain <= 0) return false;
       const a = flow.a, b = flow.b;
       dyeEnd = -1;
-      for (let x = 0; x < NX; x++) {
+      for (let x = NX - 1; x >= 0 && dyeEnd < 0; x--) {
         let wsum = 0;
         for (let y = 1; y < NY - 1; y++) wsum += a[x + y * NX] + b[x + y * NX];
-        let lo = BODY_Y, hi = BODY_Y;
-        if (wsum > 0.3) {
-          // The rows within which all but a small share of the column's dye lies, on each side.
-          const cut = EDGE_SHARE * wsum;
-          let acc = 0;
-          lo = -1;
-          for (let y = 1; y < NY - 1; y++) {
-            acc += a[x + y * NX] + b[x + y * NX];
-            if (lo < 0 && acc >= cut) lo = y;
-            if (acc >= wsum - cut) { hi = y; break; }
-          }
-          lo -= EDGE_PAD; hi += EDGE_PAD;
-          dyeEnd = x;
-        }
-        newLo[x] = lo; newHi[x] = hi;
-      }
-      smoothX(newLo, 3); smoothX(newHi, 3);
-      for (let x = 0; x < NX; x++) {
-        wakeLo[x] += (Math.min(BODY_Y, newLo[x]) - wakeLo[x]) * EDGE_EASE;
-        wakeHi[x] += (Math.max(BODY_Y, newHi[x]) - wakeHi[x]) * EDGE_EASE;
+        if (wsum > 0.3) dyeEnd = x;
       }
       return true;
     };
@@ -375,84 +352,43 @@ export function VortexBackdrop() {
       // would then stop short of the far corner.
       const across = 2 * Math.max(bhw, bhh);      // the sphere's diameter
       const cell = Math.max(across / BODY_D, (diag * 1.03) / (NX - BODY_X - 8));
-      const A = flow.a, B = flow.b, ux = flow.ux, uy = flow.uy, solid = flow.solid, now = clock;
+      const A = flow.a, B = flow.b, Q = flow.c, ux = flow.ux, uy = flow.uy, solid = flow.solid, now = clock;
       const front = wakeFront;
       const emerging = emerged !== Infinity, front2 = emerged;
       const mixAt = (sx: number) => 1 - smooth(front - 24, front, sx);
-      const swirling = measureWake(wakeGain * liveGain);
+      measureWake(wakeGain * liveGain);
       carry(cell / diag);
-      /** How much the swirls hold the lines aside at a column: none right by the logo (the lines split round it there). */
-      const pushAt = (sx: number) => (!swirling || sx < 0 || sx >= NX - 1 ? 0 : mixAt(sx) * Math.min(1, wakeGain) * smooth(BODY_X + 6, BODY_X + 24, sx));
-      /** The swirls' edges at a column, as far as they hold the lines aside there. */
-      const edgesAt = (sx: number, g: number) => {
-        const x0 = sx | 0, tx = sx - x0;
-        top = BODY_Y + (wakeLo[x0] * (1 - tx) + wakeLo[x0 + 1] * tx - BODY_Y) * g;
-        bot = BODY_Y + (wakeHi[x0] * (1 - tx) + wakeHi[x0 + 1] * tx - BODY_Y) * g;
-        top = Math.max(top, BODY_Y - PUSH_REACH + 6); bot = Math.min(bot, BODY_Y + PUSH_REACH - 6);
-      };
-      let top = BODY_Y, bot = BODY_Y;
-      /** 1 where the grey lines may show, 0 inside the swirls (which have none of their own). */
-      const clearAt = (sx: number, sy: number) => {
-        const g = pushAt(sx);
-        if (g <= 0) return 1;
-        edgesAt(sx, 1);
-        return 1 - g * smooth(top - 1.5, top + 1.5, sy) * (1 - smooth(bot - 1.5, bot + 1.5, sy));
-      };
 
-      // The grey lines are the flow's own streamlines. Where the solver's picture has taken
-      // over, each column's stream function (the flow passing below a point) says which
-      // undisturbed line a point lies on: the lines bend round the logo and are shoved aside
-      // by the eddies the logo sheds, crowding where the current runs fast beside the street
-      // and opening up where it is slowed or turned back inside it. Ahead of that, and before
-      // the swirls start, they run straight.
-      if (front !== NEVER) {
-        for (let x = 0; x < NX; x++) {
-          let acc = 0;
-          lineRow[x] = 0;
-          for (let y = 1; y < NY; y++) {
-            acc += 0.5 * (ux[x + (y - 1) * NX] + ux[x + y * NX]);
-            lineRow[x + y * NX] = acc;
-          }
-          const scale = acc > 1e-6 ? (NY - 1) / acc : 0;
-          for (let y = 0; y < NY; y++) lineRow[x + y * NX] = scale ? lineRow[x + y * NX] * scale : y;
-        }
-      }
-      /** The undisturbed line (grid row) through a grid point. */
-      const rowAt = (sx: number, sy: number) => {
-        const yy = Math.min(NY - 1.001, Math.max(0, sy));
-        const x0 = sx | 0, tx = sx - x0, y0 = yy | 0, ty = yy - y0, j = x0 + y0 * NX;
-        return (lineRow[j] * (1 - tx) + lineRow[j + 1] * tx) * (1 - ty) + (lineRow[j + NX] * (1 - tx) + lineRow[j + NX + 1] * tx) * ty;
-      };
-      /** Streak-line dye of the open current at a screen point: the flow's streamlines where it has taken over, straight lines elsewhere. */
+      // The grey lines are streak lines. Where the solver's picture has taken over, the row
+      // label it carries (which inflow line the fluid here is on) says where each line now
+      // runs: round the logo, aside where the street has widened, in and out as each eddy
+      // passes, and wound up with the dye inside the eddies. Ahead of that, and before the
+      // swirls start, the lines run straight. `bend` is the label's slope there, and
+      // `shoved` how far the line through the point has been moved off its own place (grid units).
+      let bendX = 0, bendY = 1, shoved = 0, cameIn = 0;
+      const grain = (0.5 * LINE_GRAIN * cellW) / cell;   // half a glyph, in grid cells
+      /** Streak-line dye of the open current at a screen point. */
       const lineAt = (qx: number, qy: number) => {
         const rx = qx - bx, ry = qy - by;
         const sx = BODY_X + (dx * rx + dy * ry) / cell;
         const flat = BODY_Y + (px * rx + py * ry) / cell;
         let src = flat;
-        if (front !== NEVER && sx >= 0 && sx < NX - 1 && flat >= 0 && flat < NY - 1) {
-          const g = mixAt(sx);
+        bendX = 0; bendY = 1; shoved = 0;
+        if (front !== NEVER && sx >= 1 && sx < NX - 2 && flat >= 1 && flat < NY - 2) {
+          const g = mixAt(sx) * (1 - smooth(NX - 16, NX - 3, sx));
           if (g > 0) {
-            const q = rowAt(sx, flat);
-            src = flat + (q - flat) * g;
-            // And every line that came in toward where the swirls now are is shoved out to
-            // their edges: the lines crowd along each side of the street, none behind it.
-            const push = pushAt(sx);
-            if (push > 0) {
-              edgesAt(sx, push);
-              const F = BODY_Y - PUSH_REACH, G = BODY_Y + PUSH_REACH;
-              if (flat > top && flat < bot) return 0;
-              if (flat <= top && flat > F) {
-                const qe = rowAt(sx, top);
-                if (qe - F > 1) src = F + ((src - F) * (BODY_Y - F)) / (qe - F);
-              } else if (flat >= bot && flat < G) {
-                const qe = rowAt(sx, bot);
-                if (G - qe > 1) src = G - ((G - src) * (G - BODY_Y)) / (G - qe);
-              }
-            }
+            const x0 = sx | 0, tx = sx - x0, y0 = flat | 0, ty = flat - y0, j = x0 + y0 * NX;
+            const q0 = Q[j] * (1 - tx) + Q[j + 1] * tx, q1 = Q[j + NX] * (1 - tx) + Q[j + NX + 1] * tx;
+            shoved = (flat - q0 * (1 - ty) - q1 * ty) * g;
+            src = flat - shoved;
+            bendX = ((Q[j + 1] - Q[j]) * (1 - ty) + (Q[j + NX + 1] - Q[j + NX]) * ty) * g;
+            bendY = 1 + (q1 - q0 - 1) * g;
           }
         }
-        const f0 = Math.floor(src), tf = src - f0;
-        return streak(sx, f0, now) * (1 - tf) + streak(sx, f0 + 1, now) * tf;
+        cameIn = src;
+        // Squeezed closer than a glyph, a line is still drawn one glyph wide.
+        const squeeze = Math.hypot(bendX, bendY);
+        return streak(sx, src, now, squeeze > 1 ? grain * (squeeze - 1) : 0);
       };
 
       for (let row = 0; row < rows; row++) {
@@ -488,8 +424,15 @@ export function VortexBackdrop() {
             vx = U0 + (ux[j] * w00 + ux[j + 1] * w10 + ux[j + NX] * w01 + ux[j + NX + 1] * w11 - U0) * inside;
             vy = (uy[j] * w00 + uy[j + 1] * w10 + uy[j + NX] * w01 + uy[j + NX + 1] * w11) * inside;
           }
-          // The grey lines: the solver's round the logo, the formula's everywhere else.
+          // The grey lines, and how they lie here: squeezed to less than a glyph, or smeared
+          // wide (both only happen wound up inside an eddy), they fade out.
           c = lineAt(x, y);
+          const lx = bendX, ly = bendY, squeeze = Math.hypot(lx, ly);
+          const fine = c < 0.19 ? 0 : (1 - smooth(LINE_FINE, LINE_GONE, squeeze)) * smooth(0.5 * LINE_WIDE, LINE_WIDE, squeeze);
+          // The lines that came in at the logo itself are the ones its flanks dye: from there on
+          // they are the swirls, and are not drawn a second time in grey.
+          const dyed = fine <= 0 || front === NEVER ? 0 : (1 - smooth(CORE_ROWS, CORE_ROWS + 3, Math.abs(cameIn - BODY_Y))) * smooth(BODY_X + 4, BODY_X + CORE_BY, sx) * mixAt(sx) * Math.min(1, wakeGain);
+          const stir = fine <= 0 ? 0 : Math.min(1, STIR_TURN * Math.abs(lx) + STIR_CROWD * Math.max(0, squeeze - 1.1) + STIR_SHOVE * smooth(0.5, STIR_FAR, Math.abs(shoved)));
 
           // Dye shed by the body, lifted so the thin far wake still registers. It is held
           // down right behind the logo, where the caption sits.
@@ -506,7 +449,7 @@ export function VortexBackdrop() {
           const wakeAlpha = heat < 0.14 || wakeGain <= 0 ? 0 : (0.1 + 0.34 * Math.min(1, heat)) * wakeGain * liveGain * quiet
             * (SWIRL + (SWIRL_HOT - SWIRL) * hot) * (1 + BURST_GAIN * (1 + BURST_FAR * Math.min(1, Math.max(0, (sx - BODY_X) / (NX - BODY_X)))) * burst) * back;
           // Open-current lines: always present, opacity rising with the travelling band.
-          const lineAlpha = c < 0.19 || greyGain <= 0 ? 0 : (0.05 + 0.3 * Math.min(1, c)) * liveGain * clearAt(sx, sy) * (0.5 + 0.5 * quiet) * back * greyGain * (1 + LINE_LIFT * Math.min(1, 2 * molten));
+          const lineAlpha = fine <= 0 || greyGain <= 0 ? 0 : (0.05 + 0.3 * Math.min(1, c) + LINE_STIR * stir * quiet) * liveGain * fine * (1 - dyed) * (1 - LINE_HALO * smooth(0.14, 0.4, heat)) * (0.5 + 0.5 * quiet) * back * greyGain * (1 + LINE_LIFT * Math.min(1, 2 * molten));
           if (wakeAlpha === 0 && lineAlpha === 0) continue;
 
           // Glyph from the local heading on screen (y runs down).
@@ -552,7 +495,11 @@ export function VortexBackdrop() {
           } else {
             // A shallow line climbs through a row of cells: low, middle, then high in the
             // cell, so it reads as one unbroken stroke rather than a row of dashes.
-            if (Math.abs(sv) < Math.abs(su) * 1.3) {
+            // The line's own heading: along the label's level, not the flow's.
+            const tu = ly * dx - lx * px, tv = ly * dy - lx * py;
+            const au3 = Math.abs(tu), av3 = Math.abs(tv);
+            glyph = av3 < au3 * 0.4142 ? G_DASH : av3 > au3 * 2.4142 ? G_BAR : tu * tv < 0 ? G_UP : G_DOWN;
+            if (av3 < au3 * 1.3) {
               const up = lineAt(x, y - cellH * 0.3), down = lineAt(x, y + cellH * 0.3);
               glyph = up > down * 1.3 ? G_HIGH : down > up * 1.3 ? G_LOW : G_DASH;
             }

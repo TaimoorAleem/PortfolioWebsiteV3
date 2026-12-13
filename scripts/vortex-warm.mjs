@@ -5,7 +5,7 @@
 import { writeFileSync } from 'node:fs';
 import { createFlow } from '../src/shared/vortexFlow.ts';
 
-const STEPS = 2400;            // long enough for the eddies to reach the far end of the strip (the dye itself is shed by the music, on the site)
+const STEPS = 4800;            // long enough for the eddies to reach the far end of the strip and for the current's lines to settle round them (the dye itself is shed by the music, on the site)
 const W = 1440, H = 900;       // desktop layout; the sphere is 56 px across there
 const diag = Math.hypot(W, H);
 const flow = createFlow();

@@ -19,6 +19,7 @@ export const RAKE = 9;             // cells between the streak lines of the open
 export const SPREAD = 0.03;        // sideways drift of the wake, cells/step at its strongest (~14 deg at U0)
 export const SPREAD_FROM = 60;     // cells past the body where the drift starts to die away,
 export const SPREAD_FADE = 50;     // and the distance over which it falls to 1/e
+export const SPREAD_EDGE = 26;     // cells off the centre line beyond which the drift dies away toward the strip's sides
 /** Cheap stable hash of an integer to [0, 1). */
 const hash = (n: number) => {
   const v = Math.sin(n * 127.1 + 311.7) * 43758.5453;
@@ -26,17 +27,20 @@ const hash = (n: number) => {
 };
 
 /**
- * Dye strength of the undisturbed current at grid position (x, y) after `steps` steps.
- * The current is marked by thin lines RAKE cells apart, each a train of streaks that
- * travel downstream at the free-stream speed: each line is continuous, with a brighter
- * band moving along it. Every line has its own band spacing, sharpness and phase. The solver
- * releases exactly this at its inlet, so the same function describes the open current
- * outside the simulated strip.
+ * Dye strength of the open current's lines at grid column x, for fluid that came in on row y,
+ * after `steps` steps. The current is marked by thin lines RAKE cells apart, each a train of
+ * streaks that travel downstream at the free-stream speed: each line is continuous, with a
+ * brighter band moving along it. Every line has its own band spacing, sharpness and phase.
+ * (The solver carries the row each bit of fluid came in on, so the same lines can be drawn
+ * where the flow has bent them: see `c`.) `spread` widens a line by that many rows each side:
+ * for where the rows are squeezed closer than the picture's grain, so the line is not lost.
  */
-export const streak = (x: number, y: number, steps: number) => {
+export const streak = (x: number, y: number, steps: number, spread = 0) => {
   const f = y - BODY_Y + RAKE / 2;
   const k = Math.floor(f / RAKE);
-  if (f - k * RAKE >= 2) return 0;                  // lines are two cells wide
+  // Lines are two cells wide, soft-edged over one more.
+  const cover = 1.5 + spread - Math.abs(f - k * RAKE - 1);
+  if (cover <= 0) return 0;
   const period = (28 + 28 * hash(k)) / U0;          // steps between streak heads
   const t = (steps - x / U0) / period + hash(k + 71) * 9;
   const u = t - Math.floor(t);                      // 0 at the head, growing back along the tail
@@ -44,7 +48,7 @@ export const streak = (x: number, y: number, steps: number) => {
   // sharpness varies per line so the lines don't pulse in step.
   const sharp = 1.2 + 2.2 * hash(k + 137);
   const band = Math.pow(0.5 + 0.5 * Math.cos(2 * Math.PI * u), sharp);
-  return 0.3 + 0.7 * band;
+  return (cover < 1 ? cover : 1) * (0.3 + 0.7 * band);
 };
 
 /** The flow solver plus its dye. No DOM in here. */
@@ -54,7 +58,8 @@ export function createFlow() {
   const nNE = new Float32Array(N), nSE = new Float32Array(N), nNW = new Float32Array(N), nSW = new Float32Array(N);
   const ux = new Float32Array(N), uy = new Float32Array(N);
   const solid = new Uint8Array(N);
-  // Dye: a and b bleed from the two flanks of the body, c is the upstream rake.
+  // Dye: a and b bleed from the two flanks of the body. c is not dye but a label carried the
+  // same way: the row each bit of fluid came in on (see `c` below).
   const dyes = [new Float32Array(N), new Float32Array(N), new Float32Array(N)];
   const hats = [new Float32Array(N), new Float32Array(N), new Float32Array(N)];
   const outs = [new Float32Array(N), new Float32Array(N), new Float32Array(N)];
@@ -84,7 +89,7 @@ export function createFlow() {
     for (let i = 0; i < N; i++) setEq(i, 1, U0, 0);
     for (let y = 0; y < NY; y++) for (let x = 0; x < NX; x++) {
       const i = x + y * NX;
-      dyes[0][i] = 0; dyes[1][i] = 0; dyes[2][i] = streak(x, y, 0);
+      dyes[0][i] = 0; dyes[1][i] = 0; dyes[2][i] = y;
     }
     steps = 0; sinceDye = 0;
   };
@@ -117,7 +122,7 @@ export function createFlow() {
       if (touching && Math.abs(oy) > BODY_D / 2 - 1.3) (oy < 0 ? bleedA : bleedB).push(i);
       if (was[i]) setEq(i, 1, 0, 0);               // newly uncovered: start it at rest
     }
-    for (const i of solidCells) { ux[i] = 0; uy[i] = 0; dyes[0][i] = 0; dyes[1][i] = 0; dyes[2][i] = 0; }
+    for (const i of solidCells) { ux[i] = 0; uy[i] = 0; dyes[0][i] = 0; dyes[1][i] = 0; dyes[2][i] = BODY_Y; }
   };
 
   const collide = () => {
@@ -195,7 +200,9 @@ export function createFlow() {
       const p = (x - carry) / 14, k = Math.floor(p), f = p - k, sm = f * f * (3 - 2 * f);
       const vary = 0.25 + 1.1 * (hash(k + 911) * (1 - sm) + hash(k + 912) * sm);
       for (let y = 0; y < NY; y++) {
-        const off = y - BODY_Y, env = Math.exp(-(off * off) / (2 * 30 * 30));
+        // (None of it at the strip's two sides: nothing is pushed out of the strip.)
+        const off = y - BODY_Y, far = Math.min(1, Math.max(0, (Math.abs(off) - SPREAD_EDGE) / (NY / 2 - 4 - SPREAD_EDGE)));
+        const env = Math.exp(-(off * off) / (2 * 30 * 30)) * (1 - far * far * (3 - 2 * far));
         drift[x + y * NX] = SPREAD * Math.tanh(off / 5) * ramp * vary * env;
       }
     }
@@ -224,7 +231,7 @@ export function createFlow() {
     // Back again, correct, and clamp to the values the forward step drew from.
     for (let y = 1; y < NY - 1; y++) {
       for (let i = 1 + y * NX, x = 1; x < NX - 1; x++, i++) {
-        if (solid[i]) { o0[i] = 0; o1[i] = 0; o2[i] = 0; continue; }
+        if (solid[i]) { o0[i] = 0; o1[i] = 0; o2[i] = BODY_Y; continue; }
         let fx = x + ux[i] * dt, fy = y + (uy[i] + drift[i]) * dt;
         fx = fx < 0 ? 0 : fx > maxX ? maxX : fx;
         fy = fy < 0 ? 0 : fy > maxY ? maxY : fy;
@@ -259,13 +266,13 @@ export function createFlow() {
     // what the sphere gives off (the kicks, the tune). The bleed is uneven, which gives the bands their texture.
     for (const i of bleedA) dyes[0][i] = bleedLevelA * (0.6 + 0.4 * Math.random());
     for (const i of bleedB) dyes[1][i] = bleedLevelB * (0.6 + 0.4 * Math.random());
-    // Keep the open current's streak lines fed at the inlet and along the strip's two sides.
+    // The fluid coming in, and along the strip's two sides, is on its own row.
     const c = dyes[2];
     for (let y = 0; y < NY; y++) {
-      for (let x = 0; x < 3; x++) c[x + y * NX] = streak(x, y, steps);
-      c[NX - 1 + y * NX] = streak(NX - 1, y, steps);
+      for (let x = 0; x < 3; x++) c[x + y * NX] = y;
+      c[NX - 1 + y * NX] = c[NX - 2 + y * NX];
     }
-    for (let x = 3; x < NX; x++) { c[x] = streak(x, 0, steps); c[x + (NY - 1) * NX] = streak(x, NY - 1, steps); }
+    for (let x = 3; x < NX; x++) { c[x] = 0; c[x + (NY - 1) * NX] = NY - 1; }
   };
 
   /** Advances the flow. The inflow direction wanders a little so shedding stays irregular. */
@@ -288,10 +295,11 @@ export function createFlow() {
 
   /**
    * Snapshot of the developed flow (see scripts/vortex-warm.mjs). Velocity and density are
-   * stored as 16-bit, dye as 8-bit; the distributions are rebuilt at equilibrium, which the
+   * stored as 16-bit, dye as 8-bit (the row labels as how far each is off its own row, in
+   * eighths of a cell); the distributions are rebuilt at equilibrium, which the
    * solver settles from within a few steps.
    */
-  const SNAP_MAGIC = 0x56585731;                     // "VXW1"
+  const SNAP_MAGIC = 0x56585732;                     // "VXW2"
   const HEAD = 20, SCALE = 1e5;
   const save = () => {
     const buf = new ArrayBuffer(HEAD + N * 2 * 3 + N * 3);
@@ -303,7 +311,8 @@ export function createFlow() {
     for (let i = 0; i < N; i++) {
       const rho = n0[i] + nN[i] + nS[i] + nE[i] + nW[i] + nNW[i] + nNE[i] + nSW[i] + nSE[i];
       q[i] = clamp16(rho - 1); q[N + i] = clamp16(ux[i]); q[2 * N + i] = clamp16(uy[i]);
-      for (let k = 0; k < 3; k++) d[k * N + i] = Math.max(0, Math.min(255, Math.round(dyes[k][i] * 255)));
+      for (let k = 0; k < 2; k++) d[k * N + i] = Math.max(0, Math.min(255, Math.round(dyes[k][i] * 255)));
+      d[2 * N + i] = Math.max(0, Math.min(255, Math.round((dyes[2][i] - ((i / NX) | 0)) * 8) + 128));
     }
     return buf;
   };
@@ -314,9 +323,10 @@ export function createFlow() {
     if (head.getUint32(0, true) !== SNAP_MAGIC || head.getUint32(4, true) !== NX || head.getUint32(8, true) !== NY) return false;
     const q = new Int16Array(buf, HEAD, N * 3), d = new Uint8Array(buf, HEAD + N * 6, N * 3);
     for (let i = 0; i < N; i++) {
-      if (solid[i]) { setEq(i, 1, 0, 0); for (let k = 0; k < 3; k++) dyes[k][i] = 0; continue; }
+      if (solid[i]) { setEq(i, 1, 0, 0); dyes[0][i] = 0; dyes[1][i] = 0; dyes[2][i] = BODY_Y; continue; }
       setEq(i, 1 + q[i] / SCALE, q[N + i] / SCALE, q[2 * N + i] / SCALE);
-      for (let k = 0; k < 3; k++) dyes[k][i] = d[k * N + i] / 255;
+      dyes[0][i] = d[i] / 255; dyes[1][i] = d[N + i] / 255;
+      dyes[2][i] = ((i / NX) | 0) + (d[2 * N + i] - 128) / 8;
     }
     steps = head.getUint32(12, true); wander = head.getFloat32(16, true); sinceDye = 0;
     return true;
@@ -330,7 +340,9 @@ export function createFlow() {
   reset();
   return {
     step, setBody, setBleed, clearWake, save, load, ux, uy, solid,
-    get a() { return dyes[0]; }, get b() { return dyes[1]; }, get c() { return dyes[2]; },
+    get a() { return dyes[0]; }, get b() { return dyes[1]; },
+    /** For each cell, the row its fluid came in on: carried exactly as the dye is, so the open current's lines (`streak`) can be drawn where the flow has taken them. */
+    get c() { return dyes[2]; },
     get steps() { return steps; },
   };
 }
