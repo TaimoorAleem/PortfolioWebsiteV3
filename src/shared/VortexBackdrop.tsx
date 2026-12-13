@@ -169,10 +169,10 @@ export function VortexBackdrop() {
     const flow = createFlow();
     flow.setBleed(0, 0);                          // no dye until the beat
 
-    // The swirls' street, column by column, smoothed in space and time: its middle and its
-    // half-width (grid cells). The grey lines are pushed aside from it.
-    const streetMid = new Float32Array(NX).fill(BODY_Y), streetHalf = new Float32Array(NX);
-    const newMid = new Float32Array(NX), newHalf = new Float32Array(NX), wakeTmp = new Float32Array(NX);
+    // How far the swirls' street reaches either side of the sphere's axis, column by column,
+    // smoothed in space and time (grid cells). The grey lines are pushed aside from it.
+    const streetHalf = new Float32Array(NX);
+    const newHalf = new Float32Array(NX), wakeTmp = new Float32Array(NX);
     const smoothX = (f: Float32Array, r: number) => {
       for (let pass = 0; pass < 2; pass++) {
         wakeTmp.set(f);
@@ -196,14 +196,12 @@ export function VortexBackdrop() {
         }
         if (wsum > 0.3) dyeEnd = x;
         const mean = wsum > 0.3 ? wy / wsum : 0;
-        newMid[x] = BODY_Y + mean;
-        newHalf[x] = wsum > 0.3 ? PUSH_WIDTH * Math.sqrt(Math.max(0, w2 / wsum - mean * mean)) : 0;
+        // Measured from the sphere's own axis, so the lines either side are pushed alike: the
+        // street's swing off that axis widens it on both sides.
+        newHalf[x] = wsum > 0.3 ? Math.abs(mean) + PUSH_WIDTH * Math.sqrt(Math.max(0, w2 / wsum - mean * mean)) : 0;
       }
-      smoothX(newMid, PUSH_SMOOTH); smoothX(newHalf, PUSH_SMOOTH);
-      for (let x = 0; x < NX; x++) {
-        streetMid[x] += (newMid[x] - streetMid[x]) * PUSH_EASE;
-        streetHalf[x] += (newHalf[x] - streetHalf[x]) * PUSH_EASE;
-      }
+      smoothX(newHalf, PUSH_SMOOTH);
+      for (let x = 0; x < NX; x++) streetHalf[x] += (newHalf[x] - streetHalf[x]) * PUSH_EASE;
       return true;
     };
 
@@ -407,8 +405,7 @@ export function VortexBackdrop() {
         const g = mixAt(sx) * Math.min(1, wakeGain) * (1 - smooth(NX - 16, NX - 3, sx));
         if (g <= 0) return sy;
         const x0 = sx | 0, tx = sx - x0;
-        const down = smooth(BODY_X - 2, BODY_X + 30, sx);
-        const mid = BODY_Y + (streetMid[x0] * (1 - tx) + streetMid[x0 + 1] * tx - BODY_Y) * down;
+        const mid = BODY_Y;
         const bow = sx < BODY_X ? PUSH_BOW * Math.exp(-Math.pow((BODY_X - sx) / PUSH_AHEAD, 2)) : PUSH_BOW;
         const half = (sx < BODY_X ? bow : Math.max(bow, streetHalf[x0] * (1 - tx) + streetHalf[x0 + 1] * tx)) * g;
         if (half < 0.05) return sy;
