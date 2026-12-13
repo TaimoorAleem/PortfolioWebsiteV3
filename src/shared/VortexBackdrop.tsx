@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { BODY_D, BODY_X, BODY_Y, NX, NY, STEPS_PER_FRAME, U0, WARM_STEPS, createFlow, streak } from './vortexFlow';
-import { beatIsOn, isPlaying, trackTime } from './backgroundAudio';
+import { BEAT_AT, isPlaying, trackTime } from './backgroundAudio';
 import { IDLE_FPS, channelAt, curveAt, lastAtOrBefore, musicMap } from './beatMap';
 import { driveSphere, takeEmission } from './SphereViz';
 
@@ -22,6 +22,9 @@ import { driveSphere, takeEmission } from './SphereViz';
  *   sweeps in from the top-right corner, and when the beat drops (after the track's slow
  *   intro) dye begins to bleed where the current passes the logo and is carried downstream at
  *   the current's own speed, winding up into the eddies as it goes. Pausing fades it all out.
+ *   Until that beat the sphere is switched off and only coming on (SphereViz.tsx), and is not in
+ *   the current's way at all: the grey lines run straight through where it sits. On the beat
+ *   it lights, and only then do the lines split round it and the swirls start from its flanks.
  * - The wake itself is dye bleeding off the logo's two flanks (one colour per flank),
  *   carried by the simulated velocity: it winds up into the eddies and fans out, keeping its colour.
  * - The inflow direction sways slowly and irregularly, so the wake swings from side to
@@ -563,7 +566,12 @@ export function VortexBackdrop() {
         // top, the grey current sweeps in afresh instead of the whole picture snapping back.
         if (!map) faded = 1;
         else if (at >= 0) {
-          if (at < heardAt - 5 && faded < 0.1 && !reduce) { arrived = -90; draw(); }
+          if (at < heardAt - 5 && faded < 0.1 && !reduce) {
+            arrived = -90;
+            shedding = false; flow.setBleed(0, 0); wakeGain = 0;
+            if (wakeFront !== NEVER) { flow.clearWake(); dyeEnd = -1; wakeFront = NEVER; }
+            draw();
+          }
           heardAt = at;
           faded = channelAt(map.level, map.rate, musicT);
         }
@@ -646,7 +654,8 @@ export function VortexBackdrop() {
         // the same speed everything else moves. Ahead of the dye the picture stays the plain
         // grey current. When the music is paused or loops back to its intro the swirls fade
         // out and the dye is thrown away, so the next beat starts them from the logo again.
-        const beat = beatIsOn();
+        // (Until the beat the sphere is not in the current's way at all: it is still coming on.)
+        const beat = playing && musicT >= (map && map.kick.t.length ? map.kick.t[0] : BEAT_AT);
         if (!beat && shedding) { shedding = false; flow.setBleed(0, 0); }
         if (!shedding) {
           wakeGain = Math.max(0, wakeGain - 1 / (1.5 * FPS));

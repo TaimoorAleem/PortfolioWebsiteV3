@@ -4,9 +4,12 @@ import { channelAt, curveAt, lastAtOrBefore, type MusicMap } from './beatMap';
 /**
  * The logo, and the site's music visualizer: a silver sphere drawn live in ASCII.
  *
- * At rest it is the still logo: a whole ball of glyphs, lit from the top right (the highlight
- * sits there) and shaded gently toward the lower left, with no dark side: heavy marks where it
- * is bright, lighter ones round the far edge. (The boot screen shows the older drawing of it,
+ * It is a whole ball of glyphs, lit from the top right (the highlight sits there) and shaded
+ * gently toward the lower left, with no dark side: heavy marks where it is bright, lighter
+ * ones round the far edge. Until the music plays, and whenever it is paused, it is switched
+ * off: the same glyphs in a dim flat grey, with no glow. Through the track's quiet intro it
+ * slowly comes on, still subdued, and on the first beat it is lit in full, at once. (With
+ * reduced motion it is simply the lit silver sphere, still.) (The boot screen shows the older drawing of it,
  * public/sphere.png, with a crescent of shadow.) While the background track plays, the song shows on it; the current behind it
  * (VortexBackdrop.tsx) carries away what the sphere gives off. Everything is looked up in the
  * map of the track (beatMap.ts) by the track's position:
@@ -98,6 +101,9 @@ const SHEEN_HUES = [178, 204, 232, 262, 290, 318];   // teal .. violet .. magent
 const SEETHE = 0.2;           // molten gold's flicker, of the whole ramp
 const HEAT_UP = 0.012;         // s: the colour follows the map's heat with this time constant when it rises (a drop lands at once),
 const HEAT_DOWN = 0.06;       // and this one when it falls
+const OFF = 0.38;              // switched off: this much of its brightness, and no colour
+const POWER_INTRO = 0.55;     // how far it has come on by the end of the intro
+const BEAT_AT = 5.25;         // s: the first beat, until the map (which has it exactly) has loaded
 const WARM_AT = 0.45;         // the map's heat at which the sphere is fully warm amber; above it, toward gold
 
 /** Cheap stable hash of a number to [0, 1). */
@@ -108,6 +114,10 @@ const hash = (n: number) => {
 const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
 const hex = (c: string) => { const v = parseInt(c.slice(1), 16); return [v >> 16, (v >> 8) & 255, v & 255]; };
 const SILVER_RGB = SILVER.map(hex), AMBER_RGB = AMBER.map(hex), MOLTEN_RGB = MOLTEN.map(hex);
+/** The sphere switched off: each silver in grey, dimmed. */
+const OFF_RGB = SILVER_RGB.map((c) => { const v = Math.round(OFF * (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2])); return [v, v, v]; });
+/** How far on the sphere is when nothing drives it: off, or (reduced motion: nothing ever will) lit. */
+const REST_POWER = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 1 : 0;
 const COOL = [196, 222, 255], WARM = [255, 172, 84], GOLD = [255, 224, 128], LASER = [208, 236, 255];
 /** r, g, b of an hsl colour (h in degrees, s and l 0..1). */
 const hsl = (h: number, s: number, l: number) => {
@@ -128,6 +138,7 @@ const baseAt = (c: number, r: number) => {
 // ---- what the sphere is doing right now -------------------------------------------------
 const now = {
   on: 0,                        // 0..1: how much of the music shows at all (fades with play / pause)
+  power: REST_POWER,            // 0 switched off .. 1 lit
   kick: 0,                      // the swell, 0..1
   hum: 0,                       // how strong the hum is, 0..1
   band: 0,                      // how strongly the band shows, 0..1
@@ -198,6 +209,16 @@ export const driveSphere = (map: MusicMap | null, t: number, heardTo: number, ga
     }
   }
   if (pitchTo >= 0) s.pitch = pitchTo;
+  // Switched off until the music plays; coming on slowly through the intro; lit on the first
+  // beat. Paused, it goes off again (in about half the time the rest of the picture takes).
+  let powerTo = 0;
+  if (t >= 0 && gain > 0) {
+    const beatAt = map && map.kick.t.length ? map.kick.t[0] : BEAT_AT;
+    const k = clamp01(t / beatAt);
+    powerTo = (t >= beatAt ? 1 : POWER_INTRO * k * k * (3 - 2 * k)) * clamp01(2 * gain - 1);
+  }
+  s.power = ease(s.power, powerTo, dt, 0.03);
+  if (s.power < 0.004) s.power = 0;
   s.hum = ease(s.hum, humTo, dt, 0.1);
   s.band = ease(s.band, bandTo, dt, 0.1);
   s.full = ease(s.full, fullTo, dt, 0.03);
@@ -272,7 +293,7 @@ const paint = (f: Surface) => {
   const body: string[] = [], band: string[] = [], ring: string[] = [];
   const metals: number[][] = [];
   for (let i = 0; i <= TOP; i++) {
-    const metal = mix(mix(SILVER_RGB[i], AMBER_RGB[i], 0.8 * Math.pow(warm, 1.2)), MOLTEN_RGB[i], gold);
+    const metal = mix(OFF_RGB[i], mix(mix(SILVER_RGB[i], AMBER_RGB[i], 0.8 * Math.pow(warm, 1.2)), MOLTEN_RGB[i], gold), s.power);
     // A kick at the drops flashes white-hot.
     const flash = mix(metal, [255, 244, 214], gold * kick * 0.55 * (i / TOP));
     metals.push(flash);
@@ -292,7 +313,7 @@ const paint = (f: Surface) => {
   const haloTone = mix(mix(mix([205, 214, 232], tone, on * clamp01(0.2 + 0.3 * hum + 0.3 * kick)), [255, 138, 36], gold), hsl(275, 0.9, 0.7), sheen * 0.6);
   const haloRgb = haloTone.map(Math.round).join(',');
   const g = ctx.createRadialGradient(mid, mid, R * HALO_FROM, mid, mid, Math.min(haloR, mid));
-  const haloA = HALO_REST * lit + HALO_GAIN * glow;
+  const haloA = (HALO_REST * lit + HALO_GAIN * glow) * s.power;
   g.addColorStop(0, `rgba(${haloRgb},${haloA.toFixed(3)})`);
   g.addColorStop(HALO_KNEE, `rgba(${haloRgb},${(haloA * HALO_KNEE_ALPHA).toFixed(3)})`);
   g.addColorStop(1, `rgba(${haloRgb},0)`);
@@ -406,7 +427,7 @@ export function Sphere({ className }: { className?: string }) {
 /** One glyph of the still sphere: where its middle sits (px from the box's centre, in the 56 px design), what it is and its colour. */
 export interface RestCell { readonly col: number; readonly row: number; readonly x: number; readonly y: number; readonly ch: string; readonly colour: string }
 /**
- * The still sphere, glyph by glyph, as `paint` draws it at rest: for the boot screen, which
+ * The still sphere (switched off, as it is before the music), glyph by glyph, as `paint` draws it at rest: for the boot screen, which
  * builds the sphere out of its own glyphs (Boot.tsx). Sizes are px in the 56 px design; the
  * canvas is `reach` boxes across, centred on the box; glyphs are drawn bold, centred on (x, y).
  */
@@ -415,12 +436,12 @@ export const restSphere = () => {
   for (let row = 0; row < ROWS; row++) {
     for (let col = 0; col < COLS; col++) {
       const level = RAMP.indexOf(BASE[row][col]);
-      if (level > 0) cells.push({ col, row, x: (col - (COLS - 1) / 2) * CELL_W, y: (row - (ROWS - 1) / 2) * CELL_H, ch: RAMP[level], colour: SILVER[level] });
+      if (level > 0) cells.push({ col, row, x: (col - (COLS - 1) / 2) * CELL_W, y: (row - (ROWS - 1) / 2) * CELL_H, ch: RAMP[level], colour: REST_POWER ? SILVER[level] : `rgb(${OFF_RGB[level].join(',')})` });
     }
   }
   return {
     box: BOX, reach: REACH, font: FONT, radius: RADIUS, cells,
     /** The glow behind it: a radial gradient from `from` to `to` radii, in this colour, at this strength in the middle. */
-    halo: { rgb: [205, 214, 232], alpha: HALO_REST, from: HALO_FROM, to: HALO_TO, knee: HALO_KNEE, kneeAlpha: HALO_KNEE_ALPHA },
+    halo: { rgb: [205, 214, 232], alpha: HALO_REST * REST_POWER, from: HALO_FROM, to: HALO_TO, knee: HALO_KNEE, kneeAlpha: HALO_KNEE_ALPHA },
   };
 };
