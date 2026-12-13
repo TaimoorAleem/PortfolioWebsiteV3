@@ -102,6 +102,17 @@ const LINE_GRAIN = 1.2;     // glyph widths: a line squeezed thinner than this i
 const LINE_FINE = 2.6;      // lines squeezed this many times closer than at the inflow start to fade,
 const LINE_GONE = 4.4;      // and are gone by here: wound that tight they would only be noise
 const LINE_WIDE = 0.45;     // and where they are smeared wider than this (1 = their own width) they fade too
+// The swirls push the grey lines aside, smoothly: a line is moved off the street by
+// half-width * exp(-distance / reach), so the nearest lines are moved most, a few lines out
+// the push has died away, and it reaches further as the street widens downstream. The
+// sphere bows the incoming lines round it a little too.
+const PUSH_WIDTH = 1.7;     // the street's half-width, in standard deviations of its dye across the strip
+const PUSH_SMOOTH = 10;     // grid cells it is smoothed over along the stream,
+const PUSH_EASE = 0.12;     // and how far toward its new shape it moves each frame
+const PUSH_REACH = 1.6;     // how far out the push carries, in street half-widths (at least PUSH_REACH_MIN)
+const PUSH_REACH_MIN = 12;  // grid cells
+const PUSH_BOW = BODY_D / 2 + 2.5;   // grid cells: how far the sphere bows the lines aside as they meet it
+const PUSH_AHEAD = 9;       // grid cells ahead of the sphere over which they start to bow
 const CORE_ROWS = 7;        // lines that came in within this many rows of the sphere's middle become the swirls,
 const CORE_BY = 16;         // their grey gone by this many grid cells past it
 const LINE_HALO = 0.5;      // how far the lines dim right against the swirls' colour
@@ -158,15 +169,40 @@ export function VortexBackdrop() {
     const flow = createFlow();
     flow.setBleed(0, 0);                          // no dye until the beat
 
-    /** Finds how far downstream the swirls' dye has got; false while they are off. */
+    // The swirls' street, column by column, smoothed in space and time: its middle and its
+    // half-width (grid cells). The grey lines are pushed aside from it.
+    const streetMid = new Float32Array(NX).fill(BODY_Y), streetHalf = new Float32Array(NX);
+    const newMid = new Float32Array(NX), newHalf = new Float32Array(NX), wakeTmp = new Float32Array(NX);
+    const smoothX = (f: Float32Array, r: number) => {
+      for (let pass = 0; pass < 2; pass++) {
+        wakeTmp.set(f);
+        for (let x = 0; x < NX; x++) {
+          let acc = 0;
+          for (let k = -r; k <= r; k++) acc += wakeTmp[Math.min(NX - 1, Math.max(0, x + k))];
+          f[x] = acc / (2 * r + 1);
+        }
+      }
+    };
+    /** Finds how far downstream the swirls' dye has got, and where their street runs; false while they are off. */
     const measureWake = (gain: number) => {
       if (gain <= 0) return false;
       const a = flow.a, b = flow.b;
       dyeEnd = -1;
-      for (let x = NX - 1; x >= 0 && dyeEnd < 0; x--) {
-        let wsum = 0;
-        for (let y = 1; y < NY - 1; y++) wsum += a[x + y * NX] + b[x + y * NX];
+      for (let x = 0; x < NX; x++) {
+        let wsum = 0, wy = 0, w2 = 0;
+        for (let y = 1; y < NY - 1; y++) {
+          const wgt = a[x + y * NX] + b[x + y * NX], off = y - BODY_Y;
+          wsum += wgt; wy += wgt * off; w2 += wgt * off * off;
+        }
         if (wsum > 0.3) dyeEnd = x;
+        const mean = wsum > 0.3 ? wy / wsum : 0;
+        newMid[x] = BODY_Y + mean;
+        newHalf[x] = wsum > 0.3 ? PUSH_WIDTH * Math.sqrt(Math.max(0, w2 / wsum - mean * mean)) : 0;
+      }
+      smoothX(newMid, PUSH_SMOOTH); smoothX(newHalf, PUSH_SMOOTH);
+      for (let x = 0; x < NX; x++) {
+        streetMid[x] += (newMid[x] - streetMid[x]) * PUSH_EASE;
+        streetHalf[x] += (newHalf[x] - streetHalf[x]) * PUSH_EASE;
       }
       return true;
     };
@@ -352,38 +388,54 @@ export function VortexBackdrop() {
       // would then stop short of the far corner.
       const across = 2 * Math.max(bhw, bhh);      // the sphere's diameter
       const cell = Math.max(across / BODY_D, (diag * 1.03) / (NX - BODY_X - 8));
-      const A = flow.a, B = flow.b, Q = flow.c, ux = flow.ux, uy = flow.uy, solid = flow.solid, now = clock;
+      const A = flow.a, B = flow.b, ux = flow.ux, uy = flow.uy, solid = flow.solid, now = clock;
       const front = wakeFront;
       const emerging = emerged !== Infinity, front2 = emerged;
       const mixAt = (sx: number) => 1 - smooth(front - 24, front, sx);
       measureWake(wakeGain * liveGain);
       carry(cell / diag);
 
-      // The grey lines are streak lines. Where the solver's picture has taken over, the row
-      // label it carries (which inflow line the fluid here is on) says where each line now
-      // runs: round the logo, aside where the street has widened, in and out as each eddy
-      // passes, and wound up with the dye inside the eddies. Ahead of that, and before the
-      // swirls start, the lines run straight. `bend` is the label's slope there, and
-      // `shoved` how far the line through the point has been moved off its own place (grid units).
+      // The grey lines are streak lines, pushed smoothly aside by the swirls once they have
+      // started (and bowed round the sphere): see PUSH_*. `bend` is how the line's own row
+      // changes here (its slope and spacing), `shoved` how far the line through the point has
+      // been moved off its own place (grid units), and `cameIn` the row it came in on.
       let bendX = 0, bendY = 1, shoved = 0, cameIn = 0;
       const grain = (0.5 * LINE_GRAIN * cellW) / cell;   // half a glyph, in grid cells
+      /** The row a line drawn at (sx, sy) came in on; NaN inside the street. */
+      const sourceRow = (sx: number, sy: number) => {
+        if (front === NEVER || sx < 0 || sx >= NX - 1) return sy;
+        const g = mixAt(sx) * Math.min(1, wakeGain) * (1 - smooth(NX - 16, NX - 3, sx));
+        if (g <= 0) return sy;
+        const x0 = sx | 0, tx = sx - x0;
+        const down = smooth(BODY_X - 2, BODY_X + 30, sx);
+        const mid = BODY_Y + (streetMid[x0] * (1 - tx) + streetMid[x0 + 1] * tx - BODY_Y) * down;
+        const bow = sx < BODY_X ? PUSH_BOW * Math.exp(-Math.pow((BODY_X - sx) / PUSH_AHEAD, 2)) : PUSH_BOW;
+        const half = (sx < BODY_X ? bow : Math.max(bow, streetHalf[x0] * (1 - tx) + streetHalf[x0 + 1] * tx)) * g;
+        if (half < 0.05) return sy;
+        const reach = Math.max(PUSH_REACH_MIN, PUSH_REACH * half);
+        const v = sy - mid, av = Math.abs(v);
+        if (av < half) return NaN;
+        // Undo the push: find the distance a with a + half * exp(-a / reach) = |v|.
+        let a = Math.max(0, av - half * Math.exp(-(av - half) / reach));
+        for (let it = 0; it < 4; it++) {
+          const e = half * Math.exp(-a / reach);
+          a = Math.max(0, a - (a + e - av) / (1 - e / reach));
+        }
+        return sy - Math.sign(v) * (av - a);
+      };
       /** Streak-line dye of the open current at a screen point. */
       const lineAt = (qx: number, qy: number) => {
         const rx = qx - bx, ry = qy - by;
         const sx = BODY_X + (dx * rx + dy * ry) / cell;
         const flat = BODY_Y + (px * rx + py * ry) / cell;
-        let src = flat;
-        bendX = 0; bendY = 1; shoved = 0;
-        if (front !== NEVER && sx >= 1 && sx < NX - 2 && flat >= 1 && flat < NY - 2) {
-          const g = mixAt(sx) * (1 - smooth(NX - 16, NX - 3, sx));
-          if (g > 0) {
-            const x0 = sx | 0, tx = sx - x0, y0 = flat | 0, ty = flat - y0, j = x0 + y0 * NX;
-            const q0 = Q[j] * (1 - tx) + Q[j + 1] * tx, q1 = Q[j + NX] * (1 - tx) + Q[j + NX + 1] * tx;
-            shoved = (flat - q0 * (1 - ty) - q1 * ty) * g;
-            src = flat - shoved;
-            bendX = ((Q[j + 1] - Q[j]) * (1 - ty) + (Q[j + NX + 1] - Q[j + NX]) * ty) * g;
-            bendY = 1 + (q1 - q0 - 1) * g;
-          }
+        const src = sourceRow(sx, flat);
+        bendX = 0; bendY = 1; shoved = 0; cameIn = flat;
+        if (src !== src) { cameIn = BODY_Y; return 0; }
+        if (src !== flat) {
+          shoved = flat - src;
+          const sx2 = sourceRow(sx + 0.5, flat), sy2 = sourceRow(sx, flat + 0.5);
+          if (sx2 === sx2) bendX = (sx2 - src) / 0.5;
+          if (sy2 === sy2) bendY = (sy2 - src) / 0.5;
         }
         cameIn = src;
         // Squeezed closer than a glyph, a line is still drawn one glyph wide.
