@@ -86,7 +86,7 @@ const BURST_DYE = 0.8;      // and the extra on a full kick
 const SWIRL = 1.2;          // the swirls' brightness; dye from a drop is brighter still
 const SWIRL_HOT = 1.5;
 // The kick's packet of colour.
-const BURST_SPEED = 0.45;   // screen diagonals a second it runs down the swirls
+const BURST_SPEED = 0.55;   // screen diagonals a second it runs down the swirls
 const BURST_REACH = 1.1;    // diagonals from the sphere it travels: past the far corner of the screen
 const BURST_WIDTH = 0.075;  // diagonals, half-width
 const BURST_GAIN = 0.8;     // how much brighter the swirl is at its centre, by the sphere
@@ -99,9 +99,9 @@ const SWAY_REACH = 30;      // grid cells beyond the swirls' edge where the sway
 // Black, and the way back from it.
 // The grey lines through the stuck record: gone from its start until the deep hum comes in,
 // then back slowly as it builds.
-const DEEP_HUM_IN = 287.7;  // s (site track): the deep humming layer enters (4:47.7)
+const DEEP_HUM_IN = 287.59; // s (site track): the deep humming layer enters (4:47.6)
 const GREY_OUT = 1.0;       // s the lines take to go when the loop starts
-const GREY_BACK = 16;       // s they take to come back after the hum enters (full again by the second layer, 5:04)
+const GREY_BACK = 14;       // s over which they come back after the hum enters: at once, then filling in (full by about 5:02)
 // At the drops the grey lines take on the sphere's molten colour, in a softer shade.
 const LINE_WARM = [255, 150, 50], LINE_GOLD = [255, 205, 80];
 const LINE_TINT = 1;        // how far toward that colour they go at the hottest
@@ -342,7 +342,7 @@ export function VortexBackdrop() {
       const tNow = map && musicT >= 0 ? Math.min(musicT, heardTo) : -1;
       let greyGain = 1;
       if (map && tNow >= map.loopStart && tNow < DEEP_HUM_IN + GREY_BACK) {
-        greyGain = tNow < DEEP_HUM_IN ? 1 - smooth(map.loopStart, map.loopStart + GREY_OUT, tNow) : smooth(DEEP_HUM_IN, DEEP_HUM_IN + GREY_BACK, tNow);
+        greyGain = tNow < DEEP_HUM_IN ? 1 - smooth(map.loopStart, map.loopStart + GREY_OUT, tNow) : 1 - Math.pow(1 - Math.min(1, (tNow - DEEP_HUM_IN) / GREY_BACK), 3);
       }
       const molten = tNow >= 0 && map ? Math.max(0, (curveAt(map.heat, tNow) - HOT_FROM) / (1 - HOT_FROM)) : 0;
       if (molten > 0.01) {
