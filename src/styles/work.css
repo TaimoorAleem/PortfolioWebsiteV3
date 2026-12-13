@@ -21,7 +21,6 @@
   animation: w-in 260ms var(--ease, ease) both;
 }
 @keyframes w-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .w-main { animation: none; } }
 
 /* ------------------------------------------------------------- the index */
 .w-index { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
@@ -245,7 +244,6 @@ a.w-name--post:hover { color: var(--c-gold); }
   animation: w-soon 2.4s ease-in-out infinite;
 }
 @keyframes w-soon { 50% { opacity: 0.45; } }
-@media (prefers-reduced-motion: reduce) { .w-soon { animation: none; } }
 .w-call a { color: var(--c-link); text-decoration: underline; text-underline-offset: 3px; }
 .w-call a:hover { color: var(--c-gold); }
 
@@ -274,8 +272,7 @@ a.w-name--post:hover { color: var(--c-gold); }
    logo at rest, and the visualizer of the background track while it plays (the hum as a band
    that moves with its note, the kick as a swell, the laser synth as rings, and so on; nothing
    is animated here). The box is the sphere itself; the canvas reaches past it for the swell,
-   the rings and the glow, and takes no clicks. Visitors who ask for reduced motion get the
-   still logo only. */
+   the rings and the glow, and takes no clicks. */
 .vortex-sphere canvas {
   position: absolute; left: 50%; top: 50%; width: 250%; height: 250%; translate: -50% -50%;
   pointer-events: none; user-select: none; transition: opacity 400ms ease, filter 200ms ease;

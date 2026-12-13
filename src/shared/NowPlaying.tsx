@@ -20,8 +20,6 @@ export function NowPlaying({ className }: { className?: string }) {
 
   useEffect(() => {
     if (!playing) { setEq(still); return; }
-    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-    if (reduce) { setEq('|:.|:|.:|:.|:|'.slice(0, BARS)); return; }
     let phase = 0;
     const id = window.setInterval(() => {
       phase += 1;

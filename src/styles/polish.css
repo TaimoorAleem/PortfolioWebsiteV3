@@ -24,7 +24,6 @@
 }
 .term-cursor { color: var(--c-amber); margin-left: 0.08em; animation: term-blink 1.1s steps(1, end) infinite; }
 @keyframes term-blink { 50% { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .term-cursor { animation: none; } }
 
 /* --------------------------------------------- profile stat progress bars */
 /* Segmented bar along the bottom edge of each stat card (the earlier design). */
@@ -299,7 +298,6 @@
 .fluid-bg, .ascii-bg { transition: opacity 400ms ease; }
 [data-inner] .fluid-bg { opacity: 0.55; }
 [data-inner] .ascii-bg { opacity: 0.6; }
-@media (prefers-reduced-motion: reduce) { .bg-dim, .fluid-bg, .ascii-bg { transition: none; } }
 /* Finalist / placement results get a cut-gem icon instead of a trophy. */
 .diamond { display: inline-block; vertical-align: -2px; flex: none; }
 .proj-award__icon--diamond { color: var(--c-gold); width: 11px; height: 11px; align-self: center; margin: 0 1px 0 2px; }
@@ -552,7 +550,6 @@
 }
 .logo-prompt__mark { color: var(--c-amber); margin-right: 1px; }
 .logo-prompt__cursor { color: var(--c-accent); animation: term-blink 1.1s steps(1, end) infinite; }
-@media (prefers-reduced-motion: reduce) { .logo-prompt__cursor { animation: none; } }
 .player-block--link:hover .player-block__avatar.logo-prompt { outline: 0; }
 .player-block--link:hover .logo-prompt__mark { color: var(--c-accent); }
 /* Top right: the >TA_ logo alone, in a square frame; the TAIMOOR name is dropped. */

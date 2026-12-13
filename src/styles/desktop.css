@@ -74,9 +74,6 @@
 .d-stage[data-phase='pre'] .d-title { transition: none; }
 .d-stage:not([data-phase='in']) .d-title-hair { width: 0; }
 .d-stage[data-phase='pre'] .d-title-hair { transition: none; }
-@media (prefers-reduced-motion: reduce) {
-  .d-title, .d-title-hair, .d-content, .d-scene { transition: none; }
-}
 
 .d-screen { position: absolute; inset: 0; }
 .d-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
@@ -155,7 +152,6 @@
 .d-loaded div span { font-size: 10px; line-height: 11px; color: var(--c-muted); }
 .d-spinner { width: 10px; height: 10px; flex: none; margin: 1px; border: 1px solid rgba(255,255,255,0.85); border-top-color: transparent; border-radius: 50%; animation: ta-spin 1.1s linear infinite; }
 @keyframes ta-spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .d-spinner { animation: none; } }
 
 .d-proj { position: absolute; left: 324px; top: 200px; width: 460px; display: flex; flex-direction: column; gap: 20px; }
 .d-award-badge { display: flex; flex-direction: column; gap: 4px; font-size: 13px; line-height: 16px; }

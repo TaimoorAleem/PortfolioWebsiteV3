@@ -23,7 +23,6 @@ const SCREENS: Record<DScreen, (c: DCtx) => JSX.Element> = {
   skills: DSkills, awards: DAwards, blogs: DBlogs, contact: DContact, resume: DResume,
 };
 
-const reducedMotion = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const EMPTY_FORM: Record<FormKey, string> = { name: '', email: '', message: '' };
 
 /** The design is a 1440 x 900 layout. It's scaled so it fits the window, and the stage
@@ -41,7 +40,7 @@ export function DesktopApp({ grain = true, bootScreen = true }: { grain?: boolea
   const [loading, setLoading] = useState(() => {
     // Every page load (a refresh too) opens on the boot screen; once per load, so switching
     // between the desktop and phone layouts doesn't bring it back.
-    return !!bootScreen && !reducedMotion() && !bootSeen();
+    return !!bootScreen && !bootSeen();
   });
 
   const ref = useRef(s);
@@ -65,7 +64,6 @@ export function DesktopApp({ grain = true, bootScreen = true }: { grain?: boolea
     const hash = dToHash(next);
     if (hash !== window.location.hash) window.history.pushState(null, '', hash);
     if (next.screen === ref.current.screen) { setS(next); return; }
-    if (reducedMotion()) { setS(next); return; }
     window.clearTimeout(timer.current);
     setPhase('out');
     timer.current = window.setTimeout(() => {

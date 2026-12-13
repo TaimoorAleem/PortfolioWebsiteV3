@@ -31,7 +31,6 @@ const SCREENS: Record<ScreenId, (ctx: Ctx) => JSX.Element> = {
   skills: SkillsScreen, about: AboutScreen, blogs: BlogsScreen, contact: ContactScreen, resume: ResumeScreen,
 };
 
-const reducedMotion = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 interface MobileAppProps {
   /** Sync screens with the location hash and handle keyboard input. Off for embedded previews. */
@@ -49,7 +48,7 @@ export function MobileApp({ routing = true, boot = routing, initial }: MobileApp
   const [phase, setPhase] = useState<Phase>('in');
   const [loading, setLoading] = useState(() => {
     // Every page load (a refresh too) opens on the boot screen; once per load.
-    return !!boot && !reducedMotion() && !bootSeen();
+    return !!boot && !bootSeen();
   });
 
   const stateRef = useRef(s);
@@ -72,7 +71,6 @@ export function MobileApp({ routing = true, boot = routing, initial }: MobileApp
       setS(next);
       return;
     }
-    if (reducedMotion()) { setS(next); return; }
     window.clearTimeout(timer.current);
     setPhase('out');
     timer.current = window.setTimeout(() => {

@@ -61,6 +61,3 @@
 @keyframes boot-blink { 50% { opacity: 0.35; } }
 .boot--phone .boot__log { font-size: 12px; line-height: 22px; min-height: calc(4 * 22px); min-width: 32ch; }
 
-@media (prefers-reduced-motion: reduce) {
-  .boot__float, .boot__enter.is-ready { animation: none; }
-}

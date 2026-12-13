@@ -227,9 +227,6 @@
   color-scheme: dark;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  :root { --dur: 0ms; }
-}
 
 *,
 *::before,

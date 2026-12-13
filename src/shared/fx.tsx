@@ -6,13 +6,11 @@ import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
  *   Scramble       text resolves out of the background's glyphs, left to right
  *   useProximity   index rows brighten by their distance from the pointer (desktop)
  *   usePhoneFx     dithered scroll edges and section reveals (phone)
- * Every one of them shows its final state straight away under prefers-reduced-motion.
  */
 
 /** The glyphs the background current is drawn with. */
 const GLYPHS = '-|/\\.:+*';
 
-const reduced = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const finePointer = () => typeof window !== 'undefined' && !!window.matchMedia?.('(hover: hover) and (pointer: fine)').matches;
 const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
 /** The boot screen still covers the page (it keeps these class names; .is-leaving is its way out). */
@@ -46,12 +44,12 @@ function formatFigure(c: Countable, v: number): string {
 export function CountUp({ value, duration = 900 }: { value: string; duration?: number }) {
   const live = useRef<HTMLSpanElement>(null);
   const fig = parseFigure(value);
-  const animate = !!fig && !reduced();
+  const animate = !!fig;
 
   useLayoutEffect(() => {
     const el = live.current;
     const c = parseFigure(value);
-    if (!el || !c || reduced()) return;
+    if (!el || !c) return;
     el.textContent = formatFigure(c, 0);
     let raf = 0;
     let start = 0;
@@ -113,7 +111,7 @@ export function Scramble({ text, duration = 600, initial = true, once, hold = tr
     const el = root.current;
     const first = !mounted.current;
     mounted.current = true;
-    if (!el || reduced() || (first && !initial) || (once && played(once))) return;
+    if (!el || (first && !initial) || (once && played(once))) return;
     const cells = Array.from(el.querySelectorAll<HTMLElement>('.fx-ch'));
     const n = cells.length;
     if (!n) return;
@@ -235,7 +233,6 @@ export function usePhoneFx(scroller: RefObject<HTMLElement>) {
   useEffect(() => {
     const root = scroller.current;
     if (!root) return;
-    const still = reduced();
     let raf = 0;
 
     const edges = () => {
@@ -277,13 +274,11 @@ export function usePhoneFx(scroller: RefObject<HTMLElement>) {
 
     const scan = () => {
       if (io) {
-        if (!still) {
-          root.querySelectorAll<HTMLElement>(SECTIONS).forEach((el) => {
-            if (el.hasAttribute('data-fx-sec')) return;
-            el.setAttribute('data-fx-sec', 'wait');
-            io.observe(el);
-          });
-        }
+        root.querySelectorAll<HTMLElement>(SECTIONS).forEach((el) => {
+          if (el.hasAttribute('data-fx-sec')) return;
+          el.setAttribute('data-fx-sec', 'wait');
+          io.observe(el);
+        });
       }
       // The page inside the scroller is replaced on every navigation: keep watching its height.
       const page = root.firstElementChild;

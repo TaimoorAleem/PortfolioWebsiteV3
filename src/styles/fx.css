@@ -2,8 +2,7 @@
    EFFECTS (src/shared/fx.tsx)
 
    Count-up figures, text that resolves out of the background's glyphs, index rows that
-   brighten near the pointer, and on phones the dithered scroll edges and section reveals. Each one ends in the plain page:
-   under prefers-reduced-motion the final state shows at once.
+   brighten near the pointer, and on phones the dithered scroll edges and section reveals. Each one ends in the plain page.
    ========================================================================== */
 
 :root {
@@ -43,10 +42,6 @@
   transition: color 160ms ease;
 }
 .w-index__name { transform: translateX(calc(var(--prox, 0) * 4px)); transition: transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1); }
-@media (prefers-reduced-motion: reduce) {
-  .w-index__row, .w-index__num, .w-index__year, .w-index__node { transition: none; }
-  .w-index__name { transform: none; transition: none; }
-}
 
 /* --------------------------------------------------------- phone scroll edges
    The scroller is masked: solid through the middle, with the dither ramp at whichever
@@ -73,7 +68,6 @@
   mask: var(--fx-dither-down) 0 -16px / 8px 40px repeat-x;
 }
 .m-fixed[data-fx-stuck]::after { opacity: 1; }
-@media (prefers-reduced-motion: reduce) { .m-fixed::after { transition: none; } }
 
 /* ------------------------------------------------------- phone section reveal
    A block waits unseen, then wipes in from its top edge behind a dithered front. The
@@ -104,8 +98,4 @@
     -webkit-mask-position: 0 0%, 0 calc(100% + 40px);
     mask-position: 0 0%, 0 calc(100% + 40px);
   }
-}
-@media (prefers-reduced-motion: reduce) {
-  [data-fx-sec='wait'] { opacity: 1; }
-  [data-fx-sec='in'] { animation: none; }
 }
