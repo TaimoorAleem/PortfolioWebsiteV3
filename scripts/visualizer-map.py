@@ -43,16 +43,19 @@ What is found, and how
            the comb's level crosses half of the pulse's own if that rise is clean, and on the
            pattern if a drum is in the way.
   hum      The sustained chords and drones: the 150-1100 Hz spectrum with the drums filtered
-           out (median over time). A change of note or chord is a peak in how different the
-           spectrum just after a moment is from the one just before; it is timed where the
-           partials that change are half way across. Between changes the hum has one note: the
-           root its partials agree on, one of twelve. The notes the song uses are spread evenly
-           over the band's travel in pitch order (the octave is cut where the song never goes),
-           and a clear change over the same root moves the band one step, the way the weight of
-           the partials went. The deep humming layer is a single low voice with its own tune:
-           over that the band follows its real pitch (its fundamental, 58-118 Hz). The hum's
-           strength, 50 times a second: the level of the sustained part, on a 50 dB scale (the
-           faint held note that fades in before the beat drops is some 35 dB down).
+           out (median over time). Its strength, 50 times a second: the level of the sustained
+           part, on a 50 dB scale (the faint held note that fades in before the beat drops is
+           some 35 dB down). That is how strongly the band glows.
+  melody   Where the band sits: the tune, note by note, whichever line is on top. The
+           instrumental has no lead voice; its tune is the low line (the bass guitar, every
+           note of the riff at the drops, the lowest voice of the chords in the break): F
+           sharp, G sharp, A climbing a bar at a time, with fills and slides. It is tracked as
+           the lowest strong pitch at 75-262 Hz (scored by its harmonics, one smooth path
+           through the song), cut into notes a semitone apart, each change timed on the sound's
+           own onset. Over it in two places: the chords' quick two-note figure in the second
+           part (D sharp / F sharp, the loudest partial at 270-500 Hz), and the deep humming
+           layer's tune over the loop (a single low voice, 58-118 Hz). Higher pitch, higher
+           band; each part of the song spreads its notes over the band's whole travel.
   fullness How many of the layers are playing: the level of five bands (35-120, 120-400,
            400-2000, 2000-6000, 6000-14000 Hz), each against its usual level over a 26-30 dB
            range, weighted toward what the site track still plays. Loudness itself hardly moves
@@ -75,8 +78,9 @@ What is found, and how
            (from where the sound stops to the kick that brings it back) and the break (from
            where the bass and drums leave to the kick's return).
 
-  band     The band glows as strongly as the hum sounds, except through the stuck record, where
-           there is none: it fades out as the loop starts and is back on the drop.
+  band     The band glows as strongly as the hum sounds. Through the stuck record there is one
+           only over the deep layer's tune: it fades out as the loop starts, is back with the
+           deep layer, goes when the twisting starts and returns on the drop.
   fade-out How loud the music still is as it fades out at the end, by ear (half for every
            10 dB down), 1 everywhere else: the current behind the sphere dims to black with it.
 
@@ -357,75 +361,13 @@ changes = np.array(changes)
 changes = changes[np.r_[True, np.diff(changes[:, 0]) > 0.2]]
 how_new = np.r_[1.0, changes[:, 1]]
 changes = changes[:, 0]
-# Each stretch between changes has one note: the root its partials agree on. Every candidate
-# root (a semitone apart, over one octave) is scored by the sustained level at its first six
-# harmonics; the octave it is heard in doesn't matter, only which of the twelve notes it is.
-edges = np.r_[0.0, changes, DUR]
-HARM = [(1, 0.6), (2, 1.0), (3, 1.0), (4, 0.8), (5, 0.6), (6, 0.6)]
-score = np.zeros((len(edges) - 1, 12))
-centre = np.zeros(len(edges) - 1)
-logf = np.log2(fl)
-for i in range(len(edges) - 1):
-    a, b = edges[i], edges[i + 1]
-    m = (ht >= a + 0.06) & (ht < max(a + 0.12, b - 0.06))
-    s = Hm[:, m].mean(1) if m.any() else Hm[:, int(np.searchsorted(ht, a))]
-    r0 = r150
-    s = np.sqrt(s / (s[r0:].max() + 1e-9))
-    s[:r0] = 0
-    centre[i] = (logf * s ** 3).sum() / ((s ** 3).sum() + 1e-12)
-    pc = np.array([max(s[max(0, k - 1): k + 2].max() for k in range(BPS * c, len(s), BPS * 12)) for c in range(12)])
-    for c in range(12):
-        for h, w in HARM:
-            k = int(round(BPS * (c + 12 * np.log2(h))))
-            if k + 1 < len(s):
-                score[i, c] += w * s[max(0, k - 1): k + 2].max()
-        # A note that is the third of a fuller chord is not its root (A over F sharp is F sharp minor).
-        score[i, c] -= max(pc[(c - 3) % 12], pc[(c - 4) % 12])
-root = score.argmax(1)
-# A stretch too short to tell (under most of a beat) takes its neighbour's note.
-for i in range(1, len(root)):
-    if edges[i + 1] - edges[i] < 0.45:
-        root[i] = root[i - 1]
-# The octave is cut at the note the song uses least, so the band never wraps where it matters,
-# and the notes the song does use are spread evenly over the band's travel (a row of glyphs or
-# so apart), in pitch order: every change of note is a move that can be seen.
-length = np.diff(edges)
-used = np.array([length[root == c].sum() for c in range(12)])
-cut = int(np.argmin(used + np.roll(used, 1)))                # between `cut - 1` and `cut`
-order = (np.arange(12) - cut) % 12                           # each note's place in the octave above the cut
-rungs = np.sort(order[used >= 4.0])                          # the notes really used (4 s or more in all)
-STEP = 0.88 / (len(rungs) - 1)
-height = 0.06 + STEP * np.interp(order[root], rungs, np.arange(len(rungs)))
-# A clear change of the chord over the same root (a suspension resolving, a layer joining, a
-# melody note over a held chord) moves the band too: one rung up or down, the way the weight of
-# the partials went, and back when it changes back.
-CLEAR = 0.08
-lean = 0
-notes = [(0.0, height[0])]
-for i in range(1, len(height)):
-    if root[i] != root[i - 1]:
-        lean = 0
-    elif how_new[i] >= CLEAR and edges[i + 1] - edges[i] >= 0.3:
-        way = 1 if centre[i] >= centre[i - 1] else -1
-        lean = 0 if lean == way else lean + way
-    h = float(np.clip(height[i] + lean * STEP, 0.02, 0.98))
-    if root[i] != root[i - 1] and abs(h - notes[-1][1]) < 1e-6:   # the new note's rung is where the band already was
-        lean = 1 if centre[i] >= centre[i - 1] else -1
-        h = float(np.clip(height[i] + lean * STEP, 0.02, 0.98))
-    if abs(h - notes[-1][1]) > 1e-6:
-        notes.append((edges[i], h))
-notes = np.array(notes)
-NAMES = ['E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B', 'C', 'C#', 'D', 'D#']
-print('hum: %d changes, %d that move the band; notes used (s): %s; octave cut below %s; %d rungs %.3f apart'
-      % (len(changes), len(notes) - 1, ' '.join('%s:%.0f' % (NAMES[c], used[c]) for c in np.argsort(-used) if used[c] > 1), NAMES[cut], len(rungs), STEP))
-
-# The deep humming layer is one voice with a tune of its own, low under the loop: the band
-# follows its real pitch. The loop's own bass holds one note (A, 110 Hz); the layer's notes lie
+# The deep humming layer is one voice with a tune of its own, low under the loop: over it the
+# band follows its real pitch. The loop's own bass holds one note (A, 110 Hz); the layer's notes lie
 # below it (58-100 Hz), where the loop alone has little, and when the tune reaches A it is that
 # held note again. So the pitch, through short windows: the strongest partial at 58-100 Hz if it
 # stands well above what the loop alone has there (heard just before the layer enters), else A.
 # It is cut into notes where it settles a semitone or more away; each note starts at the change
-# found above nearest to it, and the band's height is the pitch itself (log frequency).
+# found above nearest to it.
 DEEP_LOW, DEEP_HIGH = 62.0, 110.0                           # Hz: the tune's lowest and highest notes
 WN, WH = int(0.22 * sr), int(0.02 * sr)
 ff = np.fft.rfftfreq(1 << 16, 1 / sr)
@@ -475,12 +417,7 @@ for k in range(1, len(deep) - 1):
     da, db = deep[k, 1] - deep[k - 1, 1], deep[k, 1] - deep[k + 1, 1]
     spike[k] = deep[k + 1, 0] - deep[k, 0] < 0.5 and da * db > 0 and min(abs(da), abs(db)) >= 3 and not spike[k - 1]
 deep = deep[~spike]
-deep_h = 0.06 + 0.88 * np.clip((deep[:, 1] - 12 * np.log2(DEEP_LOW / 55)) / (12 * np.log2(DEEP_HIGH / DEEP_LOW)), 0, 1)
-deep_notes = np.c_[deep[:, 0], deep_h]
 print('deep hum: %d notes; %s' % (len(deep), ' '.join('%s:%.0fHz' % (mmss(t0), 55 * 2 ** (v / 12)) for t0, v in deep)))
-# Its notes replace the chords' over its tune.
-notes = np.r_[notes[notes[:, 0] < DEEP[0]], deep_notes, notes[notes[:, 0] >= DEEP[1]]]
-notes = notes[np.r_[True, np.abs(np.diff(notes[:, 1])) > 1e-6]]
 
 frames = int(np.ceil(DUR * RATE))
 ft = np.arange(frames) / RATE
@@ -671,24 +608,266 @@ dark = np.array(sorted(dark))
 print('black: %s' % ' '.join('%s-%s' % (mmss(a), mmss(b)) for a, b in dark))
 # The twisting goes on through the near-silence and stops dead at the drop.
 twist_pts = np.array([p for p in twist_pts if p[0] <= LOOP_END] + [(DROP1, twist_pts[-2][1]), (DROP1 + 0.03, 0.0)])
-# From the end of the deep layer's tune to the end of the loop the hum is the loop itself, and
-# does not change (what moves there is the twisting, which has its own picture).
-last = notes[notes[:, 0] < DEEP[1]][-1]
-notes = notes[(notes[:, 0] < DEEP[1]) | (notes[:, 0] >= LOOP_END)]
-after_loop = int(np.searchsorted(notes[:, 0], LOOP_END))
-if after_loop < len(notes) and notes[after_loop, 1] == last[1]:
-    notes = np.delete(notes, after_loop, axis=0)
+# ---- the melody ---------------------------------------------------------------------------
+# The tune the band follows: whichever line is on top at the time (the user's ear). The
+# instrumental has no lead voice. Its tune is the low line: the bass guitar (F sharp, G sharp,
+# A climbing a bar at a time, with its fills and slides), every note of the riff at the drops,
+# and in the break, where the bass is out, the lowest voice of the chords. Two places have a
+# line of their own on top: the chords' quick two-note figure in the second part (D sharp and F
+# sharp, back and forth), and the deep humming layer's tune over the loop (found above).
+# The low line is tracked as the lowest strong pitch between 75 and 262 Hz.
+#   - The sound at an eighth of the rate, through a long window (186 ms: a semitone at 80 Hz is
+#     under 5 Hz), on a log-frequency scale of 48 steps to the octave, the drums filtered out.
+#   - Every candidate pitch is scored by the level at its first eight harmonics (it must have
+#     its fundamental too); all candidates within a fifth of the strongest count as equal, with
+#     a small lean to the lower, so a note is not taken for its own overtone.
+#   - One path through that (Viterbi: a step costs by its size, an octave leap a little more).
+#   - Cut into notes a semitone apart; anything under a tenth of a second is the tracker passing
+#     through; a blip an octave up and straight back is an overtone. Each change is then timed
+#     on the sound itself: the sharpest rise of the low band (60-900 Hz) near it.
+xd = sg.resample_poly(x, 1, 8).astype(np.float32)
+fd = sr / 8
+MW, MHOP, BPO = 1024, 55, 48
+fq, tq, Zq = sg.stft(xd, fs=fd, nperseg=MW, noverlap=MW - MHOP, boundary='zeros', padded=True)
+Aq = np.abs(Zq).astype(np.float32)
+del Zq
+mt = tq / SPEED
+lf = 55.0 * 2 ** (np.arange(int(BPO * np.log2(2700 / 55))) / BPO)
+pos = np.interp(lf, fq, np.arange(len(fq)))
+i0 = np.floor(pos).astype(int)
+fr = (pos - i0)[:, None]
+Lq = Aq[i0] * (1 - fr) + Aq[i0 + 1] * fr
+bass_level = ndi.gaussian_filter1d((Aq[(fq >= 60) & (fq <= 160)] ** 2).mean(0), 0.25 / (mt[1] - mt[0]))
+del Aq
+sus, perc = ndi.median_filter(Lq, size=(1, 17)), ndi.median_filter(Lq, size=(13, 1))
+Xq = (Lq * (sus ** 2 / (sus ** 2 + perc ** 2 + 1e-12))) ** 0.5
+del Lq, sus, perc
+Xq /= np.percentile(Xq[48:200], 99)
+M_LO, M_HI = int(round(BPO * np.log2(75 / 55))), int(round(BPO * np.log2(262 / 55)))
+Xq = np.pad(Xq, ((0, max(0, M_HI + 3 * BPO + 2 - Xq.shape[0])), (0, 0)))
+sal = np.zeros((M_HI - M_LO, Xq.shape[1]), np.float32)
+for h in range(1, 9):
+    o = int(round(BPO * np.log2(h)))
+    sal += 0.8 ** (h - 1) * Xq[M_LO + o: M_HI + o]
+sal *= np.clip(Xq[M_LO:M_HI] / (0.25 * sal + 1e-6), 0, 1) ** 0.5
+del Xq
+sal = ndi.maximum_filter1d(ndi.gaussian_filter(sal, (0.7, 1.2)), 9, axis=1)
+strongest = sal.max(0)
+sal_ref = np.percentile(strongest, 90)
+voiced = strongest > 0.45 * sal_ref
+# Without the bass (the break) the tune is the chords' lowest voice, which pulses under a held
+# note: there a candidate counts from a little lower down.
+no_bass = bass_level < 0.02 * np.median(bass_level[(mt > 10) & (mt < 120)])
+equal = np.where(no_bass, 0.7, 0.8)
+MF = M_HI - M_LO
+emit = (np.minimum(sal / np.maximum(strongest, 0.45 * sal_ref), equal) - 0.1 * np.arange(MF)[:, None] / BPO) * voiced
+apart = np.abs(np.arange(MF)[:, None] - np.arange(MF)[None, :]).astype(np.float32)
+cost = np.minimum(0.1 * apart, 0.5)
+cost[(apart >= 44) & (apart <= 52)] += 0.3
+back = np.zeros((emit.shape[1], MF), np.int16)
+cur = emit[:, 0].copy()
+rows = np.arange(MF)
+for t in range(1, emit.shape[1]):
+    m = cur[None, :] - cost
+    bk = m.argmax(1)
+    back[t] = bk
+    cur = m[rows, bk] + emit[:, t]
+path = np.zeros(emit.shape[1], int)
+path[-1] = cur.argmax()
+for t in range(emit.shape[1] - 1, 0, -1):
+    path[t - 1] = back[t, path[t]]
+del back, emit
+for t in range(len(path)):                                   # onto the peak it sits beside
+    a = max(0, path[t] - 3)
+    path[t] = a + int(np.argmax(sal[a: path[t] + 4, t]))
+mel_semi = (ndi.median_filter(path, 9) + M_LO) * 12 / BPO     # semitones above A1 (55 Hz), every 12 ms
+q = np.round(mel_semi).astype(int)
+for i in range(1, len(q)):                                   # nothing pitched: the note before it stands
+    if not voiced[i] or mt[i] > gone - 6:
+        q[i] = q[i - 1]
+seg = []
+i = 0
+while i < len(q):
+    j = i
+    while j < len(q) and q[j] == q[i]:
+        j += 1
+    seg.append([mt[i], mt[j] if j < len(q) else DUR, int(q[i])])
+    i = j
+mel = []
+for sg_ in seg:
+    if mel and (sg_[1] - sg_[0] < 0.10 or sg_[2] == mel[-1][2]):
+        mel[-1][1] = sg_[1]
+    else:
+        mel.append(sg_)
+k = 1
+while k < len(mel) - 1:
+    a, b, c = mel[k - 1], mel[k], mel[k + 1]
+    if b[1] - b[0] < 0.45 and b[2] - a[2] >= 9 and b[2] - c[2] >= 9:
+        a[1] = b[1]
+        del mel[k]
+        if mel[k][2] == a[2]:
+            a[1] = mel[k][1]
+            del mel[k]
+    else:
+        k += 1
+f2, t2, Z2 = sg.stft(xd, fs=fd, nperseg=128, noverlap=112, boundary='zeros', padded=True)
+lg = np.log(np.abs(Z2[(f2 >= 60) & (f2 <= 900)]) + 1e-3)
+del Z2
+flux = ndi.gaussian_filter1d(np.r_[np.zeros(2), np.maximum(lg[:, 3:] - lg[:, :-3], 0).sum(0), 0], 1.0)
+pk, _ = sg.find_peaks(flux, height=np.percentile(flux, 90), distance=8)
+on_t, on_h = t2[pk] / SPEED, flux[pk]
+shifts = []
+for n in mel[1:]:
+    # (Over the break's pulsing chords the tracker hears a change late: the pulse before it is the one.)
+    early, late = (0.24, 0.02) if no_bass[min(len(mt) - 1, int(np.searchsorted(mt, n[0])))] else (0.14, 0.06)
+    m = (on_t > n[0] - early) & (on_t < n[0] + late)
+    if m.any():
+        T = on_t[m][np.argmax(on_h[m])]
+        shifts.append(T - n[0])
+        n[0] = T
+for a, b in zip(mel[:-1], mel[1:]):
+    a[1] = b[0]
+mel = [n for n in mel if n[1] - n[0] > 0.03]
+tune = [mel[0]]
+for n in mel[1:]:
+    if n[2] != tune[-1][2]:
+        tune.append(n)
+    else:
+        tune[-1][1] = n[1]
+tune = np.array(tune, float)
+tune[0, 0] = 0.0
+print('melody: %d notes; %d changes timed on an onset of the sound (moved by %.0f ms at the median, %.0f..%.0f ms for 10-90%%)'
+      % (len(tune), len(shifts), 1e3 * np.median(shifts), 1e3 * np.percentile(shifts, 10), 1e3 * np.percentile(shifts, 90)))
 
-# The band's place on the sphere for a note of height h (0 the lowest root .. 1 the highest).
-# It is drawn the other way up from the roots: by ear the hum is heard to rise where its root
-# (and the deep layer's fundamental) falls, and the band goes with the ear (the user's call).
-BAND_OF = lambda h: 1 - np.asarray(h)
+# The two-note figure: in the second part's D sharp minor bars the chords' weight swings between
+# D sharp and F sharp (311 and 370 Hz, now and then up to A sharp) twice a second. It is the
+# loudest sustained partial at 270-500 Hz (one path, a switch costs), followed where it goes
+# back and forth between those notes (four or more in a row, none over a second long), before
+# the stuck record; each change is where the one partial's level passes the other's.
+f_lo, f_hi = int(np.searchsorted(fl, 270)), int(np.searchsorted(fl, 500))
+mid = ndi.gaussian_filter(Hm[f_lo:f_hi], (0.8, 2.0))
+mid_semi = np.arange(int(np.ceil(12 * np.log2(fl[f_lo] / 55))), int(12 * np.log2(fl[f_hi - 1] / 55)) + 1)
+rows_of = [int(np.argmin(np.abs(fl[f_lo:f_hi] - 55 * 2 ** (v / 12)))) for v in mid_semi]
+mid_lv = np.array([mid[max(0, r - 1): r + 2].max(0) for r in rows_of])
+me = mid_lv / np.maximum(mid_lv.max(0), 0.3 * np.median(mid_lv.max(0)))
+mF = len(mid_semi)
+mcost = 0.9 * (1 - np.eye(mF, dtype=np.float32))
+mback = np.zeros((me.shape[1], mF), np.int16)
+cur = me[:, 0].copy()
+for t in range(1, me.shape[1]):
+    m = cur[None, :] - mcost
+    bk = m.argmax(1)
+    mback[t] = bk
+    cur = m[np.arange(mF), bk] + me[:, t]
+mp = np.zeros(me.shape[1], int)
+mp[-1] = cur.argmax()
+for t in range(me.shape[1] - 1, 0, -1):
+    mp[t - 1] = mback[t, mp[t]]
+del mback
+FIGURE = (30, 33, 37)                                       # semitones above A1: D#4, F#4, A#4
+runs = []
+i = 0
+while i < len(mp):
+    j = i
+    while j < len(mp) and mp[j] == mp[i]:
+        j += 1
+    runs.append([ht[i], ht[min(j, len(mp) - 1)], int(mid_semi[mp[i]])])
+    i = j
+fig = []                                                    # anything under 0.15 s is the path passing through
+for r in runs:
+    if r[1] - r[0] < 0.15 and fig:
+        fig[-1][1] = r[1]
+    elif fig and fig[-1][2] == r[2]:
+        fig[-1][1] = r[1]
+    else:
+        fig.append(r)
+figure = []                                                 # (start, end, note) of the figure's notes
+spans = []
+i = 0
+while i < len(fig):
+    j = i
+    while j < len(fig) and fig[j][2] in FIGURE and (fig[j][1] - fig[j][0] <= 1.0 or j == i):
+        j += 1
+    if j < len(fig) and fig[j][2] in FIGURE:                # its last note may be held
+        j += 1
+    if j - i >= 4 and fig[i][0] < LOOP_START - 10:
+        spans.append((fig[i][0], fig[j - 1][1]))
+        figure += fig[i:j]
+        i = j
+    else:
+        i += 1
+figure = np.array(figure, float)
+print('two-note figure: %d notes in %s' % (len(figure), ', '.join('%s-%s' % (mmss(a), mmss(b)) for a, b in spans)))
 
-# The band's strength is the hum's; through the stuck record there is no band: it fades out as
-# the loop starts and is back on the drop.
-BAND_OUT = 0.6                                              # s
-band_gate = np.clip((LOOP_START + BAND_OUT - ft) / BAND_OUT, 0, 1)
-band_gate[ft >= DROP1] = 1
+# The deep layer's tune, as notes (start, end, semitones above A1).
+deep_tune = np.c_[deep[:, 0], np.r_[deep[1:, 0], DEEP[1]], np.round(deep[:, 1])]
+deep_tune = deep_tune[np.r_[True, np.diff(deep_tune[:, 2]) != 0]]
+deep_tune[:-1, 1] = deep_tune[1:, 0]
+
+# Which line is on top where: the parts of the song. Each has its own notes spread over the
+# band's whole travel: higher pitch, higher on the sphere, always. A part's notes are placed
+# half by their pitch (a straight line from its lowest to its highest) and half by how much of
+# the part lies below them, so the few notes a tune lives on stand well apart.
+bass_back = mt[np.argmax((mt > BREAK[0] + 2) & ~no_bass)]    # the break's chords alone, then the bass again
+tw_from = DEEP[1] - 1.0                                      # the deep layer's tune ends; the twisting starts
+deep_from = deep[1, 0] if len(deep) > 1 and deep[0, 1] == 12.0 else deep_on   # its first note of its own
+EDGES = [0.0, BREAK[0], bass_back, LOOP_START, deep_from, tw_from, DROP1, gap2[1], DROP2, RIFF_END, RIFF_BACK, RIFF_OUT, DUR]
+NOTE_NAMES = ['A', 'A#', 'B', 'C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#']
+note_name = lambda v: '%s%d' % (NOTE_NAMES[int(v) % 12], 1 + (int(v) + 9) // 12)
+
+
+def cut(notes_, a, b):
+    """The notes of a line between a and b (cut at both ends)."""
+    m = (notes_[:, 1] > a + 0.02) & (notes_[:, 0] < b - 0.02)
+    c = notes_[m].copy()
+    c[:, 0] = np.maximum(c[:, 0], a)
+    c[:, 1] = np.minimum(c[:, 1], b)
+    return c
+
+
+pieces = []                                                 # (start, end, note, part)
+for k, (a, b) in enumerate(zip(EDGES[:-1], EDGES[1:])):
+    if a == deep_from:
+        pieces.append(np.c_[cut(deep_tune, a, b), np.full(len(cut(deep_tune, a, b)), k)])
+        continue
+    at = a
+    for s0, s1 in [sp for sp in spans if a <= sp[0] < b]:   # the figure's spans, the low line between them
+        if s0 > at:
+            c = cut(tune, at, s0)
+            pieces.append(np.c_[c, np.full(len(c), k)])
+        c = cut(figure, s0, s1)
+        pieces.append(np.c_[c, np.full(len(c), 100)])
+        at = s1
+    c = cut(tune, at, b)
+    pieces.append(np.c_[c, np.full(len(c), k)])
+line = np.concatenate(pieces)
+line_h = np.zeros(len(line))
+print('the band\'s height for each note, by part:')
+for k in np.unique(line[:, 3]):
+    m = line[:, 3] == k
+    dur = line[m, 1] - line[m, 0]
+    u = np.unique(line[m, 2])
+    w = np.array([dur[line[m, 2] == v].sum() for v in u])
+    keep = w >= min(w.max(), max(0.6, 0.004 * w.sum()))      # the notes really used
+    lo, hi = u[keep].min(), u[keep].max()
+    place = 0.5 * np.clip((u - lo) / max(1, hi - lo), 0, 1) + 0.5 * (np.cumsum(w) - w / 2) / w.sum()
+    place = np.clip((place - place[keep].min()) / max(1e-6, place[keep].max() - place[keep].min()), 0, 1)
+    line_h[m] = np.interp(line[m, 2], u, place)
+    print('   %s %s-%s: %s' % ('the figure' if k == 100 else 'part', mmss(line[m, 0].min()), mmss(line[m, 1].max()), ' '.join('%s %.0f s > %.2f' % (note_name(v), ww, pl) for v, ww, pl in zip(u, w, place))))
+notes = np.c_[line[:, 0], 0.03 + 0.94 * line_h]
+notes[0, 0] = 0.0
+keep = np.r_[True, np.abs(np.diff(notes[:, 1])) > 1e-6]
+notes, line = notes[keep], line[keep]
+assert np.all(np.diff(notes[:, 0]) > 0)
+
+# The band's strength is the hum's. Through the stuck record there is a band only over the deep
+# layer's tune: it fades out as the loop starts, comes in with the deep layer, goes again when
+# the tune ends and the twisting starts, and is back on the drop.
+BAND_OUT, BAND_IN = 0.6, 0.3                                # s
+band_gate = np.ones(len(ft))
+in_loop = (ft >= LOOP_START) & (ft < DROP1)
+band_gate[in_loop] = np.maximum(np.clip((LOOP_START + BAND_OUT - ft) / BAND_OUT, 0, 1),
+                                np.minimum(np.clip((ft - deep_from) / BAND_IN, 0, 1), np.clip((tw_from + BAND_OUT - ft) / BAND_OUT, 0, 1)))[in_loop]
 band_strength = hum * band_gate
 
 # ---- the fade-out -------------------------------------------------------------------------
@@ -720,7 +899,7 @@ for arr in (kicks[:, 0], lasers[:, 0], notes[:, 0], heat_pts[:, 0], twist_pts[:,
     out += arr.astype('<f4').tobytes()
 out += u8(kicks[:, 1]).tobytes() + u8(lasers[:, 1]).tobytes()
 out += np.clip(np.round(lasers[:, 2] / 0.004), 1, 255).astype(np.uint8).tobytes()
-out += u8(BAND_OF(notes[:, 1])).tobytes() + u8(heat_pts[:, 1]).tobytes() + u8(twist_pts[:, 1]).tobytes()
+out += u8(notes[:, 1]).tobytes() + u8(heat_pts[:, 1]).tobytes() + u8(twist_pts[:, 1]).tobytes()
 out += u8(fullness).tobytes() + u8(hum).tobytes()
 out += np.clip(np.round(128 + 127 * wave), 0, 255).astype(np.uint8).tobytes()
 out += u8(band_strength).tobytes() + u8(level).tobytes()
@@ -745,7 +924,8 @@ print('band moves    2:03-2:24:', ' '.join('%s>%.2f' % (mmss(c), h) for c, h in 
 print('band moves    4:45-5:20:', ' '.join('%s>%.2f' % (mmss(c), h) for c, h in notes[(notes[:, 0] > 285) & (notes[:, 0] < 320)]))
 
 if plots:
-    np.savez(plots / 'hum.npz', **cand_dump, changes=changes, how_new=how_new[1:], root=root, edges=edges, notes=notes, kicks=kicks, lasers=lasers)
+    np.save(plots / 'melody-line.npy', np.c_[line, notes[:, 1]])     # start, end, semitones above A1, part, band height
+    np.savez(plots / 'hum.npz', **cand_dump, changes=changes, how_new=how_new[1:], notes=notes, line=line, kicks=kicks, lasers=lasers)
     import matplotlib
     matplotlib.use('Agg')
     import matplotlib.pyplot as plt

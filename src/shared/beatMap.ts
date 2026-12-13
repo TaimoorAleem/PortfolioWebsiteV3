@@ -1,7 +1,7 @@
 /**
  * The map of the background track that the sphere (SphereViz.tsx) and the current behind it
  * (VortexBackdrop.tsx) play along to: where its kick drum and the pulses of its high "laser"
- * synth fall, when its hum (the sustained chords and drones) changes note and how strong it
+ * synth fall, the notes of its tune and how strong its hum (the sustained chords and drones)
  * is, how many of its layers are playing, where its stuck-record loop runs and how that
  * twists toward its end, how hot the sphere's colour should be, where the current behind the
  * sphere goes black, and how the music fades out at its end.
@@ -39,7 +39,7 @@ export interface MusicMap {
   readonly kick: { readonly t: Float32Array; readonly s: Uint8Array };
   /** Pulses of the laser synth: start, how far it stands out of the mix (0..255), length in units of 4 ms. */
   readonly laser: { readonly t: Float32Array; readonly s: Uint8Array; readonly len: Uint8Array };
-  /** The hum's notes: when each starts, and where the band sits for it (0 low on the sphere .. 255 high). */
+  /** The tune's notes: when each starts, and where the band sits for it (0 low on the sphere .. 255 high; higher pitch, higher). */
   readonly note: { readonly t: Float32Array; readonly h: Uint8Array };
   /** The sphere's colour: 0 cool silver .. about 50 a gentle warmth .. 115 warm amber .. 255 molten gold. */
   readonly heat: Curve;
@@ -56,8 +56,8 @@ export interface MusicMap {
   readonly dark: { readonly from: Float32Array; readonly to: Float32Array };
   /**
    * Per-frame channels, `rate` a second, 0..255: how many layers play; the hum's strength; the
-   * twisting's wave (128 = level); how strongly the band shows (the hum's strength, and nothing
-   * through the stuck record); how loud the music still is through the fade-out at its end
+   * twisting's wave (128 = level); how strongly the band shows (the hum's strength; through the
+   * stuck record, only over the deep layer's tune); how loud the music still is through the fade-out at its end
    * (255 everywhere else).
    */
   readonly rate: number;

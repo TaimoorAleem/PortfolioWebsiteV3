@@ -11,13 +11,13 @@ import { channelAt, curveAt, lastAtOrBefore, type MusicMap } from './beatMap';
  * (VortexBackdrop.tsx) carries away what the sphere gives off. Everything is looked up in the
  * map of the track (beatMap.ts) by the track's position:
  *
- * - the hum (the sustained chords and drones under everything): a bright band round the
- *   sphere. It goes up as the hum is heard to go up and down as it goes down (the map says
- *   where it sits for each note) and moves, a row of glyphs or more, whenever the hum changes
- *   and only then; it glows as strongly as the hum sounds (it fades in with the faint held
- *   note before the beat drops). While the deep humming layer plays its tune the band follows
- *   that voice, note for note. Through the stuck record there is no band: it fades out as the
- *   loop starts and is back on the drop.
+ * - the tune: a bright band round the sphere that sits higher the higher the tune's note and
+ *   moves with every note, as it sounds. The tune is whichever line is on top (the map says
+ *   where the band sits for each note): the bass line, every note of the riff at the drops, the
+ *   chords' lowest voice in the break, their quick two-note figure in the second part, and the
+ *   deep humming layer's tune over the stuck record. The band glows as strongly as the hum (the
+ *   sustained chords and drones) sounds: it fades in with the faint held note before the beat
+ *   drops. Through the stuck record it shows only over the deep layer's tune.
  * - the kick drum: the whole sphere swells (it gains a rim of glyphs) and brightens.
  * - the laser synth: a ring leaves the rim on each of its pulses (six to the bar wherever it
  *   plays), wider for a longer pulse.
@@ -78,7 +78,7 @@ const BAND_LOW = 0.66;        // and at the bottom: the notes the song uses come
 const BAND_BOW = 0.14;        // the band sags this much at the middle, like a ring seen from above
 const BAND_WIDTH = 0.19;      // half-width, radii
 const BAND_GAIN = 0.5;        // brightness it adds at the hum's full strength
-const BAND_EASE = 0.06;       // s: the band glides to a new note with this time constant
+const BAND_EASE = 0.035;      // s: the band glides to a new note with this time constant
 const RING_TIME = 0.5;        // s: a laser ring's life
 const RING_REACH = 1.05;      // radii it travels beyond the rim
 const RING_WIDTH = 0.085;     // half-width, radii, of the shortest pulse's ring
@@ -132,7 +132,7 @@ const now = {
   kick: 0,                      // the swell, 0..1
   hum: 0,                       // how strong the hum is, 0..1
   band: 0,                      // how strongly the band shows, 0..1
-  pitch: 0.5,                   // how high the band sits for its note, 0..1
+  pitch: 0.5,                   // how high the band sits for the tune's note, 0..1
   full: 1,                      // how many layers play, 0..1
   heat: 0,                      // the map's heat, 0..1
   twist: 0, wave: 0,            // how deep the loop's twisting is, 0..1, and its wave of the moment, -1..1
@@ -194,7 +194,7 @@ export const driveSphere = (map: MusicMap | null, t: number, heardTo: number, ga
       s.seethe = Math.floor((upTo - map.first) / (map.period * 0.1875));
     }
   }
-  // The band starts on the hum's note; after that it glides from note to note.
+  // The band starts on the tune's note; after that it glides from note to note.
   if (pitchTo >= 0) { s.pitch = humming ? ease(s.pitch, pitchTo, dt, BAND_EASE) : pitchTo; humming = true; }
   else if (s.hum < 0.02) humming = false;
   s.hum = ease(s.hum, humTo, dt, 0.1);
