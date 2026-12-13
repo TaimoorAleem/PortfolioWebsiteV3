@@ -105,16 +105,17 @@ const LINE_WIDE = 0.45;     // and where they are smeared wider than this (1 = t
 // The swirls push the grey lines aside, smoothly: a line is moved off the street by
 // half-width * exp(-distance / reach), so the nearest lines are moved most, a few lines out
 // the push has died away, and it reaches further as the street widens downstream. The
-// sphere bows the incoming lines round it a little too.
+// sphere bows the incoming lines round it a little too: gently, and close to it, so that the
+// lines on its two sides are drawn with the same marks and both bows are on the screen (the
+// lower line only comes on to it a few cells ahead of the sphere). Every line stays: the two
+// nearest the sphere run on down the street's two edges.
 const PUSH_WIDTH = 1.7;     // the street's half-width, in standard deviations of its dye across the strip
 const PUSH_SMOOTH = 10;     // grid cells it is smoothed over along the stream,
 const PUSH_EASE = 0.12;     // and how far toward its new shape it moves each frame
 const PUSH_REACH = 1.6;     // how far out the push carries, in street half-widths (at least PUSH_REACH_MIN)
 const PUSH_REACH_MIN = 12;  // grid cells
-const PUSH_BOW = BODY_D / 2 + 2.5;   // grid cells: how far the sphere bows the lines aside as they meet it
-const PUSH_AHEAD = 9;       // grid cells ahead of the sphere over which they start to bow
-const CORE_ROWS = 7;        // lines that came in within this many rows of the sphere's middle become the swirls,
-const CORE_BY = 16;         // their grey gone by this many grid cells past it
+const PUSH_BOW = BODY_D / 2 + 1;   // grid cells: how far the sphere bows the lines aside as they meet it
+const PUSH_AHEAD = 7;       // grid cells ahead of the sphere over which they start to bow
 const LINE_HALO = 0.5;      // how far the lines dim right against the swirls' colour
 const LINE_STIR = 0.2;      // a line turned or crowded by the swirls is this much more opaque all along, so the push shows
 const STIR_TURN = 2.2;      // how fast that comes on with the line's slope across the stream,
@@ -396,8 +397,8 @@ export function VortexBackdrop() {
       // The grey lines are streak lines, pushed smoothly aside by the swirls once they have
       // started (and bowed round the sphere): see PUSH_*. `bend` is how the line's own row
       // changes here (its slope and spacing), `shoved` how far the line through the point has
-      // been moved off its own place (grid units), and `cameIn` the row it came in on.
-      let bendX = 0, bendY = 1, shoved = 0, cameIn = 0;
+      // been moved off its own place (grid units).
+      let bendX = 0, bendY = 1, shoved = 0;
       const grain = (0.5 * LINE_GRAIN * cellW) / cell;   // half a glyph, in grid cells
       /** The row a line drawn at (sx, sy) came in on; NaN inside the street. */
       const sourceRow = (sx: number, sy: number) => {
@@ -426,15 +427,14 @@ export function VortexBackdrop() {
         const sx = BODY_X + (dx * rx + dy * ry) / cell;
         const flat = BODY_Y + (px * rx + py * ry) / cell;
         const src = sourceRow(sx, flat);
-        bendX = 0; bendY = 1; shoved = 0; cameIn = flat;
-        if (src !== src) { cameIn = BODY_Y; return 0; }
+        bendX = 0; bendY = 1; shoved = 0;
+        if (src !== src) return 0;
         if (src !== flat) {
           shoved = flat - src;
           const sx2 = sourceRow(sx + 0.5, flat), sy2 = sourceRow(sx, flat + 0.5);
           if (sx2 === sx2) bendX = (sx2 - src) / 0.5;
           if (sy2 === sy2) bendY = (sy2 - src) / 0.5;
         }
-        cameIn = src;
         // Squeezed closer than a glyph, a line is still drawn one glyph wide.
         const squeeze = Math.hypot(bendX, bendY);
         return streak(sx, src, now, squeeze > 1 ? grain * (squeeze - 1) : 0);
@@ -478,9 +478,6 @@ export function VortexBackdrop() {
           c = lineAt(x, y);
           const lx = bendX, ly = bendY, squeeze = Math.hypot(lx, ly);
           const fine = c < 0.19 ? 0 : (1 - smooth(LINE_FINE, LINE_GONE, squeeze)) * smooth(0.5 * LINE_WIDE, LINE_WIDE, squeeze);
-          // The lines that came in at the logo itself are the ones its flanks dye: from there on
-          // they are the swirls, and are not drawn a second time in grey.
-          const dyed = fine <= 0 || front === NEVER ? 0 : (1 - smooth(CORE_ROWS, CORE_ROWS + 3, Math.abs(cameIn - BODY_Y))) * smooth(BODY_X + 4, BODY_X + CORE_BY, sx) * mixAt(sx) * Math.min(1, wakeGain);
           const stir = fine <= 0 ? 0 : Math.min(1, STIR_TURN * Math.abs(lx) + STIR_CROWD * Math.max(0, squeeze - 1.1) + STIR_SHOVE * smooth(0.5, STIR_FAR, Math.abs(shoved)));
 
           // Dye shed by the body, lifted so the thin far wake still registers. It is held
@@ -498,7 +495,7 @@ export function VortexBackdrop() {
           const wakeAlpha = heat < 0.14 || wakeGain <= 0 ? 0 : (0.1 + 0.34 * Math.min(1, heat)) * wakeGain * liveGain * quiet
             * (SWIRL + (SWIRL_HOT - SWIRL) * hot) * (1 + BURST_GAIN * (1 + BURST_FAR * Math.min(1, Math.max(0, (sx - BODY_X) / (NX - BODY_X)))) * burst) * back;
           // Open-current lines: always present, opacity rising with the travelling band.
-          const lineAlpha = fine <= 0 || greyGain <= 0 ? 0 : (0.05 + 0.3 * Math.min(1, c) + LINE_STIR * stir * quiet) * liveGain * fine * (1 - dyed) * (1 - LINE_HALO * smooth(0.14, 0.4, heat)) * (0.5 + 0.5 * quiet) * back * greyGain * (1 + LINE_LIFT * Math.min(1, 2 * molten));
+          const lineAlpha = fine <= 0 || greyGain <= 0 ? 0 : (0.05 + 0.3 * Math.min(1, c) + LINE_STIR * stir * quiet) * liveGain * fine * (1 - LINE_HALO * smooth(0.14, 0.4, heat)) * (0.5 + 0.5 * quiet) * back * greyGain * (1 + LINE_LIFT * Math.min(1, 2 * molten));
           if (wakeAlpha === 0 && lineAlpha === 0) continue;
 
           // Glyph from the local heading on screen (y runs down).
