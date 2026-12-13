@@ -8,8 +8,7 @@ import { channelAt, curveAt, lastAtOrBefore, type MusicMap } from './beatMap';
  * gently toward the lower left, with no dark side: heavy marks where it is bright, lighter
  * ones round the far edge. Until the music plays, and whenever it is paused, it is switched
  * off: the same glyphs in a dim flat grey, with no glow. Through the track's quiet intro it
- * slowly comes on, still subdued, and on the first beat it is lit in full, at once. (With
- * reduced motion it is simply the lit silver sphere, still.) (The boot screen shows the older drawing of it,
+ * slowly comes on, still subdued, and on the first beat it is lit in full, at once. (The boot screen shows the older drawing of it,
  * public/sphere.png, with a crescent of shadow.) While the background track plays, the song shows on it; the current behind it
  * (VortexBackdrop.tsx) carries away what the sphere gives off. Everything is looked up in the
  * map of the track (beatMap.ts) by the track's position:
@@ -116,8 +115,6 @@ const hex = (c: string) => { const v = parseInt(c.slice(1), 16); return [v >> 16
 const SILVER_RGB = SILVER.map(hex), AMBER_RGB = AMBER.map(hex), MOLTEN_RGB = MOLTEN.map(hex);
 /** The sphere switched off: each silver in grey, dimmed. */
 const OFF_RGB = SILVER_RGB.map((c) => { const v = Math.round(OFF * (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2])); return [v, v, v]; });
-/** How far on the sphere is when nothing drives it: off, or (reduced motion: nothing ever will) lit. */
-const REST_POWER = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 1 : 0;
 const COOL = [196, 222, 255], WARM = [255, 172, 84], GOLD = [255, 224, 128], LASER = [208, 236, 255];
 /** r, g, b of an hsl colour (h in degrees, s and l 0..1). */
 const hsl = (h: number, s: number, l: number) => {
@@ -138,7 +135,7 @@ const baseAt = (c: number, r: number) => {
 // ---- what the sphere is doing right now -------------------------------------------------
 const now = {
   on: 0,                        // 0..1: how much of the music shows at all (fades with play / pause)
-  power: REST_POWER,            // 0 switched off .. 1 lit
+  power: 0,                     // 0 switched off .. 1 lit
   kick: 0,                      // the swell, 0..1
   hum: 0,                       // how strong the hum is, 0..1
   band: 0,                      // how strongly the band shows, 0..1
@@ -436,12 +433,12 @@ export const restSphere = () => {
   for (let row = 0; row < ROWS; row++) {
     for (let col = 0; col < COLS; col++) {
       const level = RAMP.indexOf(BASE[row][col]);
-      if (level > 0) cells.push({ col, row, x: (col - (COLS - 1) / 2) * CELL_W, y: (row - (ROWS - 1) / 2) * CELL_H, ch: RAMP[level], colour: REST_POWER ? SILVER[level] : `rgb(${OFF_RGB[level].join(',')})` });
+      if (level > 0) cells.push({ col, row, x: (col - (COLS - 1) / 2) * CELL_W, y: (row - (ROWS - 1) / 2) * CELL_H, ch: RAMP[level], colour: `rgb(${OFF_RGB[level].join(',')})` });
     }
   }
   return {
     box: BOX, reach: REACH, font: FONT, radius: RADIUS, cells,
     /** The glow behind it: a radial gradient from `from` to `to` radii, in this colour, at this strength in the middle. */
-    halo: { rgb: [205, 214, 232], alpha: HALO_REST * REST_POWER, from: HALO_FROM, to: HALO_TO, knee: HALO_KNEE, kneeAlpha: HALO_KNEE_ALPHA },
+    halo: { rgb: [205, 214, 232], alpha: 0, from: HALO_FROM, to: HALO_TO, knee: HALO_KNEE, kneeAlpha: HALO_KNEE_ALPHA },
   };
 };

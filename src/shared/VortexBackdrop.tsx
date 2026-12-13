@@ -135,7 +135,6 @@ export function VortexBackdrop() {
     const canvas = ref.current;
     const ctx = canvas?.getContext('2d');
     if (!canvas || !ctx) return;
-    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
     const ink = css(canvas, '--a-ink-dim', '#a8968c');
     const INK_RGB = /^#[0-9a-f]{6}$/i.test(ink) ? [1, 3, 5].map((i) => parseInt(ink.slice(i, i + 2), 16)) : [168, 150, 140];
@@ -322,9 +321,9 @@ export function VortexBackdrop() {
     // corner) the current has swept in; nothing is drawn ahead of that front.
     // `wakeFront`: how far downstream (grid cells) the solver's picture, with the wake,
     // has replaced the plain undisturbed current. It keeps just ahead of the dye.
-    const NEVER = -1e9, DONE = 1e9;
-    let arrived = reduce ? DONE : -90;
-    let wakeFront = reduce ? DONE : NEVER;
+    const NEVER = -1e9;
+    let arrived = -90;
+    let wakeFront = NEVER;
     let wakeGain = 0;                             // 0..1: how visible the coloured swirls are
     let shedding = false;                         // dye is bleeding off the logo (the beat is on)
     let dyeEnd = -1;                              // furthest column downstream the dye has reached
@@ -521,11 +520,11 @@ export function VortexBackdrop() {
     };
 
     resize();
-    if (!reduce) draw();
-    const ro = new ResizeObserver(() => { resize(); if (!reduce || flow.steps >= clock) draw(); });
+    draw();
+    const ro = new ResizeObserver(() => { resize(); draw(); });
     ro.observe(canvas);
 
-    const relocate = () => { locate(); if (reduce && flow.steps >= clock) draw(); };
+    const relocate = () => { locate(); };
     let alive = true;
     document.fonts?.ready.then(() => { if (alive) relocate(); }).catch(() => { /* no font API */ });
     window.addEventListener('resize', relocate);
@@ -537,148 +536,139 @@ export function VortexBackdrop() {
       return flow.steps >= clock;
     };
 
-    let raf = 0, timer = 0, last = 0, frame = 0, seenAt = 0, shown = -1;
-    if (reduce) {
-      // One still frame of the developed flow: simulate in short slices, then draw once.
-      const slice = () => {
-        if (catchUp(12)) draw(); else timer = window.setTimeout(slice, 0);
-      };
-      timer = window.setTimeout(slice, 0);
-    } else {
-      const tick = (ts: number) => {
-        raf = requestAnimationFrame(tick);
-        if (document.hidden) return;
-        // The track's clock is read on every screen refresh, and the sphere is moved on and
-        // drawn on every one too (it is small): its swell starts within a refresh of the kick.
-        const map = musicMap();
-        const at = trackTime();
-        const dt = seenAt > 0 ? Math.min(0.1, (ts - seenAt) / 1000) : 0;
-        if (at >= 0) { musicT = at + LEAD; heardTo = musicT; }
-        else if (musicT >= 0) musicT += dt;
-        seenAt = ts;
-        driveSphere(map, musicT, heardTo, liveGain, dt);
-        // The picture's brightness is the track's fullness of this instant (set on the canvas
-        // as a whole, so it changes on this refresh and not at the next drawn frame).
-        const full = map && at >= 0 ? channelAt(map.full, map.rate, musicT) : 1;
-        bright += (BRIGHT_MIN + (1 - BRIGHT_MIN) * Math.pow(full, BRIGHT_CURVE) - bright) * (1 - Math.exp(-dt / BRIGHT_EASE));
-        // The fade-out at the end of the track: the picture goes down to black with the music.
-        // (Paused in it, it stays as dim as it was.) When the track then starts again from the
-        // top, the grey current sweeps in afresh instead of the whole picture snapping back.
-        if (!map) faded = 1;
-        else if (at >= 0) {
-          if (at < heardAt - 5 && faded < 0.1 && !reduce) {
-            arrived = -90;
-            shedding = false; flow.setBleed(0, 0); wakeGain = 0;
-            if (wakeFront !== NEVER) { flow.clearWake(); dyeEnd = -1; wakeFront = NEVER; }
-            draw();
-          }
-          heardAt = at;
-          faded = channelAt(map.level, map.rate, musicT);
-        }
-        // Black through the near-silence before a drop and through the break; when the kick
-        // comes back the picture returns outward from the sphere (see `emerged`, and draw).
-        const wasEmerging = emerged !== Infinity;
-        let black = false;
-        emerged = Infinity;
-        // (A short span, the near-silence before a drop, is reached early: looked up that far ahead.)
-        const span = map && at >= 0 ? lastAtOrBefore(map.dark.from, musicT + DARK_EARLY + DARK_RAMP) : -1;
-        if (map && span >= 0) {
-          const from = map.dark.from[span], to = map.dark.to[span];
-          const brk = to - from > 2;
-          const since = musicT - to;
-          if (brk && musicT < from) {
-            // The break is not reached early: until it starts, nothing changes.
-          } else if (since < 0 && brk) {
-            black = true;
-            shade *= Math.exp(-dt / BREAK_FADE);
-            if (shade < 0.004) shade = 0;
-          } else if (since < 0) {
-            // Before a drop the picture eases down to black over a second and a half, is fully
-            // black a second before the near-silence, and holds there until the drop.
-            const fall = 1 - smooth(from - DARK_EARLY - DARK_RAMP, from - DARK_EARLY, musicT);
-            black = true;
-            shade = Math.min(shade, fall < 0.004 ? 0 : fall);
-          } else if (since < EMERGE_WAIT + EMERGE_TIME) {
-            emerged = (Math.max(0, since - EMERGE_WAIT) / EMERGE_TIME) * (1.05 + EMERGE_EDGE);
-          }
-        }
-        // (Paused in the black: it comes back slowly, under the fade-out, not in a flash.)
-        if (!black) shade = at >= 0 || !map ? 1 : Math.min(1, shade + dt / 0.6);
-        const emerging = emerged !== Infinity;
-        const lit = bright * shade * faded;
-        if (Math.abs(lit - brightShown) > 0.004 || (lit === 0) !== (brightShown === 0)) {
-          brightShown = lit;
-          canvas.style.filter = lit > 0.996 ? '' : `opacity(${lit.toFixed(3)})`;
-        }
-        // Level as soon as the ready-made flow has loaded. Without it, the warm-up gets most of
-        // each frame until the wake is developed. Once level, only real-time steps run.
-        const level = flow.steps >= clock || (snapshot === 'failed' && catchUp(45));
-        // With the music the current's frames are the track's own: eight to the beat, each
-        // drawn when the track reaches it. Without it they simply tick over at the same rate.
-        const n = map && at >= 0 ? lastAtOrBefore(map.frameAt, musicT) : -1;
-        if (n >= 0 ? n === shown : ts - last < 1000 / FPS - 2) {
-          // Between frames the picture stands, except on its way back from black: the front
-          // moves on every screen refresh (and the picture is drawn whole once it has passed).
-          if (emerging || wasEmerging) draw();
-          return;
-        }
-        shown = n;
-        last = ts;
-        if (++frame % REMEASURE_EVERY === 0) locate();
-        // The swirls are what the sphere has given off since the last frame: a thread of dye
-        // from each flank and a burst on a kick, as hot as the sphere is at the moment.
-        // (Before the map has loaded: plain pulses, the two flanks out of step.)
-        const given = takeEmission();
-        const dye = Math.min(1, THREAD + BURST_DYE * given.burst);
-        if (!shedding) flow.setBleed(0, 0);
-        else if (!map) flow.setBleed(frame % 6 < 3 ? 1 : 0, (frame + 3) % 6 < 3 ? 1 : 0);
-        else flow.setBleed(dye, dye);
-        remember(given.heat);
-        clock += STEPS_PER_FRAME;
-        if (level) flow.step(clock - flow.steps);
-        // The current sweeps in from the top-right corner, crossing the screen in about 4 s.
-        const diag = Math.hypot(w, h);
-        // It also waits for the boot screen, which would hide the arrival.
-        // Everything follows the music. Nothing moves until it plays; then the grey current
-        // sweeps in, and the swirls join when the beat drops. Pausing fades it all out, and
-        // the next play sweeps the current in again.
-        const playing = isPlaying();
-        liveGain = Math.max(0, Math.min(1, liveGain + (playing ? 1 : -1) / (1.2 * FPS)));
-        if (!playing && liveGain === 0) arrived = -90;
-        const waiting = !level && performance.now() - mountedAt < 2500;
-        if (arrived < 0 && (document.querySelector(BOOT) || waiting || !playing)) arrived = -90;
-        else if (arrived < diag + 200) arrived += diag / (4 * FPS);
-        // The swirls belong to the music, and they are not faded or swept in: when the beat
-        // drops (after the track's slow intro) dye starts to bleed where the current passes
-        // the logo's flanks, and the flow itself carries it downstream and winds it up, at
-        // the same speed everything else moves. Ahead of the dye the picture stays the plain
-        // grey current. When the music is paused or loops back to its intro the swirls fade
-        // out and the dye is thrown away, so the next beat starts them from the logo again.
-        // (Until the beat the sphere is not in the current's way at all: it is still coming on.)
-        const beat = playing && musicT >= (map && map.kick.t.length ? map.kick.t[0] : BEAT_AT);
-        if (!beat && shedding) { shedding = false; flow.setBleed(0, 0); }
-        if (!shedding) {
-          wakeGain = Math.max(0, wakeGain - 1 / (1.5 * FPS));
-          if (wakeGain === 0) {
-            if (wakeFront !== NEVER) { flow.clearWake(); dyeEnd = -1; wakeFront = NEVER; }
-            if (beat && level && arrived >= 0) {
-              shedding = true;
-              wakeGain = 1; wakeFront = BODY_X - 6;
-            }
-          }
-        }
-        // The solver's picture reaches a little beyond the dye (and always round the logo).
-        if (wakeFront !== NEVER) wakeFront = Math.min(Math.max(BODY_X + 12, dyeEnd + FRONT_LEAD), wakeFront + 2);
-        // (In the black nothing of it would be seen: the flow runs on, undrawn.)
-        if (shade > 0) draw(); else measureWake(wakeGain * liveGain);
-      };
+    let raf = 0, last = 0, frame = 0, seenAt = 0, shown = -1;
+    const tick = (ts: number) => {
       raf = requestAnimationFrame(tick);
-    }
+      if (document.hidden) return;
+      // The track's clock is read on every screen refresh, and the sphere is moved on and
+      // drawn on every one too (it is small): its swell starts within a refresh of the kick.
+      const map = musicMap();
+      const at = trackTime();
+      const dt = seenAt > 0 ? Math.min(0.1, (ts - seenAt) / 1000) : 0;
+      if (at >= 0) { musicT = at + LEAD; heardTo = musicT; }
+      else if (musicT >= 0) musicT += dt;
+      seenAt = ts;
+      driveSphere(map, musicT, heardTo, liveGain, dt);
+      // The picture's brightness is the track's fullness of this instant (set on the canvas
+      // as a whole, so it changes on this refresh and not at the next drawn frame).
+      const full = map && at >= 0 ? channelAt(map.full, map.rate, musicT) : 1;
+      bright += (BRIGHT_MIN + (1 - BRIGHT_MIN) * Math.pow(full, BRIGHT_CURVE) - bright) * (1 - Math.exp(-dt / BRIGHT_EASE));
+      // The fade-out at the end of the track: the picture goes down to black with the music.
+      // (Paused in it, it stays as dim as it was.) When the track then starts again from the
+      // top, the grey current sweeps in afresh instead of the whole picture snapping back.
+      if (!map) faded = 1;
+      else if (at >= 0) {
+        if (at < heardAt - 5 && faded < 0.1) {
+          arrived = -90;
+          shedding = false; flow.setBleed(0, 0); wakeGain = 0;
+          if (wakeFront !== NEVER) { flow.clearWake(); dyeEnd = -1; wakeFront = NEVER; }
+          draw();
+        }
+        heardAt = at;
+        faded = channelAt(map.level, map.rate, musicT);
+      }
+      // Black through the near-silence before a drop and through the break; when the kick
+      // comes back the picture returns outward from the sphere (see `emerged`, and draw).
+      const wasEmerging = emerged !== Infinity;
+      let black = false;
+      emerged = Infinity;
+      // (A short span, the near-silence before a drop, is reached early: looked up that far ahead.)
+      const span = map && at >= 0 ? lastAtOrBefore(map.dark.from, musicT + DARK_EARLY + DARK_RAMP) : -1;
+      if (map && span >= 0) {
+        const from = map.dark.from[span], to = map.dark.to[span];
+        const brk = to - from > 2;
+        const since = musicT - to;
+        if (brk && musicT < from) {
+          // The break is not reached early: until it starts, nothing changes.
+        } else if (since < 0 && brk) {
+          black = true;
+          shade *= Math.exp(-dt / BREAK_FADE);
+          if (shade < 0.004) shade = 0;
+        } else if (since < 0) {
+          // Before a drop the picture eases down to black over a second and a half, is fully
+          // black a second before the near-silence, and holds there until the drop.
+          const fall = 1 - smooth(from - DARK_EARLY - DARK_RAMP, from - DARK_EARLY, musicT);
+          black = true;
+          shade = Math.min(shade, fall < 0.004 ? 0 : fall);
+        } else if (since < EMERGE_WAIT + EMERGE_TIME) {
+          emerged = (Math.max(0, since - EMERGE_WAIT) / EMERGE_TIME) * (1.05 + EMERGE_EDGE);
+        }
+      }
+      // (Paused in the black: it comes back slowly, under the fade-out, not in a flash.)
+      if (!black) shade = at >= 0 || !map ? 1 : Math.min(1, shade + dt / 0.6);
+      const emerging = emerged !== Infinity;
+      const lit = bright * shade * faded;
+      if (Math.abs(lit - brightShown) > 0.004 || (lit === 0) !== (brightShown === 0)) {
+        brightShown = lit;
+        canvas.style.filter = lit > 0.996 ? '' : `opacity(${lit.toFixed(3)})`;
+      }
+      // Level as soon as the ready-made flow has loaded. Without it, the warm-up gets most of
+      // each frame until the wake is developed. Once level, only real-time steps run.
+      const level = flow.steps >= clock || (snapshot === 'failed' && catchUp(45));
+      // With the music the current's frames are the track's own: eight to the beat, each
+      // drawn when the track reaches it. Without it they simply tick over at the same rate.
+      const n = map && at >= 0 ? lastAtOrBefore(map.frameAt, musicT) : -1;
+      if (n >= 0 ? n === shown : ts - last < 1000 / FPS - 2) {
+        // Between frames the picture stands, except on its way back from black: the front
+        // moves on every screen refresh (and the picture is drawn whole once it has passed).
+        if (emerging || wasEmerging) draw();
+        return;
+      }
+      shown = n;
+      last = ts;
+      if (++frame % REMEASURE_EVERY === 0) locate();
+      // The swirls are what the sphere has given off since the last frame: a thread of dye
+      // from each flank and a burst on a kick, as hot as the sphere is at the moment.
+      // (Before the map has loaded: plain pulses, the two flanks out of step.)
+      const given = takeEmission();
+      const dye = Math.min(1, THREAD + BURST_DYE * given.burst);
+      if (!shedding) flow.setBleed(0, 0);
+      else if (!map) flow.setBleed(frame % 6 < 3 ? 1 : 0, (frame + 3) % 6 < 3 ? 1 : 0);
+      else flow.setBleed(dye, dye);
+      remember(given.heat);
+      clock += STEPS_PER_FRAME;
+      if (level) flow.step(clock - flow.steps);
+      // The current sweeps in from the top-right corner, crossing the screen in about 4 s.
+      const diag = Math.hypot(w, h);
+      // It also waits for the boot screen, which would hide the arrival.
+      // Everything follows the music. Nothing moves until it plays; then the grey current
+      // sweeps in, and the swirls join when the beat drops. Pausing fades it all out, and
+      // the next play sweeps the current in again.
+      const playing = isPlaying();
+      liveGain = Math.max(0, Math.min(1, liveGain + (playing ? 1 : -1) / (1.2 * FPS)));
+      if (!playing && liveGain === 0) arrived = -90;
+      const waiting = !level && performance.now() - mountedAt < 2500;
+      if (arrived < 0 && (document.querySelector(BOOT) || waiting || !playing)) arrived = -90;
+      else if (arrived < diag + 200) arrived += diag / (4 * FPS);
+      // The swirls belong to the music, and they are not faded or swept in: when the beat
+      // drops (after the track's slow intro) dye starts to bleed where the current passes
+      // the logo's flanks, and the flow itself carries it downstream and winds it up, at
+      // the same speed everything else moves. Ahead of the dye the picture stays the plain
+      // grey current. When the music is paused or loops back to its intro the swirls fade
+      // out and the dye is thrown away, so the next beat starts them from the logo again.
+      // (Until the beat the sphere is not in the current's way at all: it is still coming on.)
+      const beat = playing && musicT >= (map && map.kick.t.length ? map.kick.t[0] : BEAT_AT);
+      if (!beat && shedding) { shedding = false; flow.setBleed(0, 0); }
+      if (!shedding) {
+        wakeGain = Math.max(0, wakeGain - 1 / (1.5 * FPS));
+        if (wakeGain === 0) {
+          if (wakeFront !== NEVER) { flow.clearWake(); dyeEnd = -1; wakeFront = NEVER; }
+          if (beat && level && arrived >= 0) {
+            shedding = true;
+            wakeGain = 1; wakeFront = BODY_X - 6;
+          }
+        }
+      }
+      // The solver's picture reaches a little beyond the dye (and always round the logo).
+      if (wakeFront !== NEVER) wakeFront = Math.min(Math.max(BODY_X + 12, dyeEnd + FRONT_LEAD), wakeFront + 2);
+      // (In the black nothing of it would be seen: the flow runs on, undrawn.)
+      if (shade > 0) draw(); else measureWake(wakeGain * liveGain);
+    };
+    raf = requestAnimationFrame(tick);
 
     return () => {
       alive = false;
       cancelAnimationFrame(raf);
-      window.clearTimeout(timer);
       canvas.style.filter = '';
       ro.disconnect();
       window.removeEventListener('resize', relocate);
