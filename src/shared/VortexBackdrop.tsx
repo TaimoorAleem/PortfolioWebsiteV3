@@ -86,7 +86,7 @@ const BURST_DYE = 0.8;      // and the extra on a full kick
 const SWIRL = 1.2;          // the swirls' brightness; dye from a drop is brighter still
 const SWIRL_HOT = 1.5;
 // The kick's packet of colour.
-const BURST_SPEED = 0.69;   // screen diagonals a second it runs down the swirls
+const BURST_SPEED = 0.45;   // screen diagonals a second it runs down the swirls
 const BURST_REACH = 1.1;    // diagonals from the sphere it travels: past the far corner of the screen
 const BURST_WIDTH = 0.075;  // diagonals, half-width
 const BURST_GAIN = 0.8;     // how much brighter the swirl is at its centre, by the sphere
