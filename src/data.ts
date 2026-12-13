@@ -897,7 +897,7 @@ export const HOBBIES: Hobby[] = [
     label: 'Music', href: SOCIAL.spotify, site: 'Spotify',
     items: [{ name: 'Indie Rock' }, { name: 'Metal Rock' }, { name: 'Psychedelic Rock' }],
   },
-  { label: 'Sports', items: [{ name: 'Cricket' }, { name: 'Squash' }] },
+  { label: 'Sports', items: [{ name: 'Squash' }, { name: 'Cricket' }] },
   { label: 'Cooking', images: [] }
 ];
 

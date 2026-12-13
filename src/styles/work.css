@@ -214,7 +214,7 @@ a.w-name--post:hover { color: var(--c-gold); }
    letter. On desktop the block hangs from the right edge, on phones from the left. */
 .now-playing {
   display: inline-grid; grid-template-columns: auto auto; grid-template-rows: auto auto auto;
-  column-gap: 12px; row-gap: 2px; align-items: center; justify-content: start;
+  column-gap: 6px; row-gap: 2px; align-items: center; justify-content: start;
 }
 .d-now-playing { justify-content: end; }
 .now-playing__btn { grid-column: 1; grid-row: 2; height: auto; line-height: 18px; margin: 0; justify-self: start; font-size: 15px; }
@@ -236,10 +236,6 @@ a.w-name--post:hover { color: var(--c-gold); }
 /* It rides level with the corner sphere (top 20px, 44px tall), lined up with the name, and the
    name keeps its place below (.m-home has 120px of top padding). */
 .m-now-playing { align-self: flex-start; margin: -103px 0 53px calc(18px * 1.2); }
-.m-now-playing .now-playing__status { grid-column: 1; grid-row: 1; }
-.m-now-playing .now-playing__title { grid-column: 1; grid-row: 2; }
-.m-now-playing .now-playing__eq { grid-column: 1; grid-row: 3; }
-.m-now-playing .now-playing__btn { grid-column: 2; grid-row: 2; }
 /* NEW tag after an award's title. */
 .award-new { margin-left: 10px; font-size: 10px; vertical-align: 2px; }
 /* A chapter that hasn't happened yet. */
@@ -253,20 +249,26 @@ a.w-name--post:hover { color: var(--c-gold); }
 .w-call a { color: var(--c-link); text-decoration: underline; text-underline-offset: 3px; }
 .w-call a:hover { color: var(--c-gold); }
 
-/* The play/pause button: no brackets; a dotted square the height of the whole block, the
-   glyph centred in it, beside the three lines (left of them on desktop, right on phones). */
+/* The play/pause control sits inline, just before the track's name and on its line: an amber
+   > when paused, || while playing. The whole block is the button; on hover the status line
+   says what a click will do, and the glyph and the name light up. */
 .now-playing__btn {
-  grid-row: 1 / 4; align-self: center; justify-self: center;
-  width: 38px; height: 38px; display: grid; place-items: center;
-  font-size: 14px; line-height: 1; letter-spacing: -0.08em;
-  border: 1px dotted color-mix(in srgb, var(--c-amber) 65%, transparent);
-  transition: border-color 160ms ease, background 160ms ease, color 160ms ease;
+  grid-column: 1; grid-row: 2; align-self: baseline; justify-self: start;
+  min-width: 2ch; font-size: 12px; line-height: 18px; letter-spacing: -0.06em;
+  transition: color 160ms ease;
 }
-.now-playing.is-playing .now-playing__btn { background: color-mix(in srgb, var(--c-amber) 8%, transparent); }
-.now-playing:hover .now-playing__btn, .now-playing:focus-visible .now-playing__btn {
-  color: var(--c-amber); border-style: solid; border-color: var(--c-amber);
+.now-playing:hover .now-playing__btn, .now-playing:focus-visible .now-playing__btn { color: var(--c-gold); }
+.now-playing__hint { display: none; color: var(--c-amber); }
+.now-playing:hover .now-playing__now, .now-playing:focus-visible .now-playing__now { display: none; }
+.now-playing:hover .now-playing__hint, .now-playing:focus-visible .now-playing__hint { display: inline; }
+.now-playing__tap { display: none; }
+/* Touch screens have no hover: while paused the status line itself says to tap. */
+@media (hover: none) {
+  .now-playing__click { display: none; }
+  .now-playing__tap { display: inline; }
+  .now-playing:not(.is-playing) .now-playing__now { display: none; }
+  .now-playing:not(.is-playing) .now-playing__hint { display: inline; }
 }
-.m-now-playing .now-playing__btn { grid-row: 1 / 4; }
 
 /* The sphere and the music. The sphere is drawn live on a canvas (SphereViz.tsx): the still
    logo at rest, and the visualizer of the background track while it plays (the hum as a band
@@ -285,3 +287,14 @@ a.w-name--post:hover { color: var(--c-gold); }
 .d-player { flex-direction: row-reverse; align-items: flex-start; gap: 24px; }
 .d-now-playing { margin: 0; }
 .d-player .player-block { width: auto; }
+
+/* Profile stats: no meter under each; the same amber +----- cap rule as the hobby cards. */
+.d-pstat, .m-pstat { padding-top: 0; min-width: 0; overflow: hidden; }
+.d-pstat::before, .m-pstat::before {
+  content: var(--ascii-dash); display: block; width: 100%; height: var(--row); line-height: var(--row);
+  color: var(--c-amber); letter-spacing: 0; white-space: nowrap; overflow: hidden; user-select: none;
+}
+
+/* Profile links: [ mark ], the mark in the text's colour, a space inside each bracket. */
+.social__btn { gap: 0.45em; }
+.social__mark { width: 13px; height: 13px; fill: currentColor; display: block; }

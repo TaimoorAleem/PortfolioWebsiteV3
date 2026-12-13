@@ -1,6 +1,6 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import {
-  CutCornerButton, InfoBox, Meter, SocialIcons, TrophyCount, MenuItem,
+  CutCornerButton, InfoBox, SocialIcons, TrophyCount, MenuItem,
   SectionHeader, SettingsRow, Slideshow, SubOptionRow,
 } from '../components';
 import {
@@ -144,7 +144,7 @@ export function HomeScreen(ctx: Ctx) {
         label="Latest"
         items={[
           {
-            label: 'Ember: An XR helmet system for firefighters',
+            label: 'Ember: Award winning XR helmet system for firefighters',
             img: MEDIA.latest ? { src: MEDIA.latest, alt: 'Ember team' } : undefined,
             onOpen: () => go(openProject('ember', s.projTab)),
           },
@@ -414,7 +414,6 @@ export function ProfileScreen({ s, go }: Ctx) {
               <span className="m-pstat__value"><CountUp value={st.value} /></span>
               <span className="m-pstat__label">{st.label}</span>
               <span className="m-pstat__caption">{st.caption}</span>
-              <Meter lit={st.meter} />
             </div>
           ))}
         </div>
@@ -427,7 +426,7 @@ export function ProfileScreen({ s, go }: Ctx) {
           </div>
         </div>
         <div className="m-stack6">
-          <SectionHeader>FILE</SectionHeader>
+          <SectionHeader>SUMMARY</SectionHeader>
           <div>{p.facts.map(([k, v]) => <SettingsRow key={k} label={k} value={v} className="m-fact" />)}</div>
         </div>
         <div className="m-stack6">
@@ -542,7 +541,7 @@ export function ContactScreen({ s, set }: Ctx) {
                 name={f.key}
                 type={f.type}
                 autoComplete={f.auto}
-                placeholder="-"
+                placeholder={f.key === 'message' ? 'Hi Taimoor, ...' : '-'}
                 value={form[f.key]}
                 onFocus={() => set({ contactIdx: LINKS.length + j })}
                 onChange={(e) => setForm((v) => ({ ...v, [f.key]: e.target.value }))}

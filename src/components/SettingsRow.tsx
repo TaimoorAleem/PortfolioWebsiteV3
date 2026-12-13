@@ -1,5 +1,6 @@
 import type { KeyboardEvent, ReactNode } from 'react';
 import { cls } from './cls';
+import { pointerHover } from '../shared/hover';
 
 interface SettingsRowProps {
   label: string;
@@ -43,13 +44,13 @@ export function SettingsRow({ label, value, selected, state, size = 'sm', gold, 
   if (href) {
     const external = /^https?:/.test(href);
     return (
-      <a className={classes} data-state={state} href={href} onClick={onClick} onMouseEnter={onHover} target={external ? '_blank' : undefined} rel={external ? 'noreferrer' : undefined}>
+      <a className={classes} data-state={state} href={href} onClick={onClick} onMouseEnter={pointerHover(onHover)} target={external ? '_blank' : undefined} rel={external ? 'noreferrer' : undefined}>
         {labelEl}{leader}{valueEl}
       </a>
     );
   }
   if (children) {
-    return <label className={classes} data-state={state} onClick={onClick} onMouseEnter={onHover}>{labelEl}{leader}{valueEl}</label>;
+    return <label className={classes} data-state={state} onClick={onClick} onMouseEnter={pointerHover(onHover)}>{labelEl}{leader}{valueEl}</label>;
   }
   // Nothing to do on click: a plain read-only row (no pointer, no hover, square corners).
   if (!onClick && !onPrev && !onNext && !onHover) {
@@ -61,7 +62,7 @@ export function SettingsRow({ label, value, selected, state, size = 'sm', gold, 
     if (selected && e.key === 'ArrowRight') onNext?.();
   };
   return (
-    <div className={classes} data-state={state} role="button" tabIndex={0} aria-pressed={selected} onClick={onClick} onMouseEnter={onHover} onKeyDown={onKey}>
+    <div className={classes} data-state={state} role="button" tabIndex={0} aria-pressed={selected} onClick={onClick} onMouseEnter={pointerHover(onHover)} onKeyDown={onKey}>
       {labelEl}{leader}{valueEl}
     </div>
   );

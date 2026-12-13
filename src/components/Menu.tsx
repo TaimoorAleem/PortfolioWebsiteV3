@@ -1,5 +1,6 @@
 import { cls } from './cls';
 import { NewBadge } from './Primitives';
+import { pointerHover } from '../shared/hover';
 
 interface MenuItemProps {
   label: string;
@@ -23,7 +24,7 @@ export function MenuItem({ label, focused, special, disabled, isNew, size = 'lg'
       disabled={disabled}
       aria-current={focused ? 'true' : undefined}
       onClick={onClick}
-      onMouseEnter={onMouseEnter}
+      onMouseEnter={pointerHover(onMouseEnter)}
     >
       <span>{label}</span>
       {isNew && <NewBadge />}

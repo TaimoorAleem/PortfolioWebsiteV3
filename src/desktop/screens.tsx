@@ -1,6 +1,7 @@
 import { useEffect, useRef, type CSSProperties, type MouseEvent } from 'react';
+import { pointerHover } from '../shared/hover';
 import {
-  CutCornerButton, Meter, SocialIcons, TrophyCount, MenuItem, SettingsRow, Slideshow,
+  CutCornerButton, SocialIcons, TrophyCount, MenuItem, SettingsRow, Slideshow,
   SubOptionRow,
 } from '../components';
 import {
@@ -30,7 +31,7 @@ export interface DCtx {
 export const FIELDS = [
   { key: 'name', label: 'Name', ph: 'Your name', type: 'text' },
   { key: 'email', label: 'Email', ph: 'you@company.com', type: 'email' },
-  { key: 'message', label: 'Message', ph: 'A few lines is plenty', type: 'text' },
+  { key: 'message', label: 'Message', ph: 'Hi Taimoor, ...', type: 'text' },
 ] as const;
 export type FormKey = (typeof FIELDS)[number]['key'];
 
@@ -110,7 +111,7 @@ export function DHome({ s, set, activate, go }: DCtx) {
         label="Latest"
         items={[
           {
-            label: 'Ember: An XR helmet system for firefighters',
+            label: 'Ember: Award winning XR helmet system for firefighters',
             img: MEDIA.latest ? { src: MEDIA.latest, alt: 'Ember team' } : undefined,
             onOpen: () => go(openProjectPatch('ember', s.projTab)),
           },
@@ -163,7 +164,7 @@ export function DProjects({ s, set, go }: DCtx) {
                 <button
                   type="button"
                   className={i === pi ? 'btn-reset w-index__row is-on' : 'btn-reset w-index__row'}
-                  onMouseEnter={() => { if (i !== pi) set({ projIdx: i, slideIdx: 0 }); }}
+                  onMouseEnter={pointerHover(() => { if (i !== pi) set({ projIdx: i, slideIdx: 0 }); })}
                   onClick={() => set({ projIdx: i, slideIdx: 0 })}
                 >
                   <span className="w-index__num">{String(i + 1).padStart(2, '0')}</span>
@@ -236,7 +237,7 @@ function DChapters({ set, go, list, idx, tab }: DCtx & { list: Chapter[]; idx: n
               <button
                 type="button"
                 className={i === idx ? 'btn-reset w-index__row is-on' : 'btn-reset w-index__row'}
-                onMouseEnter={() => { if (i !== idx) pick(i); }}
+                onMouseEnter={pointerHover(() => { if (i !== idx) pick(i); })}
                 onClick={() => pick(i)}
               >
                 <span className="w-index__node" aria-hidden>{i === idx ? '@' : 'o'}</span>
@@ -308,7 +309,7 @@ export function DAwards({ s, set, go }: DCtx) {
                 key={`${a.event}-${a.result}`}
                 className={`d-award${open ? ' is-open' : ''}${a.highlight ? ' is-top' : ''}`}
                 tabIndex={0}
-                onMouseEnter={() => set({ awardIdx: i })}
+                onMouseEnter={pointerHover(() => set({ awardIdx: i }))}
                 onFocus={() => set({ awardIdx: i })}
               >
                 <div className="d-award__main">
@@ -444,7 +445,6 @@ export function DProfile({ s, go }: DCtx) {
               <span className="d-pstat__value"><CountUp value={st.value} /></span>
               <span className="d-pstat__label">{st.label}</span>
               <span className="d-pstat__caption">{st.caption}</span>
-              <Meter lit={st.meter} />
             </div>
           ))}
         </div>
@@ -517,7 +517,7 @@ export function DBlogs({ s, set, go }: DCtx) {
               <button
                 type="button"
                 className={i === s.blogIdx ? 'btn-reset w-index__row is-on' : 'btn-reset w-index__row'}
-                onMouseEnter={() => { if (i !== s.blogIdx) set({ blogIdx: i }); }}
+                onMouseEnter={pointerHover(() => { if (i !== s.blogIdx) set({ blogIdx: i }); })}
                 onClick={() => set({ blogIdx: i })}
               >
                 <span className="w-index__num">{String(i + 1).padStart(2, '0')}</span>
@@ -588,7 +588,7 @@ export function DContact({ s, set, send, form, setField }: DCtx) {
                 className="settings-row__input"
                 name={f.key}
                 type={f.type}
-                placeholder={s.contactIdx === n + j ? f.ph : '-'}
+                placeholder={s.contactIdx === n + j || f.key === 'message' ? f.ph : '-'}
                 value={form[f.key]}
                 onFocus={() => set({ contactIdx: n + j })}
                 onChange={(e) => setField(f.key, e.target.value)}
@@ -598,7 +598,7 @@ export function DContact({ s, set, send, form, setField }: DCtx) {
           <button
             type="submit"
             className={`btn-reset d-send${s.contactIdx === n + FIELDS.length ? ' is-selected' : ''}`}
-            onMouseEnter={() => set({ contactIdx: n + FIELDS.length })}
+            onMouseEnter={pointerHover(() => set({ contactIdx: n + FIELDS.length }))}
           >
             SEND TRANSMISSION
           </button>

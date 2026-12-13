@@ -1,18 +1,19 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
-import { AWARDS, LEADERSHIP, PROJECTS } from '../data';
+import { BLOGS, LEADERSHIP, PROJECTS } from '../data';
 import { Scramble } from './fx';
 import { restSphere } from './SphereViz';
+import { markBootSeen } from './bootOnce';
 
 /**
- * The boot screen, shown once per session, and the way in.
+ * The boot screen, shown on every page load (a refresh too), and the way in.
  *
  * A short log comes in a line every half second, each resolving out of scrambled glyphs (the same
  * effect as the page titles), built from the site's real numbers:
  *   > mounting projects ........ 8
- *   > loading honours .......... 10
+ *   > fetching blogs ........... 2
  *   > syncing events ........... 21
- *   > calibrating current ...... ok
+ *   > calibrating currents ..... ok
  * around it, ASCII glyphs float across the screen. It stays until the visitor clicks (or taps,
  * or presses a key): the screen clears onto the home page and the glyphs build the sphere in
  * the page's top-right corner. The page's own sphere (SphereViz.tsx) is hidden until then. Each
@@ -54,9 +55,9 @@ export function Boot({ onDone, phone = false }: { onDone: () => void; phone?: bo
     const events = LEADERSHIP.reduce((n, c) => n + (c.events?.length ?? 0), 0);
     return [
       ['mounting projects', String(PROJECTS.length)],
-      ['loading honours', String(AWARDS.length)],
+      ['fetching blogs', String(BLOGS.length)],
       ['syncing events', String(events)],
-      ['calibrating current', 'ok'],
+      ['calibrating currents', 'ok'],
     ] as const;
   }, []);
 
@@ -268,8 +269,8 @@ export function Boot({ onDone, phone = false }: { onDone: () => void; phone?: bo
     return () => {
       timers.forEach((t) => window.clearTimeout(t));
       window.removeEventListener('keydown', onKey);
-      // Seen once this session, however it ended.
-      try { sessionStorage.setItem('ta_booted', '1'); } catch { /* storage blocked */ }
+      // Seen for this page load, however it ended.
+      markBootSeen();
     };
   }, [lines]);
 

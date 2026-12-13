@@ -1,4 +1,5 @@
 import { useState, type CSSProperties } from 'react';
+import { pointerHover } from './hover';
 import { Diamond, Trophy } from '../components';
 import { AWARDS, projectAwards, type Award, type Figure } from '../data';
 import { CountUp, Scramble } from './fx';
@@ -44,7 +45,7 @@ export function Highlights({ items, label }: { items: [string, string][]; label:
             role="tab"
             aria-selected={k === i}
             className={k === i ? 'btn-reset w-chip is-on' : 'btn-reset w-chip'}
-            onMouseEnter={() => setCur(k)}
+            onMouseEnter={pointerHover(() => setCur(k))}
             onFocus={() => setCur(k)}
             onClick={() => setCur(k)}
           >

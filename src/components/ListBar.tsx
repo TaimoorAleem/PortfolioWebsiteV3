@@ -1,5 +1,6 @@
 import { forwardRef, type CSSProperties, type ReactNode } from 'react';
 import { cls } from './cls';
+import { pointerHover } from '../shared/hover';
 
 interface ListBarProps {
   label: string;
@@ -30,7 +31,7 @@ export const ListBar = forwardRef<HTMLButtonElement, ListBarProps>(function List
       disabled={disabled}
       aria-pressed={selected}
       onClick={onClick}
-      onMouseEnter={onMouseEnter}
+      onMouseEnter={pointerHover(onMouseEnter)}
     >
       {/* The marker column is two cells wide on every row, so selection
           changes a row's colour and never its position. */}

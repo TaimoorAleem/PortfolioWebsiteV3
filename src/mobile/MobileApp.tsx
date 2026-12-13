@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { MobilePromptBar } from '../components';
 import { mobileGlows } from '../theme/glowLayout';
 import { Boot } from '../shared/Boot';
+import { bootSeen } from '../shared/bootOnce';
 import { VortexBackdrop } from '../shared/VortexBackdrop';
 import { Sphere } from '../components/PlayerTag';
 import { startBackgroundAudio } from '../shared/backgroundAudio';
@@ -47,12 +48,8 @@ export function MobileApp({ routing = true, boot = routing, initial }: MobileApp
   });
   const [phase, setPhase] = useState<Phase>('in');
   const [loading, setLoading] = useState(() => {
-    if (!boot || reducedMotion()) return false;
-    try {
-      // Only read here: the boot screen marks itself seen when it ends (React may run this twice).
-      if (sessionStorage.getItem('ta_booted') === '1') return false;
-    } catch { /* storage blocked: still show it once */ }
-    return true;
+    // Every page load (a refresh too) opens on the boot screen; once per load.
+    return !!boot && !reducedMotion() && !bootSeen();
   });
 
   const stateRef = useRef(s);

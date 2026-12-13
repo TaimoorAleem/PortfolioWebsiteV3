@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from 're
 import { PlayerBlock, PromptBar, type Prompt } from '../components';
 import { desktopGlows } from '../theme/glowLayout';
 import { Boot } from '../shared/Boot';
+import { bootSeen } from '../shared/bootOnce';
 import { VortexBackdrop } from '../shared/VortexBackdrop';
 import { NowPlaying } from '../shared/NowPlaying';
 import { startBackgroundAudio } from '../shared/backgroundAudio';
@@ -38,12 +39,9 @@ export function DesktopApp({ grain = true, bootScreen = true }: { grain?: boolea
   const [form, setForm] = useState(EMPTY_FORM);
   const [sent, setSent] = useState(false);
   const [loading, setLoading] = useState(() => {
-    if (!bootScreen || reducedMotion()) return false;
-    try {
-      // Only read here: the boot screen marks itself seen when it ends (React may run this twice).
-      if (sessionStorage.getItem('ta_booted') === '1') return false;
-    } catch { /* storage blocked */ }
-    return true;
+    // Every page load (a refresh too) opens on the boot screen; once per load, so switching
+    // between the desktop and phone layouts doesn't bring it back.
+    return !!bootScreen && !reducedMotion() && !bootSeen();
   });
 
   const ref = useRef(s);
