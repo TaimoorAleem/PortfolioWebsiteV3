@@ -138,7 +138,7 @@
 a.w-events__name:hover { color: var(--c-gold); }
 
 /* -------------------------------------------------------------- gallery */
-.w-main > .w-gallery { margin-top: auto; }
+.w-main > .w-gallery { margin-top: auto; }  /* (now inside .gal: see the end of this file) */
 .w-gallery { flex: none; }
 
 /* ======================================================== phones: .w-m */
@@ -298,3 +298,25 @@ a.w-name--post:hover { color: var(--c-gold); }
 /* Profile links: [ mark ], the mark in the text's colour, a space inside each bracket. */
 .social__btn { gap: 0.45em; }
 .social__mark { width: 13px; height: 13px; fill: currentColor; display: block; }
+
+/* Galleries: the strip scrolls by wheel, mouse drag, touch and the < > arrows; no scrollbar.
+   The arrows sit over the strip's ends, each only while there is more that way. */
+.gal { position: relative; flex: none; min-width: 0; max-width: 100%; }
+.w-main > .gal { margin-top: auto; }
+.gal .w-gallery { scrollbar-width: none; cursor: grab; user-select: none; }
+.gal .w-gallery::-webkit-scrollbar { display: none; }
+.gal .w-gallery.is-dragging { cursor: grabbing; scroll-snap-type: none; }
+.gal .w-gallery.is-dragging .gallery__thumb { pointer-events: none; }
+.gal .w-gallery img { -webkit-user-drag: none; }
+.gal__arrow {
+  position: absolute; top: 50%; translate: 0 -50%; z-index: 2;
+  width: 26px; height: 26px; display: grid; place-items: center;
+  font-family: var(--f-ui); font-size: 13px; font-weight: 700; line-height: 1; color: var(--c-amber);
+  background: color-mix(in srgb, var(--c-page) 82%, transparent);
+  border: 1px dotted color-mix(in srgb, var(--c-amber) 55%, transparent);
+  opacity: 0; pointer-events: none; transition: opacity 160ms ease, color 160ms ease, border-color 160ms ease;
+}
+.gal__arrow--back { left: 6px; }
+.gal__arrow--on { right: 6px; }
+.gal__arrow.is-on { opacity: 1; pointer-events: auto; cursor: pointer; }
+.gal__arrow:hover, .gal__arrow:focus-visible { color: var(--c-gold); border-style: solid; border-color: var(--c-gold); }
