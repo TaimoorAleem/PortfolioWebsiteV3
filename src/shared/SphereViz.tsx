@@ -208,11 +208,13 @@ export const driveSphere = (map: MusicMap | null, t: number, heardTo: number, ga
   if (pitchTo >= 0) s.pitch = pitchTo;
   // Switched off until the music plays; coming on slowly through the intro; lit on the first
   // beat. Paused, it goes off again (in about half the time the rest of the picture takes).
+  // Through the fade-out at the end of the track it goes off with the music, back to grey.
   let powerTo = 0;
   if (t >= 0 && gain > 0) {
     const beatAt = map && map.kick.t.length ? map.kick.t[0] : BEAT_AT;
     const k = clamp01(t / beatAt);
-    powerTo = (t >= beatAt ? 1 : POWER_INTRO * k * k * (3 - 2 * k)) * clamp01(2 * gain - 1);
+    const left = map ? channelAt(map.level, map.rate, t) : 1;   // how loud the music still is (1 until the fade)
+    powerTo = (t >= beatAt ? left : POWER_INTRO * k * k * (3 - 2 * k)) * clamp01(2 * gain - 1);
   }
   s.power = ease(s.power, powerTo, dt, 0.03);
   if (s.power < 0.004) s.power = 0;
