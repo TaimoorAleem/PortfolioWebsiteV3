@@ -13,7 +13,7 @@
  */
 
 const SRC = '/visualizer.bin';
-const MAGIC = 0x355a4956;            // "VIZ5"
+const MAGIC = 0x365a4956;            // "VIZ6"
 /** The background draws this many frames to the beat, in step with the music. */
 export const FRAMES_PER_BEAT = 8;
 /** Frames a second before the map has loaded (the music's own rate is all but the same). */
@@ -39,8 +39,11 @@ export interface MusicMap {
   readonly kick: { readonly t: Float32Array; readonly s: Uint8Array };
   /** Pulses of the laser synth: start, how far it stands out of the mix (0..255), length in units of 4 ms. */
   readonly laser: { readonly t: Float32Array; readonly s: Uint8Array; readonly len: Uint8Array };
-  /** The tune's notes: when each starts, and where the band sits for it (0 low on the sphere .. 255 high; higher pitch, higher). */
-  readonly note: { readonly t: Float32Array; readonly h: Uint8Array };
+  /**
+   * The tune's notes: when each starts, where the band sits for it (0 low on the sphere .. 255
+   * high; higher pitch, higher), and how long the band takes to get there, in units of 4 ms.
+   */
+  readonly note: { readonly t: Float32Array; readonly h: Uint8Array; readonly glide: Uint8Array };
   /** The sphere's colour: 0 cool silver .. about 50 a gentle warmth .. 115 warm amber .. 255 molten gold. */
   readonly heat: Curve;
   /** How deep the loop's twisting has got, 0..255. */
@@ -106,7 +109,7 @@ const parse = (buf: ArrayBuffer): MusicMap | null => {
   const f = [0, 1, 2, 3, 4, 5, 6].map((i) => head.getFloat32(32 + i * 4, true));
   const [first, period, duration, loopStart, loopEnd, loopPeriod, rate] = f;
   const events = kicks + lasers + notes + heats + twists;
-  if (buf.byteLength !== HEAD + events * 5 + lasers + darks * 8 + frames * 5 || !(period > 0.1) || !(rate > 1)) return null;
+  if (buf.byteLength !== HEAD + events * 5 + lasers + notes + darks * 8 + frames * 5 || !(period > 0.1) || !(rate > 1)) return null;
   let at = HEAD;
   const times = (count: number) => {
     const t = new Float32Array(count);
@@ -118,7 +121,7 @@ const parse = (buf: ArrayBuffer): MusicMap | null => {
   const bytes = (count: number) => { const b = new Uint8Array(buf, at, count); at += count; return b; };
   const kick = { t: kickT, s: bytes(kicks) };
   const laser = { t: laserT, s: bytes(lasers), len: bytes(lasers) };
-  const note = { t: noteT, h: bytes(notes) };
+  const note = { t: noteT, h: bytes(notes), glide: bytes(notes) };
   const heat = { t: heatT, v: bytes(heats) }, twist = { t: twistT, v: bytes(twists) };
   const full = bytes(frames), hum = bytes(frames), wave = bytes(frames), band = bytes(frames), level = bytes(frames);
 

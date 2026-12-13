@@ -12,7 +12,7 @@ import { channelAt, curveAt, lastAtOrBefore, type MusicMap } from './beatMap';
  * map of the track (beatMap.ts) by the track's position:
  *
  * - the tune: a bright band round the sphere that sits higher the higher the tune's note and
- *   moves with every note, as it sounds. The tune is whichever line is on top (the map says
+ *   glides to each new note as it sounds (quick in the riffs). The tune is whichever line is on top (the map says
  *   where the band sits for each note): the bass line, every note of the riff at the drops, the
  *   chords' lowest voice in the break, their quick two-note figure in the second part, and the
  *   deep humming layer's tune over the stuck record. The band glows as strongly as the hum (the
@@ -78,7 +78,6 @@ const BAND_LOW = 0.66;        // and at the bottom: the notes the song uses come
 const BAND_BOW = 0.14;        // the band sags this much at the middle, like a ring seen from above
 const BAND_WIDTH = 0.19;      // half-width, radii
 const BAND_GAIN = 0.5;        // brightness it adds at the hum's full strength
-const BAND_EASE = 0.035;      // s: the band glides to a new note with this time constant
 const RING_TIME = 0.5;        // s: a laser ring's life
 const RING_REACH = 1.05;      // radii it travels beyond the rim
 const RING_WIDTH = 0.085;     // half-width, radii, of the shortest pulse's ring
@@ -142,7 +141,6 @@ const now = {
   t: -1,                        // the track's clock
   seethe: 0,                    // a counter that steps a few times a beat, for molten gold's flicker
 };
-let humming = false;
 let map_: MusicMap | null = null;   // the map in use (the laser rings are read from it while drawing)
 // What the sphere has given off since the current last asked: the most of each.
 const out = { burst: 0, glow: 0, heat: 0 };
@@ -178,8 +176,13 @@ export const driveSphere = (map: MusicMap | null, t: number, heardTo: number, ga
     if (k >= 0) s.kick = (0.4 + 0.6 * (map.kick.s[k] / 255)) * pulse(t - map.kick.t[k], KICK_RISE, KICK_FALL);
     s.ringTop = lastAtOrBefore(map.laser.t, upTo);
     if (t - upTo < 0.25) {
+      // The band glides from the note before to this one, in the time the map gives the note.
       const n = lastAtOrBefore(map.note.t, upTo);
-      if (n >= 0) pitchTo = map.note.h[n] / 255;
+      if (n >= 0) {
+        const to = map.note.h[n] / 255, from = n > 0 ? map.note.h[n - 1] / 255 : to;
+        const k = clamp01((upTo - map.note.t[n]) / (map.note.glide[n] * 0.004));
+        pitchTo = from + (to - from) * k * k * (3 - 2 * k);
+      }
       humTo = channelAt(map.hum, map.rate, upTo);
       bandTo = channelAt(map.band, map.rate, upTo);
       fullTo = channelAt(map.full, map.rate, upTo);
@@ -194,9 +197,7 @@ export const driveSphere = (map: MusicMap | null, t: number, heardTo: number, ga
       s.seethe = Math.floor((upTo - map.first) / (map.period * 0.1875));
     }
   }
-  // The band starts on the tune's note; after that it glides from note to note.
-  if (pitchTo >= 0) { s.pitch = humming ? ease(s.pitch, pitchTo, dt, BAND_EASE) : pitchTo; humming = true; }
-  else if (s.hum < 0.02) humming = false;
+  if (pitchTo >= 0) s.pitch = pitchTo;
   s.hum = ease(s.hum, humTo, dt, 0.1);
   s.band = ease(s.band, bandTo, dt, 0.1);
   s.full = ease(s.full, fullTo, dt, 0.03);

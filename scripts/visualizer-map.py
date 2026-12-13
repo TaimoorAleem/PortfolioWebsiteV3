@@ -54,8 +54,11 @@ What is found, and how
            through the song), cut into notes a semitone apart, each change timed on the sound's
            own onset. Over it in two places: the chords' quick two-note figure in the second
            part (D sharp / F sharp, the loudest partial at 270-500 Hz), and the deep humming
-           layer's tune over the loop (a single low voice, 58-118 Hz). Higher pitch, higher
-           band; each part of the song spreads its notes over the band's whole travel.
+           layer's tune over the loop (a single low voice, 58-118 Hz). Outside the riffs only
+           the line's sustained movement is kept (a note under 0.4 s is an articulation, not
+           the line moving) and the band glides from note to note. Higher pitch, higher band:
+           in each part of the song a straight line in pitch from its lowest note to its
+           highest, over the band's whole travel.
   fullness How many of the layers are playing: the level of five bands (35-120, 120-400,
            400-2000, 2000-6000, 6000-14000 Hz), each against its usual level over a 26-30 dB
            range, weighted toward what the site track still plays. Loudness itself hardly moves
@@ -85,13 +88,14 @@ What is found, and how
            10 dB down), 1 everywhere else: the current behind the sphere dims to black with it.
 
 File layout (little-endian), see src/shared/beatMap.ts:
-  u32 'VIZ5', u32 kicks, u32 lasers, u32 notes, u32 heat points, u32 twist points, u32 frames,
+  u32 'VIZ6', u32 kicks, u32 lasers, u32 notes, u32 heat points, u32 twist points, u32 frames,
   u32 black spans,
   f32 first beat, f32 beat period, f32 track seconds, f32 loop start, f32 loop end,
   f32 loop period, f32 frames a second,
   f32 times of: kicks, lasers, notes, heat points, twist points, black spans' starts, their ends,
   u8: kick strengths, laser strengths, laser lengths (units of 4 ms), the band's height for
-  each note (0 low on the sphere .. 255 high), heat values, twist values,
+  each note (0 low on the sphere .. 255 high), the time it takes to get there (units of 4 ms),
+  heat values, twist values,
   u8 per frame: fullness, hum strength, wave (128 = level, lower = a dip), the band's strength,
   the fade-out's level.
 """
@@ -804,10 +808,9 @@ deep_tune = np.c_[deep[:, 0], np.r_[deep[1:, 0], DEEP[1]], np.round(deep[:, 1])]
 deep_tune = deep_tune[np.r_[True, np.diff(deep_tune[:, 2]) != 0]]
 deep_tune[:-1, 1] = deep_tune[1:, 0]
 
-# Which line is on top where: the parts of the song. Each has its own notes spread over the
-# band's whole travel: higher pitch, higher on the sphere, always. A part's notes are placed
-# half by their pitch (a straight line from its lowest to its highest) and half by how much of
-# the part lies below them, so the few notes a tune lives on stand well apart.
+# Which line is on top where: the parts of the song. Each uses the band's whole travel: its
+# lowest note at the bottom, its highest at the top, the rest by their pitch on a straight line
+# between (a semitone is a small move, a fourth a big one).
 bass_back = mt[np.argmax((mt > BREAK[0] + 2) & ~no_bass)]    # the break's chords alone, then the bass again
 tw_from = DEEP[1] - 1.0                                      # the deep layer's tune ends; the twisting starts
 deep_from = deep[1, 0] if len(deep) > 1 and deep[0, 1] == 12.0 else deep_on   # its first note of its own
@@ -825,39 +828,89 @@ def cut(notes_, a, b):
     return c
 
 
-pieces = []                                                 # (start, end, note, part)
+def sustained(c, least):
+    """The line without its quick turns: a note shorter than `least` is not felt as the line
+    moving. One that goes back where it came from (a bass pop, an ornament) is given to the
+    note it interrupts; one on the way somewhere is given to the note before it."""
+    c = [list(r) for r in c]
+    while len(c) > 1:
+        d = [r[1] - r[0] for r in c]
+        i = int(np.argmin(d))
+        if d[i] >= least:
+            break
+        if i == 0:
+            c[1][0] = c[0][0]
+        else:
+            c[i - 1][1] = c[i][1]
+        del c[i]
+        j = 1
+        while j < len(c):                                   # the same note on both sides: one note
+            if c[j][2] == c[j - 1][2]:
+                c[j - 1][1] = c[j][1]
+                del c[j]
+            else:
+                j += 1
+    return np.array(c, float).reshape(-1, 3)
+
+
+# Outside the riffs the band follows the line as it is felt to move: about a change to the
+# chord, sometimes to the beat, gliding from note to note; not every articulation of the bass.
+# In the riffs every note counts, and the band is quick.
+LEAST, LEAST_OWN = 0.4, 0.3                                 # s: the low line; the figure and the deep layer's tune
+GLIDE, GLIDE_RIFF, GLIDE_OVER = 0.16, 0.06, 0.3             # s: from note to note; in the riffs; from one line's scale to another's
+RIFFS = (DROP2, RIFF_BACK)                                  # the parts that start here
+pieces = []                                                 # (start, end, note, part, glide)
+
+
+def piece(c, part, least, glide, first=None):
+    if not len(c):
+        return
+    if least:
+        c = sustained(c, least)
+    g = np.full(len(c), glide)
+    if first:
+        g[0] = first
+    pieces.append(np.c_[c, np.full(len(c), part), g])
+
+
 for k, (a, b) in enumerate(zip(EDGES[:-1], EDGES[1:])):
     if a == deep_from:
-        pieces.append(np.c_[cut(deep_tune, a, b), np.full(len(cut(deep_tune, a, b)), k)])
+        piece(cut(deep_tune, a, b), k, LEAST_OWN, GLIDE)
         continue
+    riff = a in RIFFS
     at = a
+    over = None
     for s0, s1 in [sp for sp in spans if a <= sp[0] < b]:   # the figure's spans, the low line between them
         if s0 > at:
-            c = cut(tune, at, s0)
-            pieces.append(np.c_[c, np.full(len(c), k)])
-        c = cut(figure, s0, s1)
-        pieces.append(np.c_[c, np.full(len(c), 100)])
-        at = s1
-    c = cut(tune, at, b)
-    pieces.append(np.c_[c, np.full(len(c), k)])
+            piece(cut(tune, at, s0), k, LEAST, GLIDE, over)
+        piece(cut(figure, s0, s1), 100, LEAST_OWN, GLIDE, GLIDE_OVER)
+        at, over = s1, GLIDE_OVER
+    piece(cut(tune, at, b), k, 0 if riff else LEAST, GLIDE_RIFF if riff else GLIDE, over)
 line = np.concatenate(pieces)
 line_h = np.zeros(len(line))
-print('the band\'s height for each note, by part:')
+print('the band\'s height for each note, by part (a straight line in pitch from the part\'s lowest note to its highest):')
 for k in np.unique(line[:, 3]):
     m = line[:, 3] == k
     dur = line[m, 1] - line[m, 0]
     u = np.unique(line[m, 2])
     w = np.array([dur[line[m, 2] == v].sum() for v in u])
-    keep = w >= min(w.max(), max(0.6, 0.004 * w.sum()))      # the notes really used
+    keep = w >= min(w.max(), 0.6)                            # the notes really used (a stray moment does not set the scale)
     lo, hi = u[keep].min(), u[keep].max()
-    place = 0.5 * np.clip((u - lo) / max(1, hi - lo), 0, 1) + 0.5 * (np.cumsum(w) - w / 2) / w.sum()
-    place = np.clip((place - place[keep].min()) / max(1e-6, place[keep].max() - place[keep].min()), 0, 1)
-    line_h[m] = np.interp(line[m, 2], u, place)
-    print('   %s %s-%s: %s' % ('the figure' if k == 100 else 'part', mmss(line[m, 0].min()), mmss(line[m, 1].max()), ' '.join('%s %.0f s > %.2f' % (note_name(v), ww, pl) for v, ww, pl in zip(u, w, place))))
-notes = np.c_[line[:, 0], 0.03 + 0.94 * line_h]
+    line_h[m] = np.clip((line[m, 2] - lo) / max(1, hi - lo), 0, 1)
+    print('   %s %s-%s, %d notes: %s' % ('the figure' if k == 100 else 'part', mmss(line[m, 0].min()), mmss(line[m, 1].max()), m.sum(),
+                                        ' '.join('%s %.0f s > %.2f' % (note_name(v), ww, np.clip((v - lo) / max(1, hi - lo), 0, 1)) for v, ww in zip(u, w))))
+# Where there is no band (the loop before the deep layer, and the twisting) it stays where it
+# was, and it is in place at once when it shows again.
+for i in range(1, len(line)):
+    if LOOP_START - 0.01 <= line[i, 0] < deep_from - 0.01 or tw_from - 0.01 <= line[i, 0] < DROP1 - 0.01:
+        line_h[i] = line_h[i - 1]
+    elif abs(line[i, 0] - deep_from) < 0.01 or abs(line[i, 0] - DROP1) < 0.01:
+        line[i, 4] = 0.004
+notes = np.c_[line[:, 0], 0.06 + 0.88 * line_h]
 notes[0, 0] = 0.0
 keep = np.r_[True, np.abs(np.diff(notes[:, 1])) > 1e-6]
 notes, line = notes[keep], line[keep]
+glides = line[:, 4]
 assert np.all(np.diff(notes[:, 0]) > 0)
 
 # The band's strength is the hum's. Through the stuck record there is a band only over the deep
@@ -893,13 +946,13 @@ full[hold_from:] = np.maximum(full[hold_from:], full[max(0, hold_from - 3 * FR):
 # ---- write ------------------------------------------------------------------------------
 fullness = np.interp(ft, gt, full)
 u8 = lambda v: np.clip(np.round(np.asarray(v) * 255), 0, 255).astype(np.uint8)
-out = struct.pack('<4s7I7f', b'VIZ5', len(kicks), len(lasers), len(notes), len(heat_pts), len(twist_pts), frames, len(dark),
+out = struct.pack('<4s7I7f', b'VIZ6', len(kicks), len(lasers), len(notes), len(heat_pts), len(twist_pts), frames, len(dark),
                   FIRST, PERIOD, DUR, LOOP_START, LOOP_END, LOOP_PERIOD, RATE)
 for arr in (kicks[:, 0], lasers[:, 0], notes[:, 0], heat_pts[:, 0], twist_pts[:, 0], dark[:, 0], dark[:, 1]):
     out += arr.astype('<f4').tobytes()
 out += u8(kicks[:, 1]).tobytes() + u8(lasers[:, 1]).tobytes()
 out += np.clip(np.round(lasers[:, 2] / 0.004), 1, 255).astype(np.uint8).tobytes()
-out += u8(notes[:, 1]).tobytes() + u8(heat_pts[:, 1]).tobytes() + u8(twist_pts[:, 1]).tobytes()
+out += u8(notes[:, 1]).tobytes() + np.clip(np.round(glides / 0.004), 1, 255).astype(np.uint8).tobytes() + u8(heat_pts[:, 1]).tobytes() + u8(twist_pts[:, 1]).tobytes()
 out += u8(fullness).tobytes() + u8(hum).tobytes()
 out += np.clip(np.round(128 + 127 * wave), 0, 255).astype(np.uint8).tobytes()
 out += u8(band_strength).tobytes() + u8(level).tobytes()
@@ -924,7 +977,7 @@ print('band moves    2:03-2:24:', ' '.join('%s>%.2f' % (mmss(c), h) for c, h in 
 print('band moves    4:45-5:20:', ' '.join('%s>%.2f' % (mmss(c), h) for c, h in notes[(notes[:, 0] > 285) & (notes[:, 0] < 320)]))
 
 if plots:
-    np.save(plots / 'melody-line.npy', np.c_[line, notes[:, 1]])     # start, end, semitones above A1, part, band height
+    np.save(plots / 'melody-line.npy', np.c_[line[:, :4], notes[:, 1], line[:, 4]])     # start, end, semitones above A1, part, band height, glide
     np.savez(plots / 'hum.npz', **cand_dump, changes=changes, how_new=how_new[1:], notes=notes, line=line, kicks=kicks, lasers=lasers)
     import matplotlib
     matplotlib.use('Agg')
