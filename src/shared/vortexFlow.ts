@@ -36,10 +36,12 @@ const hash = (n: number) => {
  * for where the rows are squeezed closer than the picture's grain, so the line is not lost.
  */
 export const streak = (x: number, y: number, steps: number, spread = 0) => {
+  // Line centres sit half a spacing either side of the sphere's middle and every RAKE cells
+  // beyond, so the lines on its two sides mirror each other.
   const f = y - BODY_Y + RAKE / 2;
-  const k = Math.floor(f / RAKE);
+  const k = Math.round(f / RAKE);
   // Lines are two cells wide, soft-edged over one more.
-  const cover = 1.5 + spread - Math.abs(f - k * RAKE - 1);
+  const cover = 1.5 + spread - Math.abs(f - k * RAKE);
   if (cover <= 0) return 0;
   const period = (28 + 28 * hash(k)) / U0;          // steps between streak heads
   const t = (steps - x / U0) / period + hash(k + 71) * 9;
