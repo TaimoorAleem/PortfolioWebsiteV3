@@ -44,11 +44,12 @@ import { driveSphere, takeEmission } from './SphereViz';
  *   to black with it, as slowly as the sound does, and is black when the sound is gone. When
  *   the track starts again the grey current sweeps in from the corner as it did the first time.
  * - black: before each drop the picture eases down to black, fully black a second before the
- *   near-silence and held there until the drop; and all through the break (only the hum and
- *   the laser play there) it is black too: nothing but the sphere and its rings. When
- *   the kick comes back the sphere lights first; the current and the swirls then come back
- *   outward from it, a front that crosses the screen in a little over half a second, as if
- *   the sphere had let its energy go again.
+ *   near-silence and held there until the drop. When the kick comes back the sphere lights
+ *   first; the current and the swirls then come back outward from it, a front that crosses
+ *   the screen in a little over half a second, as if the sphere had let its energy go again.
+ *   All through the break (only the hum and the laser play there) the grey current goes:
+ *   only the sphere, its rings and the swirls stay. When the kick comes back the current
+ *   returns outward from the sphere in the same way.
  * - the kick: a burst of dye leaves the sphere's two flanks, and a long, soft packet of
  *   colour runs down the swirls from it, all the way to the far corner of the screen.
  * - heat: dye that left the sphere at a drop stays near the logo's red-orange and amber, with
@@ -109,16 +110,20 @@ const LINE_WIDE = 0.45;     // and where they are smeared wider than this (1 = t
 // stand in the current's way) the lines nearest it swing out round it, as they reach it.
 // Past it the swirls push the lines on each side out of their own way: the nearest line on
 // each side follows that side's edge of the swirls (loosely, smoothed along the stream), so
-// it bulges where an eddy swings out and comes back in behind it. Every line stays.
+// it bulges where an eddy swings out and comes back in behind it. Its bulges are drawn
+// larger than the eddies' own (RIPPLE), so the curve reads, but never into them.
+// Every line stays.
 const PUSH_EASE = 0.12;     // how far each frame the push eases back in where the swirls have drawn in
 const PUSH_REACH = 1.6;     // how far out the push carries, in street half-widths (at least PUSH_REACH_MIN)
 const PUSH_REACH_MIN = 12;  // grid cells
-const PUSH_BOW = BODY_D / 2 + 2;   // grid cells the sphere holds the lines off its axis, beside it and behind it
+const PUSH_BOW = (BODY_D / 2 + 2) / 2;   // grid cells the sphere holds the lines off its axis, beside it and behind it
 const BOW_AHEAD = 9;        // grid cells ahead of the sphere where the lines start to swing out round it
 const BOW_ON = 0.3;         // s the sphere's push takes to come on at the beat (and to go when it stops)
 const DYE_SEEN = 0.024;     // dye (both flanks) below which no swirl mark is drawn, before the far wake's lift
 const CLEAR = 1.5;          // grid cells the lines are always kept clear of any swirl that shows,
 const CLEAR_SPAN = 3;       // and over how many cells along the stream each side's edge is smoothed
+const RIPPLE = 2.2;         // how much larger than the swirls' own the lines' bulges are drawn,
+const RIPPLE_SPAN = 12;     // measured from their edge's run, smoothed over this many cells (twice)
 const LINE_IN = 4.5;        // grid cells off the sphere's axis the nearest lines come in (see streak)
 const LINE_HALO = 0.5;      // how far the lines dim right against the swirls' colour
 const LINE_STIR = 0.2;      // a line turned or crowded by the swirls is this much more opaque all along, so the push shows
@@ -177,6 +182,8 @@ export function VortexBackdrop() {
     // How far from the sphere's axis any swirl that shows reaches, on each side (above: +y),
     // column by column: the lines on that side are pushed out of its way and never let into it.
     const reachUp = new Float32Array(NX), reachDown = new Float32Array(NX);
+    let gridCell = 0;                             // a grid cell's size on screen (px), as last drawn
+    const curveUp = new Float32Array(NX), curveDown = new Float32Array(NX), edgeRun = new Float32Array(NX);
     const seenUp = new Float32Array(NX), seenDown = new Float32Array(NX), wakeTmp = new Float32Array(NX);
     /** The widest reach within CLEAR_SPAN, averaged over the same span: smooth along the stream
      *  and never short of the dye at any column. It widens at once and eases back in. */
@@ -193,9 +200,28 @@ export function VortexBackdrop() {
         out[x] = want > out[x] ? want : out[x] + (want - out[x]) * PUSH_EASE;
       }
     };
+    /** The line's course along one side: out round each of the swirls' bulges by RIPPLE times
+     *  as much as it stands out from the edge's general run, and never inside the edge. */
+    const bulge = (edge: Float32Array, out: Float32Array) => {
+      edgeRun.set(edge);
+      for (let pass = 0; pass < 2; pass++) {
+        wakeTmp.set(edgeRun);
+        for (let x = 0; x < NX; x++) {
+          // (Only over where there are swirls: their tip is not a bulge.)
+          let acc = 0, n = 0;
+          for (let j = Math.max(0, x - RIPPLE_SPAN); j <= Math.min(NX - 1, x + RIPPLE_SPAN); j++) if (edge[j] > 0) { acc += wakeTmp[j]; n++; }
+          edgeRun[x] = n > 0 ? acc / n : 0;
+        }
+      }
+      // (Right behind the sphere the lines just clear the swirls: the bulges grow from there.)
+      for (let x = 0; x < NX; x++) {
+        const ripple = 1 + (RIPPLE - 1) * smooth(BODY_X + 4, BODY_X + 30, x);
+        out[x] = edge[x] <= 0 ? 0 : Math.max(edge[x], edgeRun[x] + ripple * (edge[x] - edgeRun[x]));
+      }
+    };
     /** Finds how far downstream the swirls' dye has got, and where their street runs; false while they are off. */
     const measureWake = (gain: number) => {
-      if (gain <= 0) { reachUp.fill(0); reachDown.fill(0); return false; }
+      if (gain <= 0) { reachUp.fill(0); reachDown.fill(0); curveUp.fill(0); curveDown.fill(0); return false; }
       const a = flow.a, b = flow.b;
       dyeEnd = -1;
       for (let x = 0; x < NX; x++) {
@@ -205,7 +231,11 @@ export function VortexBackdrop() {
         for (let y = 1; y < NY - 1; y++) {
           const wgt = a[x + y * NX] + b[x + y * NX], off = y - BODY_Y;
           wsum += wgt;
-          if (wgt > shows) {
+          // Near the sphere the swirls are drawn fainter (see `near` in draw), so thicker dye
+          // is needed to show there.
+          const awayPx = gridCell * Math.hypot(x - BODY_X, off);
+          const near = 0.45 + 0.55 * smooth(40 * k, 260 * k, awayPx);
+          if (wgt > (near > 0.999 ? shows : shows * Math.pow(near, -4 / 3))) {
             if (off + 1 > up) up = off + 1;
             if (1 - off > down) down = 1 - off;
           }
@@ -215,6 +245,8 @@ export function VortexBackdrop() {
       }
       fitEdge(seenUp, reachUp);
       fitEdge(seenDown, reachDown);
+      bulge(reachUp, curveUp);
+      bulge(reachDown, curveDown);
       return true;
     };
 
@@ -303,6 +335,9 @@ export function VortexBackdrop() {
     let heardAt = -1;                             // where the track was at the last refresh it played
     // Coming back from black: how far from the sphere (screen diagonals) the picture has come back. Infinity: all of it.
     let emerged = Infinity;
+    // Through the break only the grey current goes (`lineShade`, 0 while it is gone), and
+    // after it only the current comes back outward from the sphere (`linesEmerged`, as `emerged`).
+    let lineShade = 1, linesEmerged = Infinity;
 
     /** Re-reads where the body is and, if its outline in the flow changed, reshapes it. */
     const locate = () => {
@@ -401,9 +436,11 @@ export function VortexBackdrop() {
       // would then stop short of the far corner.
       const across = 2 * Math.max(bhw, bhh);      // the sphere's diameter
       const cell = Math.max(across / BODY_D, (diag * 1.03) / (NX - BODY_X - 8));
+      gridCell = cell;
       const A = flow.a, B = flow.b, ux = flow.ux, uy = flow.uy, solid = flow.solid, now = clock;
       const front = wakeFront;
       const emerging = emerged !== Infinity, front2 = emerged;
+      const linesEmerging = linesEmerged !== Infinity, front3 = linesEmerged;
       const mixAt = (sx: number) => 1 - smooth(front - 24, front, sx);
       measureWake(wakeGain * liveGain);
       carry(cell / diag);
@@ -423,7 +460,7 @@ export function VortexBackdrop() {
         // The sphere's own push, on from the beat, and the swirls' on this side, wherever they show.
         const bow = PUSH_BOW * smooth(BODY_X - BOW_AHEAD, BODY_X + 1, sx) * obstacle;
         const v = sy - mid, av = Math.abs(v);
-        const edge = v >= 0 ? reachUp : reachDown;
+        const edge = v >= 0 ? curveUp : curveDown;
         const shown = (edge[x0] * (1 - tx) + edge[x0 + 1] * tx) * Math.min(1, wakeGain);
         // A line that came in a cells off the axis is drawn at a + push(a). The sphere moves
         // everything near it out by up to `bow`; the swirls move this side's nearest line to just
@@ -474,6 +511,7 @@ export function VortexBackdrop() {
           // Coming back from black: nothing beyond the front that is spreading from the sphere.
           const back = emerging ? 1 - smooth(front2 - EMERGE_EDGE, front2, away / diag) : 1;
           if (back <= 0) continue;
+          const lineBack = (linesEmerging ? 1 - smooth(front3 - EMERGE_EDGE, front3, away / diag) : 1) * lineShade;
           const sx = BODY_X + (dx * rx + dy * ry) / cell;
           const sy = BODY_Y + (px * rx + py * ry) / cell;
 
@@ -517,7 +555,7 @@ export function VortexBackdrop() {
           const wakeAlpha = heat < 0.14 || wakeGain <= 0 ? 0 : (0.1 + 0.34 * Math.min(1, heat)) * wakeGain * liveGain * quiet
             * (SWIRL + (SWIRL_HOT - SWIRL) * hot) * (1 + BURST_GAIN * (1 + BURST_FAR * Math.min(1, Math.max(0, (sx - BODY_X) / (NX - BODY_X)))) * burst) * back;
           // Open-current lines: always present, opacity rising with the travelling band.
-          const lineAlpha = fine <= 0 || greyGain <= 0 ? 0 : (0.05 + 0.3 * Math.min(1, c) + LINE_STIR * stir * quiet) * liveGain * fine * (1 - LINE_HALO * smooth(0.14, 0.4, heat)) * (0.5 + 0.5 * quiet) * back * greyGain * (1 + LINE_LIFT * Math.min(1, 2 * molten));
+          const lineAlpha = fine <= 0 || greyGain <= 0 || lineBack <= 0 ? 0 : (0.05 + 0.3 * Math.min(1, c) + LINE_STIR * stir * quiet) * liveGain * fine * (1 - LINE_HALO * smooth(0.14, 0.4, heat)) * (0.5 + 0.5 * quiet) * back * lineBack * greyGain * (1 + LINE_LIFT * Math.min(1, 2 * molten));
           if (wakeAlpha === 0 && lineAlpha === 0) continue;
 
           // Glyph from the local heading on screen (y runs down).
@@ -631,9 +669,10 @@ export function VortexBackdrop() {
       }
       // Black through the near-silence before a drop and through the break; when the kick
       // comes back the picture returns outward from the sphere (see `emerged`, and draw).
-      const wasEmerging = emerged !== Infinity;
-      let black = false;
+      const wasEmerging = emerged !== Infinity || linesEmerged !== Infinity;
+      let black = false, breakOn = false;
       emerged = Infinity;
+      linesEmerged = Infinity;
       // (A short span, the near-silence before a drop, is reached early: looked up that far ahead.)
       const span = map && at >= 0 ? lastAtOrBefore(map.dark.from, musicT + DARK_EARLY + DARK_RAMP) : -1;
       if (map && span >= 0) {
@@ -643,9 +682,10 @@ export function VortexBackdrop() {
         if (brk && musicT < from) {
           // The break is not reached early: until it starts, nothing changes.
         } else if (since < 0 && brk) {
-          black = true;
-          shade *= Math.exp(-dt / BREAK_FADE);
-          if (shade < 0.004) shade = 0;
+          // The break: only the grey current goes; the sphere and the swirls stay.
+          breakOn = true;
+          lineShade *= Math.exp(-dt / BREAK_FADE);
+          if (lineShade < 0.004) lineShade = 0;
         } else if (since < 0) {
           // Before a drop the picture eases down to black over a second and a half, is fully
           // black a second before the near-silence, and holds there until the drop.
@@ -653,12 +693,14 @@ export function VortexBackdrop() {
           black = true;
           shade = Math.min(shade, fall < 0.004 ? 0 : fall);
         } else if (since < EMERGE_WAIT + EMERGE_TIME) {
-          emerged = (Math.max(0, since - EMERGE_WAIT) / EMERGE_TIME) * (1.05 + EMERGE_EDGE);
+          const out = (Math.max(0, since - EMERGE_WAIT) / EMERGE_TIME) * (1.05 + EMERGE_EDGE);
+          if (brk) linesEmerged = out; else emerged = out;
         }
       }
       // (Paused in the black: it comes back slowly, under the fade-out, not in a flash.)
       if (!black) shade = at >= 0 || !map ? 1 : Math.min(1, shade + dt / 0.6);
-      const emerging = emerged !== Infinity;
+      if (!breakOn) lineShade = at >= 0 || !map ? 1 : Math.min(1, lineShade + dt / 0.6);
+      const emerging = emerged !== Infinity || linesEmerged !== Infinity;
       const lit = bright * shade * faded;
       if (Math.abs(lit - brightShown) > 0.004 || (lit === 0) !== (brightShown === 0)) {
         brightShown = lit;
