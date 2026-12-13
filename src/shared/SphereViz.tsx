@@ -16,11 +16,13 @@ import { channelAt, curveAt, lastAtOrBefore, type MusicMap } from './beatMap';
  *   where it sits for each note) and moves, a row of glyphs or more, whenever the hum changes
  *   and only then; it glows as strongly as the hum sounds (it fades in with the faint held
  *   note before the beat drops). While the deep humming layer plays its tune the band follows
- *   that voice, note for note.
+ *   that voice, note for note. Through the stuck record there is no band: it fades out as the
+ *   loop starts and is back on the drop.
  * - the kick drum: the whole sphere swells (it gains a rim of glyphs) and brightens.
  * - the laser synth: a ring leaves the rim on each of its pulses (six to the bar wherever it
  *   plays), wider for a longer pulse.
- * - how many layers are playing: the glow round it, which dims when they drop out.
+ * - how many layers are playing: the glow round it (small and faint, so it sits quietly in the
+ *   page), which dims when they drop out.
  * - colour: one calm colour for the whole of it. Cool silver in the calm parts, a little
  *   warmer as the drums build, warm amber after the first drop; molten gold only at the
  *   drops: it is there with the drop's first hit and builds to full over the bar after it,
@@ -80,7 +82,12 @@ const BAND_EASE = 0.06;       // s: the band glides to a new note with this time
 const RING_TIME = 0.5;        // s: a laser ring's life
 const RING_REACH = 1.05;      // radii it travels beyond the rim
 const RING_WIDTH = 0.085;     // half-width, radii, of the shortest pulse's ring
-const HALO_REST = 0.13;       // the still logo's glow
+const HALO_REST = 0.07;       // the still logo's glow: this strong at the sphere,
+const HALO_FROM = 0.5;        // from this many radii out
+const HALO_TO = 1.3;          // to nothing at this many,
+const HALO_KNEE = 0.55, HALO_KNEE_ALPHA = 0.38;   // by way of this share of the strength this far along
+const HALO_GROW = 0.45;       // radii wider with the music at its most,
+const HALO_GAIN = 0.12;       // and this much stronger
 const DIM = 0.3;              // of its brightness the sphere keeps when every layer has dropped out
 const TEAR_TIME = 0.085;      // s: the tear when the stuck record jumps back
 const TEAR = 3;               // columns, at most
@@ -124,6 +131,7 @@ const now = {
   on: 0,                        // 0..1: how much of the music shows at all (fades with play / pause)
   kick: 0,                      // the swell, 0..1
   hum: 0,                       // how strong the hum is, 0..1
+  band: 0,                      // how strongly the band shows, 0..1
   pitch: 0.5,                   // how high the band sits for its note, 0..1
   full: 1,                      // how many layers play, 0..1
   heat: 0,                      // the map's heat, 0..1
@@ -162,7 +170,7 @@ export const driveSphere = (map: MusicMap | null, t: number, heardTo: number, ga
   map_ = map;
   s.on = gain;
   s.t = t;
-  let pitchTo = -1, humTo = 0, fullTo = 1, heatTo = 0, twistTo = 0;
+  let pitchTo = -1, humTo = 0, bandTo = 0, fullTo = 1, heatTo = 0, twistTo = 0;
   s.kick = 0; s.tear = -1; s.skip = -1; s.ringTop = -1; s.wave = 0;
   if (map && t >= 0 && gain > 0) {
     const upTo = Math.min(t, heardTo);
@@ -173,6 +181,7 @@ export const driveSphere = (map: MusicMap | null, t: number, heardTo: number, ga
       const n = lastAtOrBefore(map.note.t, upTo);
       if (n >= 0) pitchTo = map.note.h[n] / 255;
       humTo = channelAt(map.hum, map.rate, upTo);
+      bandTo = channelAt(map.band, map.rate, upTo);
       fullTo = channelAt(map.full, map.rate, upTo);
       heatTo = curveAt(map.heat, upTo);
       twistTo = curveAt(map.twist, upTo);
@@ -189,6 +198,7 @@ export const driveSphere = (map: MusicMap | null, t: number, heardTo: number, ga
   if (pitchTo >= 0) { s.pitch = humming ? ease(s.pitch, pitchTo, dt, BAND_EASE) : pitchTo; humming = true; }
   else if (s.hum < 0.02) humming = false;
   s.hum = ease(s.hum, humTo, dt, 0.1);
+  s.band = ease(s.band, bandTo, dt, 0.1);
   s.full = ease(s.full, fullTo, dt, 0.03);
   s.heat = ease(s.heat, heatTo, dt, heatTo > s.heat ? HEAT_UP : HEAT_DOWN);
   s.twist = ease(s.twist, twistTo, dt, twistTo < s.twist ? 0.025 : 0.08);   // it stops dead at the drop
@@ -249,7 +259,7 @@ const paint = (f: Surface) => {
   if (on <= 0 && f.still) return;
   const { ctx, u, size } = f;
   const mid = size / 2, R = RADIUS * u, cw = CELL_W * u, ch = CELL_H * u;
-  const kick = s.kick * on, hum = s.hum * on, heat = s.heat * on, twist = s.twist * on;
+  const kick = s.kick * on, hum = s.hum * on, banded = s.band * on, heat = s.heat * on, twist = s.twist * on;
   const lit = 1 - on * (1 - DIM) * (1 - s.full);        // 1 with every layer playing (and at rest), DIM with none
   const warm = clamp01(heat / WARM_AT), gold = clamp01((heat - WARM_AT) / (1 - WARM_AT));
   const sheen = SHEEN * clamp01((twist - SHEEN_FROM) / (1 - SHEEN_FROM));
@@ -275,15 +285,15 @@ const paint = (f: Surface) => {
     for (const h of SHEEN_HUES) sheens.push(metals.map((m, i) => str(mix(m, hsl(h, 0.95, 0.42 + 0.36 * (i / TOP)), sheen))));
   }
 
-  // Glow: the still logo's soft glow; wider with the hum and the kick, fainter when layers drop out.
-  const glow = on * clamp01(0.2 + 0.25 * hum + 0.4 * kick + 0.3 * gold + 0.12 * twist * s.wave) * lit;
-  const haloR = R * (1.45 + 0.95 * glow);
+  // Glow: the still logo's soft glow; a little wider with the hum and the kick, fainter when layers drop out.
+  const glow = on * clamp01(0.12 + 0.15 * hum + 0.3 * kick + 0.25 * gold + 0.08 * twist * s.wave) * lit;
+  const haloR = R * (HALO_TO + HALO_GROW * glow);
   const haloTone = mix(mix(mix([205, 214, 232], tone, on * clamp01(0.2 + 0.3 * hum + 0.3 * kick)), [255, 138, 36], gold), hsl(275, 0.9, 0.7), sheen * 0.6);
   const haloRgb = haloTone.map(Math.round).join(',');
-  const g = ctx.createRadialGradient(mid, mid, R * 0.5, mid, mid, Math.min(haloR, mid));
-  const haloA = HALO_REST * lit + 0.26 * glow;
+  const g = ctx.createRadialGradient(mid, mid, R * HALO_FROM, mid, mid, Math.min(haloR, mid));
+  const haloA = HALO_REST * lit + HALO_GAIN * glow;
   g.addColorStop(0, `rgba(${haloRgb},${haloA.toFixed(3)})`);
-  g.addColorStop(0.55, `rgba(${haloRgb},${(haloA * 0.38).toFixed(3)})`);
+  g.addColorStop(HALO_KNEE, `rgba(${haloRgb},${(haloA * HALO_KNEE_ALPHA).toFixed(3)})`);
   g.addColorStop(1, `rgba(${haloRgb},0)`);
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, size, size);
@@ -315,7 +325,7 @@ const paint = (f: Surface) => {
 
   // The band's place and strength; the loop's slide and tear; the twisting's winding.
   const bandY = BAND_LOW + (BAND_HIGH - BAND_LOW) * s.pitch;
-  const bandUp = hum * BAND_GAIN;
+  const bandUp = banded * BAND_GAIN;
   const tear = on > 0 ? s.tear : -1;
   const slide = on > 0 && s.skip >= 0 ? SKIP * on * (s.skip - 0.5) : 0;
   const wind = WARP * Math.pow(twist, 1.5);
@@ -410,6 +420,6 @@ export const restSphere = () => {
   return {
     box: BOX, reach: REACH, font: FONT, radius: RADIUS, cells,
     /** The glow behind it: a radial gradient from `from` to `to` radii, in this colour, at this strength in the middle. */
-    halo: { rgb: [205, 214, 232], alpha: HALO_REST, from: 0.5, to: 1.45, knee: 0.55, kneeAlpha: 0.38 },
+    halo: { rgb: [205, 214, 232], alpha: HALO_REST, from: HALO_FROM, to: HALO_TO, knee: HALO_KNEE, kneeAlpha: HALO_KNEE_ALPHA },
   };
 };

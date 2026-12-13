@@ -208,7 +208,7 @@ class Page:
 def read_map():
     b = (ROOT / 'public' / 'visualizer.bin').read_bytes()
     magic, nk, nl, nn, nh, nt, frames, nd, first, period, dur, l0, l1, lp, rate = struct.unpack('<4s7I7f', b[:60])
-    assert magic == b'VIZ4'
+    assert magic == b'VIZ5'
     t = np.frombuffer(b, '<f4', nk + nl + nn + nh + nt + 2 * nd, 60)
     kick, laser, note, heat_t, _ = np.split(t, np.cumsum([nk, nl, nn, nh]))
     at = 60 + 4 * len(t) + nk + 2 * nl

@@ -75,15 +75,21 @@ What is found, and how
            (from where the sound stops to the kick that brings it back) and the break (from
            where the bass and drums leave to the kick's return).
 
+  band     The band glows as strongly as the hum sounds, except through the stuck record, where
+           there is none: it fades out as the loop starts and is back on the drop.
+  fade-out How loud the music still is as it fades out at the end, by ear (half for every
+           10 dB down), 1 everywhere else: the current behind the sphere dims to black with it.
+
 File layout (little-endian), see src/shared/beatMap.ts:
-  u32 'VIZ4', u32 kicks, u32 lasers, u32 notes, u32 heat points, u32 twist points, u32 frames,
+  u32 'VIZ5', u32 kicks, u32 lasers, u32 notes, u32 heat points, u32 twist points, u32 frames,
   u32 black spans,
   f32 first beat, f32 beat period, f32 track seconds, f32 loop start, f32 loop end,
   f32 loop period, f32 frames a second,
   f32 times of: kicks, lasers, notes, heat points, twist points, black spans' starts, their ends,
   u8: kick strengths, laser strengths, laser lengths (units of 4 ms), the band's height for
   each note (0 low on the sphere .. 255 high), heat values, twist values,
-  u8 per frame: fullness, hum strength, wave (128 = level, lower = a dip).
+  u8 per frame: fullness, hum strength, wave (128 = level, lower = a dip), the band's strength,
+  the fade-out's level.
 """
 import struct
 import sys
@@ -678,10 +684,37 @@ if after_loop < len(notes) and notes[after_loop, 1] == last[1]:
 # (and the deep layer's fundamental) falls, and the band goes with the ear (the user's call).
 BAND_OF = lambda h: 1 - np.asarray(h)
 
+# The band's strength is the hum's; through the stuck record there is no band: it fades out as
+# the loop starts and is back on the drop.
+BAND_OUT = 0.6                                              # s
+band_gate = np.clip((LOOP_START + BAND_OUT - ft) / BAND_OUT, 0, 1)
+band_gate[ft >= DROP1] = 1
+band_strength = hum * band_gate
+
+# ---- the fade-out -------------------------------------------------------------------------
+# The track fades out at its end: the current behind the sphere goes down to black with it. The
+# level here is how loud the music still is, by ear (half for every 10 dB under its level before
+# the fade), 1 everywhere else, never rising, and 0 once the sound is 60 dB down.
+pw = ndi.gaussian_filter1d(np.add.reduceat(x.astype(np.float64) ** 2, np.arange(0, len(x), 441)) / 441, 40)   # 0.4 s
+pt_ = np.arange(len(pw)) * 441 / sr / SPEED
+db = 10 * np.log10(pw + 1e-14)
+FADE_FROM = RIFF_OUT - 0.5                                  # the riff's last bar is where it starts down
+before = np.median(db[(pt_ > FADE_FROM - 14) & (pt_ < FADE_FROM)])
+loud = np.clip((2 ** ((db - before) / 10) - 2 ** -6) / (1 - 2 ** -6), 0, 1)
+loud[pt_ < FADE_FROM] = 1
+loud = np.minimum.accumulate(loud)
+level = np.interp(ft, pt_, loud)
+silent = ft[np.argmax(level <= 0)] if (level <= 0).any() else DUR
+print('fade-out: the music starts down at %s, silent at %s; level %s'
+      % (mmss(ft[np.argmax(level < 0.97)]), mmss(silent), ' '.join('%s:%.2f' % (mmss(v)[:4], np.interp(v, ft, level)) for v in np.arange(530, DUR, 2.0))))
+# (How full the track is counts every layer as leaving in the fade: there the level above does the dimming.)
+hold_from = int(np.searchsorted(gt, FADE_FROM))
+full[hold_from:] = np.maximum(full[hold_from:], full[max(0, hold_from - 3 * FR): hold_from].mean())
+
 # ---- write ------------------------------------------------------------------------------
 fullness = np.interp(ft, gt, full)
 u8 = lambda v: np.clip(np.round(np.asarray(v) * 255), 0, 255).astype(np.uint8)
-out = struct.pack('<4s7I7f', b'VIZ4', len(kicks), len(lasers), len(notes), len(heat_pts), len(twist_pts), frames, len(dark),
+out = struct.pack('<4s7I7f', b'VIZ5', len(kicks), len(lasers), len(notes), len(heat_pts), len(twist_pts), frames, len(dark),
                   FIRST, PERIOD, DUR, LOOP_START, LOOP_END, LOOP_PERIOD, RATE)
 for arr in (kicks[:, 0], lasers[:, 0], notes[:, 0], heat_pts[:, 0], twist_pts[:, 0], dark[:, 0], dark[:, 1]):
     out += arr.astype('<f4').tobytes()
@@ -690,6 +723,7 @@ out += np.clip(np.round(lasers[:, 2] / 0.004), 1, 255).astype(np.uint8).tobytes(
 out += u8(BAND_OF(notes[:, 1])).tobytes() + u8(heat_pts[:, 1]).tobytes() + u8(twist_pts[:, 1]).tobytes()
 out += u8(fullness).tobytes() + u8(hum).tobytes()
 out += np.clip(np.round(128 + 127 * wave), 0, 255).astype(np.uint8).tobytes()
+out += u8(band_strength).tobytes() + u8(level).tobytes()
 dst = ROOT / 'public' / 'visualizer.bin'
 dst.write_bytes(out)
 print('wrote %s: %d bytes' % (dst, len(out)))
@@ -721,6 +755,7 @@ if plots:
     ax[1].plot(ft, hum, 'tab:blue', lw=0.6)
     ax[1].step(notes[:, 0], notes[:, 1], where='post', color='tab:red', lw=0.8)
     ax[1].set_ylabel('hum strength; band height')
+    ax[1].plot(ft, level, 'tab:green', lw=0.6)
     ax[2].vlines(kicks[:, 0], 0, kicks[:, 1], color='k', lw=0.4)
     ax[2].vlines(lasers[:, 0], 1.05, 1.05 + 0.5 * lasers[:, 1], color='tab:purple', lw=0.5)
     ax[2].set_ylabel('kicks; lasers (above)')

@@ -3,8 +3,8 @@
  * (VortexBackdrop.tsx) play along to: where its kick drum and the pulses of its high "laser"
  * synth fall, when its hum (the sustained chords and drones) changes note and how strong it
  * is, how many of its layers are playing, where its stuck-record loop runs and how that
- * twists toward its end, how hot the sphere's colour should be, and where the current behind
- * the sphere goes black.
+ * twists toward its end, how hot the sphere's colour should be, where the current behind the
+ * sphere goes black, and how the music fades out at its end.
  *
  * Nothing is listened for while the music plays (that always runs late). The map was worked
  * out once, from the instrumental the track was made from, by scripts/visualizer-map.py, and
@@ -13,7 +13,7 @@
  */
 
 const SRC = '/visualizer.bin';
-const MAGIC = 0x345a4956;            // "VIZ4"
+const MAGIC = 0x355a4956;            // "VIZ5"
 /** The background draws this many frames to the beat, in step with the music. */
 export const FRAMES_PER_BEAT = 8;
 /** Frames a second before the map has loaded (the music's own rate is all but the same). */
@@ -54,11 +54,18 @@ export interface MusicMap {
    * break. Each span runs from where the sound stops to the kick that brings it back.
    */
   readonly dark: { readonly from: Float32Array; readonly to: Float32Array };
-  /** Per-frame channels, `rate` a second, 0..255: how many layers play; the hum's strength; the twisting's wave (128 = level). */
+  /**
+   * Per-frame channels, `rate` a second, 0..255: how many layers play; the hum's strength; the
+   * twisting's wave (128 = level); how strongly the band shows (the hum's strength, and nothing
+   * through the stuck record); how loud the music still is through the fade-out at its end
+   * (255 everywhere else).
+   */
   readonly rate: number;
   readonly full: Uint8Array;
   readonly hum: Uint8Array;
   readonly wave: Uint8Array;
+  readonly band: Uint8Array;
+  readonly level: Uint8Array;
 }
 
 /** Index of the last entry of an ascending list at or before `t` (-1 if there is none). */
@@ -99,7 +106,7 @@ const parse = (buf: ArrayBuffer): MusicMap | null => {
   const f = [0, 1, 2, 3, 4, 5, 6].map((i) => head.getFloat32(32 + i * 4, true));
   const [first, period, duration, loopStart, loopEnd, loopPeriod, rate] = f;
   const events = kicks + lasers + notes + heats + twists;
-  if (buf.byteLength !== HEAD + events * 5 + lasers + darks * 8 + frames * 3 || !(period > 0.1) || !(rate > 1)) return null;
+  if (buf.byteLength !== HEAD + events * 5 + lasers + darks * 8 + frames * 5 || !(period > 0.1) || !(rate > 1)) return null;
   let at = HEAD;
   const times = (count: number) => {
     const t = new Float32Array(count);
@@ -113,7 +120,7 @@ const parse = (buf: ArrayBuffer): MusicMap | null => {
   const laser = { t: laserT, s: bytes(lasers), len: bytes(lasers) };
   const note = { t: noteT, h: bytes(notes) };
   const heat = { t: heatT, v: bytes(heats) }, twist = { t: twistT, v: bytes(twists) };
-  const full = bytes(frames), hum = bytes(frames), wave = bytes(frames);
+  const full = bytes(frames), hum = bytes(frames), wave = bytes(frames), band = bytes(frames), level = bytes(frames);
 
   // The background's frames: an even grid, pulled onto the kicks.
   const step = period / FRAMES_PER_BEAT;
@@ -129,7 +136,7 @@ const parse = (buf: ArrayBuffer): MusicMap | null => {
     const by = moved[k] !== 0 ? moved[k] : ((k > 0 ? moved[k - 1] : 0) + (k < count - 1 ? moved[k + 1] : 0)) / 2;
     frameAt[k] = first + k * step + by;
   }
-  return { first, period, frameAt, kick, laser, note, heat, twist, loopStart, loopEnd, loopPeriod, dark, rate, full, hum, wave };
+  return { first, period, frameAt, kick, laser, note, heat, twist, loopStart, loopEnd, loopPeriod, dark, rate, full, hum, wave, band, level };
 };
 
 let map: MusicMap | null = null;

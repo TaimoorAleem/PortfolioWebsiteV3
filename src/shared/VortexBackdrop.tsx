@@ -32,6 +32,9 @@ import { driveSphere, takeEmission } from './SphereViz';
  * - brightness: the grey current and the swirls are as bright as the track is full. When layers
  *   drop out (the short gaps, the thinned-out passages, the fade) the whole picture dims, and
  *   comes back the moment they do.
+ * - the fade-out: as the music fades out at the end of the track the whole picture goes down
+ *   to black with it, as slowly as the sound does, and is black when the sound is gone. When
+ *   the track starts again the grey current sweeps in from the corner as it did the first time.
  * - black: before each drop the picture eases down to black, fully black a second before the
  *   near-silence and held there until the drop; and all through the break (only the hum and
  *   the laser play there) it is black too: nothing but the sphere and its rings. When
@@ -255,6 +258,8 @@ export function VortexBackdrop() {
     let heardTo = -1;                             // the furthest the track has really played: nothing later is shown
     let bright = 1, brightShown = 1;              // the picture's brightness (the track's fullness), and as last set
     let shade = 1;                                // 0 while the picture is black (a near-silence, the break), else 1
+    let faded = 1;                                // how loud the music still is through the fade-out at its end (1 before it)
+    let heardAt = -1;                             // where the track was at the last refresh it played
     // Coming back from black: how far from the sphere (screen diagonals) the picture has come back. Infinity: all of it.
     let emerged = Infinity;
 
@@ -553,6 +558,15 @@ export function VortexBackdrop() {
         // as a whole, so it changes on this refresh and not at the next drawn frame).
         const full = map && at >= 0 ? channelAt(map.full, map.rate, musicT) : 1;
         bright += (BRIGHT_MIN + (1 - BRIGHT_MIN) * Math.pow(full, BRIGHT_CURVE) - bright) * (1 - Math.exp(-dt / BRIGHT_EASE));
+        // The fade-out at the end of the track: the picture goes down to black with the music.
+        // (Paused in it, it stays as dim as it was.) When the track then starts again from the
+        // top, the grey current sweeps in afresh instead of the whole picture snapping back.
+        if (!map) faded = 1;
+        else if (at >= 0) {
+          if (at < heardAt - 5 && faded < 0.1 && !reduce) { arrived = -90; draw(); }
+          heardAt = at;
+          faded = channelAt(map.level, map.rate, musicT);
+        }
         // Black through the near-silence before a drop and through the break; when the kick
         // comes back the picture returns outward from the sphere (see `emerged`, and draw).
         const wasEmerging = emerged !== Infinity;
@@ -583,7 +597,7 @@ export function VortexBackdrop() {
         // (Paused in the black: it comes back slowly, under the fade-out, not in a flash.)
         if (!black) shade = at >= 0 || !map ? 1 : Math.min(1, shade + dt / 0.6);
         const emerging = emerged !== Infinity;
-        const lit = bright * shade;
+        const lit = bright * shade * faded;
         if (Math.abs(lit - brightShown) > 0.004 || (lit === 0) !== (brightShown === 0)) {
           brightShown = lit;
           canvas.style.filter = lit > 0.996 ? '' : `opacity(${lit.toFixed(3)})`;
