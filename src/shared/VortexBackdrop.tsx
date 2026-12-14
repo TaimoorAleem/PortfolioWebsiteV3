@@ -111,7 +111,9 @@ const LINE_WIDE = 0.45;     // and where they are smeared wider than this (1 = t
 // Past it the swirls push the lines on each side out of their own way: the nearest line on
 // each side follows that side's edge of the swirls (loosely, smoothed along the stream), so
 // it bulges where an eddy swings out and comes back in behind it. Its bulges are drawn
-// larger than the eddies' own (RIPPLE), so the curve reads, but never into them.
+// a little larger than the eddies' own (RIPPLE), so the curve reads; between them it may
+// bend gently in over the thinnest dye (BEND_IN, never into the eddies' bodies), and the
+// faint specks it passes over are not drawn beyond it.
 // Every line stays.
 const PUSH_EASE = 0.12;     // how far each frame the push eases back in where the swirls have drawn in
 const PUSH_REACH = 1.6;     // how far out the push carries, in street half-widths (at least PUSH_REACH_MIN)
@@ -121,9 +123,15 @@ const BOW_AHEAD = 9;        // grid cells ahead of the sphere where the lines st
 const BOW_ON = 0.3;         // s the sphere's push takes to come on at the beat (and to go when it stops)
 const DYE_SEEN = 0.024;     // dye (both flanks) below which no swirl mark is drawn, before the far wake's lift
 const CLEAR = 1.5;          // grid cells the lines are always kept clear of any swirl that shows,
-const CLEAR_SPAN = 3;       // and over how many cells along the stream each side's edge is smoothed
-const RIPPLE = 2.2;         // how much larger than the swirls' own the lines' bulges are drawn,
+const CLEAR_SPAN = 2;       // and over how many cells along the stream each side's edge is smoothed
+const RIPPLE = 1.75;         // how much larger than the swirls' own the lines' bulges are drawn,
+const DYE_BODY = 0.075;     // dye drawn as an eddy's body (streaks, not specks), before the far wake's lift
+const SPECK = 0.33;         // the drawn heat below which a swirl mark is a speck (see draw)
+const BEND_IN = 3;          // grid cells the lines may bend in past the swirls' faint edge, between eddies
 const RIPPLE_SPAN = 12;     // measured from their edge's run, smoothed over this many cells (twice)
+const LINE_SOFTEN = [2, 6, 11, 18];   // grid cells each line has the swirls' edge smoothed over, from the nearest out (the last for all beyond)
+const LINE_SQUEEZE = 4.5;   // grid cells: the most two neighbouring lines are drawn closer than their own spacing
+const LINE_GAP = 9;         // grid cells between neighbouring lines as they come in (see streak)
 const LINE_IN = 4.5;        // grid cells off the sphere's axis the nearest lines come in (see streak)
 const LINE_HALO = 0.5;      // how far the lines dim right against the swirls' colour
 const LINE_STIR = 0.2;      // a line turned or crowded by the swirls is this much more opaque all along, so the push shows
@@ -184,7 +192,34 @@ export function VortexBackdrop() {
     const reachUp = new Float32Array(NX), reachDown = new Float32Array(NX);
     let gridCell = 0;                             // a grid cell's size on screen (px), as last drawn
     const curveUp = new Float32Array(NX), curveDown = new Float32Array(NX), edgeRun = new Float32Array(NX);
+    // Each line further out follows a smoother copy of that course (LINE_SOFTEN), so the
+    // outermost ones straighten out.
+    const softUp = LINE_SOFTEN.map(() => new Float32Array(NX));
+    const softDown = LINE_SOFTEN.map(() => new Float32Array(NX));
+    const floorUp = new Float32Array(NX), floorDown = new Float32Array(NX);
+    const pushAt = new Float64Array(LINE_SOFTEN.length);
+    /** `soft[L]`: line L's course, `src` smoothed over LINE_SOFTEN[L]; the nearest line's is kept
+     *  off the swirls (`floor`, see bulge). */
+    const soften = (src: Float32Array, floor: Float32Array, soft: Float32Array[]) => {
+      for (let L = 0; L < soft.length; L++) {
+        const r = LINE_SOFTEN[L], out = soft[L];
+        out.set(src);
+        for (let pass = 0; pass < 2; pass++) {
+          wakeTmp.set(out);
+          for (let x = 0; x < NX; x++) {
+            if (src[x] <= 0) { out[x] = 0; continue; }
+            let acc = 0, n = 0;
+            for (let j = Math.max(0, x - r); j <= Math.min(NX - 1, x + r); j++) if (src[j] > 0) { acc += wakeTmp[j]; n++; }
+            out[x] = acc / n;
+          }
+        }
+        if (L === 0) for (let x = 0; x < NX; x++) if (out[x] > 0) out[x] = Math.max(out[x], floor[x]);
+      }
+    };
     const seenUp = new Float32Array(NX), seenDown = new Float32Array(NX), wakeTmp = new Float32Array(NX);
+    // The same for the eddies' bodies alone (dye drawn as streaks): the lines never go inside these.
+    const bodySeenUp = new Float32Array(NX), bodySeenDown = new Float32Array(NX);
+    const bodyUp = new Float32Array(NX), bodyDown = new Float32Array(NX);
     /** The widest reach within CLEAR_SPAN, averaged over the same span: smooth along the stream
      *  and never short of the dye at any column. It widens at once and eases back in. */
     const fitEdge = (seen: Float32Array, out: Float32Array) => {
@@ -202,7 +237,7 @@ export function VortexBackdrop() {
     };
     /** The line's course along one side: out round each of the swirls' bulges by RIPPLE times
      *  as much as it stands out from the edge's general run, and never inside the edge. */
-    const bulge = (edge: Float32Array, out: Float32Array) => {
+    const bulge = (edge: Float32Array, body: Float32Array, out: Float32Array, floor: Float32Array) => {
       edgeRun.set(edge);
       for (let pass = 0; pass < 2; pass++) {
         wakeTmp.set(edgeRun);
@@ -216,18 +251,20 @@ export function VortexBackdrop() {
       // (Right behind the sphere the lines just clear the swirls: the bulges grow from there.)
       for (let x = 0; x < NX; x++) {
         const ripple = 1 + (RIPPLE - 1) * smooth(BODY_X + 4, BODY_X + 30, x);
-        out[x] = edge[x] <= 0 ? 0 : Math.max(edge[x], edgeRun[x] + ripple * (edge[x] - edgeRun[x]));
+        floor[x] = edge[x] <= 0 ? 0 : Math.max(body[x], edge[x] - BEND_IN);
+        out[x] = edge[x] <= 0 ? 0 : Math.max(floor[x], edgeRun[x] + ripple * (edge[x] - edgeRun[x]));
       }
     };
     /** Finds how far downstream the swirls' dye has got, and where their street runs; false while they are off. */
     const measureWake = (gain: number) => {
-      if (gain <= 0) { reachUp.fill(0); reachDown.fill(0); curveUp.fill(0); curveDown.fill(0); return false; }
+      if (gain <= 0) { reachUp.fill(0); reachDown.fill(0); bodyUp.fill(0); bodyDown.fill(0); for (const f of softUp) f.fill(0); for (const f of softDown) f.fill(0); return false; }
       const a = flow.a, b = flow.b;
       dyeEnd = -1;
       for (let x = 0; x < NX; x++) {
-        let wsum = 0, up = 0, down = 0;
+        let wsum = 0, up = 0, down = 0, bUp = 0, bDown = 0;
         // The far wake's dye is lifted when drawn (see `heat`), so thinner dye shows there.
-        const shows = DYE_SEEN / (1 + 1.8 * Math.min(1, Math.max(0, (x - BODY_X) / 140)));
+        const lift = 1 / (1 + 1.8 * Math.min(1, Math.max(0, (x - BODY_X) / 140)));
+        const shows = DYE_SEEN * lift, solidly = DYE_BODY * lift;
         for (let y = 1; y < NY - 1; y++) {
           const wgt = a[x + y * NX] + b[x + y * NX], off = y - BODY_Y;
           wsum += wgt;
@@ -235,18 +272,27 @@ export function VortexBackdrop() {
           // is needed to show there.
           const awayPx = gridCell * Math.hypot(x - BODY_X, off);
           const near = 0.45 + 0.55 * smooth(40 * k, 260 * k, awayPx);
-          if (wgt > (near > 0.999 ? shows : shows * Math.pow(near, -4 / 3))) {
+          const faint = near > 0.999 ? 1 : Math.pow(near, -4 / 3);
+          if (wgt > shows * faint) {
             if (off + 1 > up) up = off + 1;
             if (1 - off > down) down = 1 - off;
+            if (wgt > solidly * faint) {
+              if (off + 1 > bUp) bUp = off + 1;
+              if (1 - off > bDown) bDown = 1 - off;
+            }
           }
         }
-        seenUp[x] = up; seenDown[x] = down;
+        seenUp[x] = up; seenDown[x] = down; bodySeenUp[x] = bUp; bodySeenDown[x] = bDown;
         if (wsum > 0.3) dyeEnd = x;
       }
       fitEdge(seenUp, reachUp);
       fitEdge(seenDown, reachDown);
-      bulge(reachUp, curveUp);
-      bulge(reachDown, curveDown);
+      fitEdge(bodySeenUp, bodyUp);
+      fitEdge(bodySeenDown, bodyDown);
+      bulge(reachUp, bodyUp, curveUp, floorUp);
+      bulge(reachDown, bodyDown, curveDown, floorDown);
+      soften(curveUp, floorUp, softUp);
+      soften(curveDown, floorDown, softDown);
       return true;
     };
 
@@ -460,25 +506,50 @@ export function VortexBackdrop() {
         // The sphere's own push, on from the beat, and the swirls' on this side, wherever they show.
         const bow = PUSH_BOW * smooth(BODY_X - BOW_AHEAD, BODY_X + 1, sx) * obstacle;
         const v = sy - mid, av = Math.abs(v);
-        const edge = v >= 0 ? curveUp : curveDown;
-        const shown = (edge[x0] * (1 - tx) + edge[x0 + 1] * tx) * Math.min(1, wakeGain);
         // A line that came in a cells off the axis is drawn at a + push(a). The sphere moves
-        // everything near it out by up to `bow`; the swirls move this side's nearest line to just
-        // outside their edge (`clear` off the axis) and the ones beyond it out less and less.
-        const bw = bow * end, clear = shown > 0 ? (shown + CLEAR) * end : 0;
-        const sw = Math.max(0, clear - LINE_IN);
-        if (bw < 0.05 && sw < 0.05) return sy;
-        const bowReach = Math.max(PUSH_REACH_MIN, PUSH_REACH * bw), swReach = Math.max(PUSH_REACH_MIN, PUSH_REACH * clear);
-        const inner = Math.max(bw, sw * Math.exp(LINE_IN / swReach));
+        // everything near it out by up to `bow`. The swirls move this side's nearest line to just
+        // outside their edge; each line beyond it is moved less, and along a smoother copy of
+        // that edge, so a few lines out they run straight. (Neighbouring lines are never drawn
+        // more than LINE_SQUEEZE closer, so the push stays one-to-one.)
+        const soft = v >= 0 ? softUp : softDown, g = Math.min(1, wakeGain), last = soft.length - 1;
+        let clear = 0;
+        for (let L = 0; L <= last; L++) {
+          const sh = (soft[L][x0] * (1 - tx) + soft[L][x0 + 1] * tx) * g;
+          const c = sh > 0 ? (sh + CLEAR) * end : 0;
+          if (L === 0) clear = c;
+          pushAt[L] = Math.max(0, c - LINE_IN);
+        }
+        const bw = bow * end;
+        const swReach = Math.max(PUSH_REACH_MIN, PUSH_REACH * clear);
+        let any = pushAt[0];
+        for (let L = 1; L <= last; L++) {
+          pushAt[L] = Math.max(pushAt[L] * Math.exp((-LINE_GAP * L) / swReach), pushAt[L - 1] - LINE_SQUEEZE);
+          any += pushAt[L];
+        }
+        if (bw < 0.05 && any < 0.05) return sy;
+        const bowReach = Math.max(PUSH_REACH_MIN, PUSH_REACH * bw);
+        const inner = Math.max(bw, pushAt[0] * Math.exp(LINE_IN / swReach));
         if (av < inner) return NaN;
-        // Undo the push: find a with a + push(a) = |v| (both pushes fall off, so this is one-to-one).
+        // Undo the push: find a with a + push(a) = |v| (one-to-one: see above).
         let a = Math.max(0, av - inner);
-        for (let it = 0; it < 6; it++) {
-          const eb = bw * Math.exp(-a / bowReach), es = sw * Math.exp((LINE_IN - a) / swReach);
-          const p = eb >= es ? eb : es, dp = eb >= es ? -eb / bowReach : -es / swReach;
+        for (let it = 0; it < 8; it++) {
+          let es: number, ds: number;
+          const t = (a - LINE_IN) / LINE_GAP;
+          if (t <= 0) { es = pushAt[0] * Math.exp((LINE_IN - a) / swReach); ds = -es / swReach; }
+          else if (t >= last) { es = pushAt[last] * Math.exp(-(a - LINE_IN - LINE_GAP * last) / swReach); ds = -es / swReach; }
+          else { const L = t | 0, f = t - L; es = pushAt[L] + (pushAt[L + 1] - pushAt[L]) * f; ds = (pushAt[L + 1] - pushAt[L]) / LINE_GAP; }
+          const eb = bw * Math.exp(-a / bowReach);
+          const p = eb >= es ? eb : es, dp = eb >= es ? -eb / bowReach : ds;
           a = Math.max(0, a - (a + p - av) / (1 + dp));
         }
         return sy - Math.sign(v) * (av - a);
+      };
+      /** How far off the axis the nearest line on one side runs here (0: where nothing pushes it). */
+      const lineEdge = (sx: number, up: boolean) => {
+        if (obstacle <= 0 || sx < 0 || sx >= NX - 1) return 0;
+        const x0 = sx | 0, tx = sx - x0, e = up ? softUp[0] : softDown[0];
+        const shown = (e[x0] * (1 - tx) + e[x0 + 1] * tx) * Math.min(1, wakeGain);
+        return shown > 0 ? (shown + CLEAR) * (1 - smooth(NX - 16, NX - 3, sx)) : 0;
       };
       /** Streak-line dye of the open current at a screen point. */
       const lineAt = (qx: number, qy: number) => {
@@ -552,8 +623,14 @@ export function VortexBackdrop() {
           const hot = Math.max(0, (colHeat[column] - HOT_FROM) / (1 - HOT_FROM));
           const burst = colBurst[column];
           // The coloured swirls only show while the music's beat is on (see wakeGain).
-          const wakeAlpha = heat < 0.14 || wakeGain <= 0 ? 0 : (0.1 + 0.34 * Math.min(1, heat)) * wakeGain * liveGain * quiet
+          let wakeAlpha = heat < 0.14 || wakeGain <= 0 ? 0 : (0.1 + 0.34 * Math.min(1, heat)) * wakeGain * liveGain * quiet
             * (SWIRL + (SWIRL_HOT - SWIRL) * hot) * (1 + BURST_GAIN * (1 + BURST_FAR * Math.min(1, Math.max(0, (sx - BODY_X) / (NX - BODY_X)))) * burst) * back;
+          // Faint specks beyond the nearest line (where it bends in over them) are not drawn:
+          // the current has them. (While the grey current is gone, all of the swirls show.)
+          if (wakeAlpha > 0 && heat < SPECK && greyGain > 0 && lineBack > 0) {
+            const v = sy - BODY_Y, edge = lineEdge(sx, v >= 0);
+            if ((edge > 0 && Math.abs(v) > edge - 1) || (c >= 0.19 && fine > 0)) wakeAlpha = 0;
+          }
           // Open-current lines: always present, opacity rising with the travelling band.
           const lineAlpha = fine <= 0 || greyGain <= 0 || lineBack <= 0 ? 0 : (0.05 + 0.3 * Math.min(1, c) + LINE_STIR * stir * quiet) * liveGain * fine * (1 - LINE_HALO * smooth(0.14, 0.4, heat)) * (0.5 + 0.5 * quiet) * back * lineBack * greyGain * (1 + LINE_LIFT * Math.min(1, 2 * molten));
           if (wakeAlpha === 0 && lineAlpha === 0) continue;
