@@ -122,7 +122,7 @@ export const PROJECTS: Project[] = [
     media: 'Ember', groups: ['hackathons'], images: pics('projects/ember'),
   },
   {
-    id: 'proprio', name: 'Proprio', short: 'Proprio', featured: true,
+    id: 'proprio', name: 'Proprio', short: 'Proprio',
     gold: 'ML PIPELINE', blue: 'MLOps and sensor ML',
     desc: [
       { t: 'Recognizes barbell exercises and counts reps from a smartwatch on your wrist. ' }
@@ -185,7 +185,7 @@ export const PROJECTS: Project[] = [
     media: 'Vouch', groups: ['hackathons'], images: pics('projects/vouch'),
   },
   {
-    id: 'rocky', name: 'Rocky', short: 'Rocky',
+    id: 'rocky', name: 'Rocky', short: 'Rocky', featured: true,
     gold: 'DEERHACKS, 2ND PLACE', blue: 'Real time child safety monitor',
     desc: [{ t: 'A wearable concept that looks out for kids: it picks up bullying, a fall or a panic spike, and tells the parent what happened and what to do next.' }],
     cards: [
@@ -222,7 +222,7 @@ export const PROJECTS: Project[] = [
     media: 'Prismarine', groups: ['hackathons'], images: pics('projects/prismarine'),
   },
   {
-    id: 'voxel', name: 'Voxel', short: 'Voxel',
+    id: 'voxel', name: 'Voxel', short: 'Voxel', featured: true,
     gold: 'BEST AI HACK USING IBM TECH', blue: 'AR and generative AI for learning',
     desc: [{ t: 'An AR learning headset concept: students explore 3D models in the room around them instead of on a textbook page. Built with my team at GenAI Genesis, UofT.' }],
     cards: [

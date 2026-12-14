@@ -89,8 +89,9 @@ const WAKE_SPEED = 0.85;    // the dye travels down the wake at this much of the
 const HISTORY = 1024;       // frames of the sphere's past kept (the dye takes about 680 to cross the strip)
 const THREAD = 0.2;         // dye that bleeds from each flank all the time
 const BURST_DYE = 0.8;      // and the extra on a full kick
-const SWIRL = 1.2;          // the swirls' brightness; dye from a drop is brighter still
+const SWIRL = 1.4;          // the swirls' brightness; dye from a drop is brighter still
 const SWIRL_HOT = 1.5;
+const FAR_LIFT = 2.6;        // how much the thin far wake's dye is lifted when drawn (fully by 140 cells down)
 // The kick's packet of colour.
 const BURST_SPEED = 0.55;   // screen diagonals a second it runs down the swirls
 const BURST_REACH = 1.1;    // diagonals from the sphere it travels: past the far corner of the screen
@@ -134,7 +135,7 @@ const LINE_SQUEEZE = 4.5;   // grid cells: the most two neighbouring lines are d
 const LINE_GAP = 9;         // grid cells between neighbouring lines as they come in (see streak)
 const LINE_IN = 4.5;        // grid cells off the sphere's axis the nearest lines come in (see streak)
 const LINE_HALO = 0.5;      // how far the lines dim right against the swirls' colour
-const LINE_STIR = 0.2;      // a line turned or crowded by the swirls is this much more opaque all along, so the push shows
+const LINE_STIR = 0.06;     // a line turned or crowded by the swirls is this much more opaque all along, so the push shows
 const STIR_TURN = 2.2;      // how fast that comes on with the line's slope across the stream,
 const STIR_CROWD = 1.3;     // with its crowding against its neighbours,
 const STIR_SHOVE = 0.45;    // and this much of it for a line simply shoved off its own place,
@@ -263,7 +264,7 @@ export function VortexBackdrop() {
       for (let x = 0; x < NX; x++) {
         let wsum = 0, up = 0, down = 0, bUp = 0, bDown = 0;
         // The far wake's dye is lifted when drawn (see `heat`), so thinner dye shows there.
-        const lift = 1 / (1 + 1.8 * Math.min(1, Math.max(0, (x - BODY_X) / 140)));
+        const lift = 1 / (1 + FAR_LIFT * Math.min(1, Math.max(0, (x - BODY_X) / 140)));
         const shows = DYE_SEEN * lift, solidly = DYE_BODY * lift;
         for (let y = 1; y < NY - 1; y++) {
           const wgt = a[x + y * NX] + b[x + y * NX], off = y - BODY_Y;
@@ -616,14 +617,14 @@ export function VortexBackdrop() {
           const near = 0.45 + 0.55 * smooth(40 * k, 260 * k, away);
           // Make up for the thinning as the wake spreads, so its colour carries all the way down.
           const downstream = Math.min(1, Math.max(0, (sx - BODY_X) / 140));
-          const heat = Math.min(1, 2.3 * Math.pow((a + b) * (1 + 1.8 * downstream), 0.75)) * near;
+          const heat = Math.min(1, 2.3 * Math.pow((a + b) * (1 + FAR_LIFT * downstream), 0.75)) * near;
           const raw = Math.min(1, 2.3 * Math.pow(a + b, 0.75)) * near;   // picks the glyph weight
           // What is passing this column: the kick's packet, and how hot the dye left the sphere.
           const column = sx < 0 ? 0 : sx > NX - 1 ? NX - 1 : sx | 0;
           const hot = Math.max(0, (colHeat[column] - HOT_FROM) / (1 - HOT_FROM));
           const burst = colBurst[column];
           // The coloured swirls only show while the music's beat is on (see wakeGain).
-          let wakeAlpha = heat < 0.14 || wakeGain <= 0 ? 0 : (0.1 + 0.34 * Math.min(1, heat)) * wakeGain * liveGain * quiet
+          let wakeAlpha = heat < 0.14 || wakeGain <= 0 ? 0 : (0.07 + 0.42 * Math.min(1, heat)) * wakeGain * liveGain * quiet
             * (SWIRL + (SWIRL_HOT - SWIRL) * hot) * (1 + BURST_GAIN * (1 + BURST_FAR * Math.min(1, Math.max(0, (sx - BODY_X) / (NX - BODY_X)))) * burst) * back;
           // Faint specks beyond the nearest line (where it bends in over them) are not drawn:
           // the current has them. (While the grey current is gone, all of the swirls show.)
