@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { HOBBIES, HOBBY_PHOTOS, hobbySlides } from '../data';
 import { useLightbox } from './Lightbox';
 import { youTubeThumb } from '../components';
+import { muteWhileAway } from './backgroundAudio';
 
 /** Hobby tiles. Photo hobbies open a slideshow overlay; link hobbies open the site in a new tab. */
 export function Hobbies({ className = 'hobbies' }: { className?: string }) {
@@ -30,7 +31,7 @@ export function Hobbies({ className = 'hobbies' }: { className?: string }) {
           );
           if (h.site) {
             return h.href
-              ? <a key={h.label} className="hobby" href={h.href} target="_blank" rel="noreferrer">{body}</a>
+              ? <a key={h.label} className="hobby" href={h.href} target="_blank" rel="noreferrer" onClick={h.mutesMusic ? muteWhileAway : undefined}>{body}</a>
               : <div key={h.label} className="hobby is-disabled">{body}</div>;
           }
           if (!HOBBY_PHOTOS) return <div key={h.label} className="hobby is-plain">{body}</div>;

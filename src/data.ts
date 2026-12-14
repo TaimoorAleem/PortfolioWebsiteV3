@@ -876,6 +876,8 @@ export interface Hobby {
   href?: string;
   /** Name of the site the link goes to, e.g. 'Spotify'. */
   site?: string;
+  /** The background music is muted while the visitor is away at the link (it has its own sound). */
+  mutesMusic?: boolean;
   /** A list under the label instead of `detail`; an item with `href` links out on its own. */
   items?: { name: string; href?: string; site?: string }[];
 }
@@ -888,7 +890,7 @@ export const HOBBIES: Hobby[] = [
   { label: 'Running', href: SOCIAL.strava, site: 'Strava' },
   { label: 'Photography', href: SOCIAL.vsco, site: 'VSCO' },
   {
-    label: 'Gaming', href: SOCIAL.youtube, site: 'YouTube',
+    label: 'Gaming', href: SOCIAL.youtube, site: 'YouTube', mutesMusic: true,
     items: [
       { name: 'Titanfall 2' }
     ],

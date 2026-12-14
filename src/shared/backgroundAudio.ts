@@ -94,6 +94,40 @@ export const pause = () => {
 
 export const isPlaying = () => !!el && !el.paused;
 
+/**
+ * Mutes the music while the visitor is away at a link that plays its own sound (a video), and
+ * unmutes it when they come back to this tab. The track keeps running meanwhile, so the
+ * background stays in step with it. If the link opened in a background tab and this page never
+ * lost sight, the music comes back on its own after a moment.
+ */
+let awayDone: (() => void) | null = null;
+export const muteWhileAway = () => {
+  const a = audio();
+  awayDone?.();
+  a.muted = true;
+  let left = false;
+  const away = () => { if (document.hidden || !document.hasFocus()) left = true; };
+  const back = () => {
+    if (!left || document.hidden) return;
+    a.muted = false;
+    cleanup();
+  };
+  const cleanup = () => {
+    document.removeEventListener('visibilitychange', onVis);
+    window.removeEventListener('blur', away);
+    window.removeEventListener('focus', back);
+    window.clearTimeout(stay);
+    awayDone = null;
+  };
+  awayDone = cleanup;
+  const onVis = () => { away(); back(); };
+  document.addEventListener('visibilitychange', onVis);
+  window.addEventListener('blur', away);
+  window.addEventListener('focus', back);
+  // Never left (the link opened behind this page): unmute after a moment.
+  const stay = window.setTimeout(() => { away(); if (!left) { a.muted = false; cleanup(); } }, 1500);
+};
+
 /** Seconds into the track where the beat drops, after the slow intro (its first kick is at 5.27). */
 export const BEAT_AT = 5.25;
 /** The swirls start this much before the drop: they start at 4.5 s and take about 1.5 s to fade in and a moment
