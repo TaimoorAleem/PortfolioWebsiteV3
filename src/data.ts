@@ -769,7 +769,7 @@ export const RESUME = {
   label: '',
   note: '',
   /** Same PDF served from this site (api/resume.js), shown in the browser's PDF viewer at full width on desktop. */
-  inline: '/api/resume#view=FitH',
+  inline: '/api/resume#zoom=100&navpanes=0',
   /** Google Drive's embedded viewer (used on mobile, where browsers can't show PDFs in a frame). */
   preview: `https://drive.google.com/file/d/${RESUME_DRIVE_ID}/preview`,
   /** Drive's rendered image of the (one-page) resume: shown on mobile at the screen's width. */

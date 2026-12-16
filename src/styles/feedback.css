@@ -179,3 +179,9 @@ button.skill__place { padding: 0; text-decoration: underline; text-underline-off
 .d-edge--right { right: 10px; }
 .d-prof .settings-row__value { font-size: 13px; }
 .m-skills { padding-top: 12px; }
+
+/* Resume: the buttons sit up beside the title, so the viewer starts just under the title rule
+   and runs to the hint bar. */
+.d-resume { top: 180px; height: 594px; }
+.d-resume__head { position: absolute; left: 540px; top: -64px; }
+.d-resume__viewer { flex: 1; height: auto; min-height: 0; }
