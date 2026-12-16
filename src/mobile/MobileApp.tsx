@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { MobilePromptBar } from '../components';
+import { MobilePromptBar, NavBar } from '../components';
 import { mobileGlows } from '../theme/glowLayout';
 import { Boot } from '../shared/Boot';
 import { bootSeen } from '../shared/bootOnce';
@@ -9,8 +9,8 @@ import { startBackgroundAudio } from '../shared/backgroundAudio';
 import { usePhoneFx } from '../shared/fx';
 import { INITIAL, PARENT, fromHash, toHash, type AppState, type ScreenId } from './state';
 import {
-  AboutScreen, BlogsScreen, ContactScreen, ExperienceScreen, HomeScreen, MENU, ProfileScreen, ProjectsScreen,
-  ResumeScreen, SkillsScreen, activateMenu, type Ctx,
+  AboutScreen, BlogsScreen, ExperienceScreen, HomeScreen, MENU, ProfileScreen, ProjectsScreen,
+  ResumeScreen, activateMenu, type Ctx,
 } from './screens';
 
 type Phase = 'in' | 'out' | 'pre';
@@ -20,15 +20,13 @@ const sceneFor = (s: AppState): Scene => {
   switch (s.screen) {
     case 'home': return 'home';
     case 'about': return 'haze';
-    case 'skills':
-    case 'contact': return 'comms';
     default: return 'dark';
   }
 };
 
 const SCREENS: Record<ScreenId, (ctx: Ctx) => JSX.Element> = {
   home: HomeScreen, profile: ProfileScreen, experience: ExperienceScreen, projects: ProjectsScreen,
-  skills: SkillsScreen, about: AboutScreen, blogs: BlogsScreen, contact: ContactScreen, resume: ResumeScreen,
+  about: AboutScreen, blogs: BlogsScreen, resume: ResumeScreen,
 };
 
 
@@ -100,6 +98,11 @@ export function MobileApp({ routing = true, boot = routing, initial }: MobileApp
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
+  // Contact lives on the profile page: the nav's Contact button scrolls there from anywhere.
+  const contact = useCallback(() => {
+    go({ screen: 'profile', profFocus: 'contact', focusN: stateRef.current.focusN + 1 });
+  }, [go]);
+
   const ctx: Ctx = { s, set, go };
   const ctxRef = useRef(ctx);
   ctxRef.current = ctx;
@@ -137,7 +140,7 @@ export function MobileApp({ routing = true, boot = routing, initial }: MobileApp
 
   // The whole screen scrolls now (footer included), so each new page starts at the top.
   const screenRef = useRef<HTMLDivElement>(null);
-  useEffect(() => { screenRef.current?.scrollTo({ top: 0 }); }, [s.screen]);
+  useEffect(() => { screenRef.current?.scrollTo({ top: 0 }); }, [s.screen, s.profFocus]);
   // Dithered scroll edges, section reveals and photo reveals.
   usePhoneFx(screenRef);
 
@@ -153,6 +156,7 @@ export function MobileApp({ routing = true, boot = routing, initial }: MobileApp
       {s.screen === 'home' && <Sphere className="m-sphere" />}
       <div className="bg-dim" aria-hidden />
       <div className="m-screen" ref={screenRef}>
+        <NavBar className="m-nav" onBack={s.screen === 'home' ? undefined : back} onContact={contact} />
         <main className="m-stage" data-phase={phase} key={s.screen}>
           <Screen {...ctx} />
         </main>

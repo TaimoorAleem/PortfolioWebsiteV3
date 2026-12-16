@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
-import { PlayerBlock, PromptBar, type Prompt } from '../components';
+import { NavBar, PlayerBlock, PromptBar, type Prompt } from '../components';
 import { desktopGlows } from '../theme/glowLayout';
 import { Boot } from '../shared/Boot';
 import { bootSeen } from '../shared/bootOnce';
@@ -7,10 +7,10 @@ import { VortexBackdrop } from '../shared/VortexBackdrop';
 import { NowPlaying } from '../shared/NowPlaying';
 import { startBackgroundAudio } from '../shared/backgroundAudio';
 import { Scramble } from '../shared/fx';
-import { AWARDS, BLOGS, EMAIL, EXPERIENCE, LEADERSHIP, LINKS, projectById, projectSlides, tabIds } from '../data';
+import { AWARDS, BLOGS, EMAIL, EXPERIENCE, LEADERSHIP, LINKS, NOMINATIONS, projectById, projectSlides, tabIds } from '../data';
 import {
-  DAwards, DBlogs, DContact, DExperience, DHome, DLeadership, DProfile, DProjects, DResume, DSkills, FIELDS,
-  type DCtx, type FormKey,
+  DAwards, DBlogs, DExperience, DHome, DLeadership, DProfile, DProjects, DResume,
+  FIELDS, type DCtx, type FormKey,
 } from './screens';
 import {
   D_INITIAL, D_MENU, D_SCENE, D_TITLES, dFromHash, dToHash, skillRows, type DScreen, type DState,
@@ -20,7 +20,7 @@ type Phase = 'in' | 'out' | 'pre';
 
 const SCREENS: Record<DScreen, (c: DCtx) => JSX.Element> = {
   home: DHome, profile: DProfile, experience: DExperience, leadership: DLeadership, projects: DProjects,
-  skills: DSkills, awards: DAwards, blogs: DBlogs, contact: DContact, resume: DResume,
+  awards: DAwards, blogs: DBlogs, resume: DResume,
 };
 
 const EMPTY_FORM: Record<FormKey, string> = { name: '', email: '', message: '' };
@@ -77,6 +77,11 @@ export function DesktopApp({ grain = true, bootScreen = true }: { grain?: boolea
     if (ref.current.screen !== 'home') go({ screen: 'home' });
   }, [go]);
 
+  // Contact lives on the profile page: the nav's Contact button scrolls there from anywhere.
+  const contact = useCallback(() => {
+    go({ screen: 'profile', profFocus: 'contact', focusN: ref.current.focusN + 1 });
+  }, [go]);
+
   const activate = useCallback((mi: number, si: number) => {
     const m = D_MENU[mi];
     set({ menuIdx: mi, subIdx: si });
@@ -84,6 +89,7 @@ export function DesktopApp({ grain = true, bootScreen = true }: { grain?: boolea
       case 'projects': go({ screen: 'projects', projTab: si, projIdx: 0, slideIdx: 0 }); break;
       case 'experience': go({ screen: si === 1 ? 'leadership' : 'experience' }); break;
       case 'about': go({ screen: 'awards', awardIdx: -1 }); break;
+      case 'profile': go({ screen: 'profile', profFocus: '' }); break;
       case 'blogs': go({ screen: 'blogs', blogIdx: 0 }); break;
       default: go({ screen: m.id });
     }
@@ -177,25 +183,31 @@ export function DesktopApp({ grain = true, bootScreen = true }: { grain?: boolea
           if (dir) L.set({ leadIdx: wrap(st.leadIdx + dir, LEADERSHIP.length) });
           if (h) L.go({ screen: 'experience' });
           break;
-        case 'awards': if (dir) L.set({ awardIdx: wrap(Math.max(st.awardIdx, dir > 0 ? -1 : 0) + dir, AWARDS.length) }); break;
+        case 'awards': if (dir) L.set({ awardIdx: wrap(Math.max(st.awardIdx, dir > 0 ? -1 : 0) + dir, AWARDS.length + NOMINATIONS.length) }); break;
         case 'blogs':
           if (dir) L.set({ blogIdx: wrap(st.blogIdx + dir, BLOGS.length) });
           if (enter) window.open(BLOGS[st.blogIdx].href, '_blank', 'noopener');
           break;
-        case 'skills': {
-          const rows = skillRows();
-          if (dir) L.set({ skillIdx: wrap(st.skillIdx + dir, rows.length), skillVal: 0 });
-          if (h) L.set({ skillVal: wrap(st.skillVal + h, rows[st.skillIdx].vals.length) });
-          break;
-        }
-        case 'contact': {
-          const n = LINKS.length + FIELDS.length + 1;
-          if (dir) { if (typing) (e.target as HTMLElement).blur(); L.set({ contactIdx: wrap(st.contactIdx + dir, n) }); }
-          if (enter) {
-            const i = st.contactIdx;
-            if (i < LINKS.length) L.openLink(i);
-            else if (i < n - 1) { if (typing) (e.target as HTMLElement).blur(); L.set({ contactIdx: i + 1 }); }
-            else L.send();
+        case 'profile': {
+          // Left / right slide between Contact, Profile and Skills (while not typing in a field).
+          const pane = st.profFocus;
+          if (h && !typing) {
+            const order = ['contact', '', 'skills'] as const;
+            const i = order.indexOf(pane) + h;
+            if (i >= 0 && i < 3) { L.go({ profFocus: order[i] }); break; }
+          }
+          if (pane === 'skills') {
+            const rows = skillRows();
+            if (dir) L.set({ skillIdx: wrap(st.skillIdx + dir, rows.length), skillVal: 0 });
+          } else if (pane === 'contact') {
+            const n = LINKS.length + FIELDS.length + 1;
+            if (dir) { if (typing) (e.target as HTMLElement).blur(); L.set({ contactIdx: wrap(st.contactIdx + dir, n) }); }
+            if (enter) {
+              const i = st.contactIdx;
+              if (i < LINKS.length) L.openLink(i);
+              else if (i < n - 1) { if (typing) (e.target as HTMLElement).blur(); L.set({ contactIdx: i + 1 }); }
+              else L.send();
+            }
           }
           break;
         }
@@ -205,22 +217,24 @@ export function DesktopApp({ grain = true, bootScreen = true }: { grain?: boolea
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  const esc: Prompt = { k: 'Esc', label: 'Back', onClick: back };
+  const esc: Prompt = { k: 'Esc', label: 'Home', onClick: back };
   const prompts: Record<DScreen, Prompt[]> = {
     home: [{ k: 'ENTER', label: 'Select', onClick: () => activate(s.menuIdx, s.subIdx) }, { k: '^v', label: 'Navigate' }, { k: '<-->', label: 'Options' }],
     projects: [{ k: '^v', label: 'Project' }, { k: '<-->', label: 'Images' }, esc],
-    profile: [esc],
+    profile: s.profFocus === 'contact'
+      ? [{ k: 'ENTER', label: 'Select' }, { k: '^v', label: 'Navigate' }, { k: '<-->', label: 'Profile', onClick: () => go({ profFocus: '' }) }, esc]
+      : s.profFocus === 'skills'
+        ? [{ k: '^v', label: 'Skill' }, { k: '<-->', label: 'Profile', onClick: () => go({ profFocus: '' }) }, esc]
+        : [{ k: '<-->', label: 'Contact / Skills' }, esc],
     experience: [{ k: '^v', label: 'Chapter' }, { k: '<-->', label: 'Leadership', onClick: () => go({ screen: 'leadership' }) }, esc],
     leadership: [{ k: '^v', label: 'Chapter' }, { k: '<-->', label: 'Professional', onClick: () => go({ screen: 'experience' }) }, esc],
-    awards: [{ k: '^v', label: 'Browse' }, esc],
+    awards: [{ k: '^v', label: 'Open next' }, esc],
     blogs: [{ k: 'ENTER', label: 'Read', onClick: () => window.open(BLOGS[s.blogIdx].href, '_blank', 'noopener') }, ...(BLOGS.length > 1 ? [{ k: '^v', label: 'Post' }] : []), esc],
-    skills: [{ k: 'ENTER', label: 'Select' }, esc, { k: '<-->', label: 'Switch project' }],
-    contact: [{ k: 'ENTER', label: 'Select' }, esc, { k: '^v', label: 'Navigate' }],
     resume: [esc],
   };
 
   const scene = D_SCENE[s.screen];
-  const title = D_TITLES[s.screen];
+  const title = s.screen === 'profile' && s.profFocus ? s.profFocus.toUpperCase() : D_TITLES[s.screen];
   const Screen = SCREENS[s.screen];
   const ctx: DCtx = { s, set, go, activate, openLink, send, form, setField: (k, v) => setForm((f) => ({ ...f, [k]: v })) };
 
@@ -248,6 +262,12 @@ export function DesktopApp({ grain = true, bootScreen = true }: { grain?: boolea
         {grain && <div className="d-grain" />}
 
         <div className="d-frame" style={frameStyle}>
+          <NavBar
+            className="d-nav"
+            onBack={s.screen === 'home' ? undefined : back}
+            onContact={contact}
+          />
+
           {title && (
             <>
               <h1 className="d-title"><Scramble text={title} /></h1>
@@ -257,7 +277,7 @@ export function DesktopApp({ grain = true, bootScreen = true }: { grain?: boolea
 
           <div className="d-player">
             <PlayerBlock
-              onClick={() => go({ screen: 'profile' })}
+              onClick={() => go({ screen: 'profile', profFocus: '' })}
               hideXp
             />
             {/* The background-music player sits where the quest tracker used to, on home. */}

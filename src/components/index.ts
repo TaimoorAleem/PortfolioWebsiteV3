@@ -18,3 +18,5 @@ export { cls } from './cls';
 export { Meter } from './Meter';
 export { Diamond, Trophy, TrophyCount } from './Trophy';
 export { SocialIcons, type SocialLink } from './SocialIcons';
+export { Icon, type IconName } from './Icons';
+export { NavBar } from './NavBar';

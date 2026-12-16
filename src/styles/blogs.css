@@ -9,9 +9,9 @@
 .blog-cover--contain { background: #fff; }
 .blog-cover--contain img { object-fit: contain; }
 .blog-cover:hover .ss__open-tag, .blog-cover:focus-visible .ss__open-tag { opacity: 1; background: var(--c-amber); color: var(--c-on-selected); }
-.blog-cover__ph { font-family: var(--f-mono); font-size: 11px; letter-spacing: 0.06em; color: var(--c-muted); text-shadow: none; }
+.blog-cover__ph { font-family: var(--f-mono); font-size: 12.5px; letter-spacing: 0.06em; color: var(--c-muted); text-shadow: none; }
 
-.blog-meta { font-family: var(--f-mono); font-size: 11px; letter-spacing: 0.08em; color: var(--c-blue); }
+.blog-meta { font-family: var(--f-mono); font-size: 12.5px; letter-spacing: 0.08em; color: var(--c-blue); }
 
 .blog-quote {
   margin: 0; padding: 2px 0 2px 12px; border-left: 3px solid var(--c-gold);
@@ -24,7 +24,7 @@
   padding: 5px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.1); font-size: 14px; line-height: 18px;
 }
 .blog-toc li::before {
-  content: counter(toc, decimal-leading-zero); font-family: var(--f-mono); font-size: 11px; color: var(--c-gold); flex: none;
+  content: counter(toc, decimal-leading-zero); font-family: var(--f-mono); font-size: 12.5px; color: var(--c-gold); flex: none;
 }
 
 /* ---------- Desktop ---------- */
@@ -35,7 +35,7 @@
 .d-blog__col { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
 .d-blog__info { gap: 10px; }
 .d-blog__info .d-stack-tags { margin-top: 0; }
-.d-blog__info .d-stack-tags span { font-size: 11px; padding: 2px 6px; }
+.d-blog__info .d-stack-tags span { font-size: 12.5px; padding: 2px 6px; }
 .d-blog__title {
   font-size: 26px; line-height: 32px; font-weight: 600; color: var(--c-title); text-decoration: none; text-wrap: balance;
 }

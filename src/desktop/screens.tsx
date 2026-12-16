@@ -1,12 +1,12 @@
 import { useEffect, useRef, type CSSProperties, type MouseEvent } from 'react';
 import { pointerHover } from '../shared/hover';
 import {
-  CutCornerButton, SocialIcons, TrophyCount, MenuItem, SettingsRow, Slideshow,
+  CutCornerButton, Icon, SocialIcons, TrophyCount, MenuItem, SettingsRow, Slideshow,
   SubOptionRow,
 } from '../components';
 import {
-  AWARDS, BLOGS, PROFILE_LINKS, EXPERIENCE, LEADERSHIP, LINKS, MEDIA, PROFILE, PROJECT_TABS, RESUME, SKILLS,
-  awardSlides, leadershipIndex, blogCover, blogDate, blogSlides, chapterFigures, chapterMeta, chapterSlides, chapterTitle, chapterYears, firstSentence,
+  AWARDS, BLOGS, PROFILE_LINKS, EXPERIENCE, LEADERSHIP, LINKS, MEDIA, NOMINATIONS, PROFILE, PROJECT_TABS, RESUME,
+  SKILLS, awardSlides, experienceIndex, leadershipIndex, blogCover, blogDate, blogSlides, chapterFigures, chapterMeta, chapterSlides, chapterTitle, chapterYears, firstSentence,
   projectAwards, projectById, projectFigures, projectLine, projectLinks, projectSlides, skillPlace, skillUse, tabIds, type Chapter,
 } from '../data';
 import { AwardLines, Contents, Figures, Highlights, Stack } from '../shared/Work';
@@ -164,7 +164,6 @@ export function DProjects({ s, set, go }: DCtx) {
                 <button
                   type="button"
                   className={i === pi ? 'btn-reset w-index__row is-on' : 'btn-reset w-index__row'}
-                  onMouseEnter={pointerHover(() => { if (i !== pi) set({ projIdx: i, slideIdx: 0 }); })}
                   onClick={() => set({ projIdx: i, slideIdx: 0 })}
                 >
                   <span className="w-index__num">{String(i + 1).padStart(2, '0')}</span>
@@ -237,7 +236,6 @@ function DChapters({ set, go, list, idx, tab }: DCtx & { list: Chapter[]; idx: n
               <button
                 type="button"
                 className={i === idx ? 'btn-reset w-index__row is-on' : 'btn-reset w-index__row'}
-                onMouseEnter={pointerHover(() => { if (i !== idx) pick(i); })}
                 onClick={() => pick(i)}
               >
                 <span className="w-index__node" aria-hidden>{i === idx ? '@' : 'o'}</span>
@@ -289,49 +287,81 @@ function DChapters({ set, go, list, idx, tab }: DCtx & { list: Chapter[]; idx: n
 export const DExperience = (c: DCtx) => <DChapters {...c} list={EXPERIENCE} idx={c.s.expIdx} tab={0} />;
 export const DLeadership = (c: DCtx) => <DChapters {...c} list={LEADERSHIP} idx={c.s.leadIdx} tab={1} />;
 
-/* ---------------------------------------------------------------- awards */
+/* ---------------------------------------------------------- achievements */
 
 export function DAwards({ s, set, go }: DCtx) {
   const openProject = (id: string) => go(openProjectPatch(id, s.projTab));
   const lightbox = useLightbox();
+  // Rows open on click (and close on a second click); the chevron shows which way.
+  const toggle = (i: number) => set({ awardIdx: s.awardIdx === i ? -1 : i });
+  const nomBase = AWARDS.length;
   return (
     <div className="d-screen">
       <div className="d-tabs d-awards__top">
-        <div className="d-awards__tab"><span>ON RECORD / <CountUp value={String(AWARDS.length)} /></span></div>
+        <div className="d-awards__tab"><span>ON RECORD / <CountUp value={String(AWARDS.length + NOMINATIONS.length)} /></span></div>
       </div>
       <div className="d-awards">
-        <div className="d-award-list" style={{ '--n': AWARDS.length } as CSSProperties} onMouseLeave={() => set({ awardIdx: -1 })}>
+        <p className="d-awards__hint">Click a row for the story.</p>
+        <span className="section-header">AWARDS / {AWARDS.length}</span>
+        <div className="d-award-list" style={{ '--n': AWARDS.length } as CSSProperties}>
           {AWARDS.map((a, i) => {
             const open = i === s.awardIdx;
             const slides = awardSlides(a);
             return (
-              <div
-                key={`${a.event}-${a.result}`}
-                className={`d-award${open ? ' is-open' : ''}${a.highlight ? ' is-top' : ''}`}
-                tabIndex={0}
-                onMouseEnter={pointerHover(() => set({ awardIdx: i }))}
-                onFocus={() => set({ awardIdx: i })}
-              >
-                <div className="d-award__main">
+              <div key={`${a.event}-${a.result}`} className={`d-award${open ? ' is-open' : ''}${a.highlight ? ' is-top' : ''}`}>
+                <button type="button" className="btn-reset d-award__main" aria-expanded={open} onClick={() => toggle(i)}>
                   <span className="d-award__event">{a.result}{a.isNew && <span className="list-bar__new award-new">NEW</span>}</span>
                   <span className="d-award__result">{a.event}</span>
                   <span className="d-award__year">{a.year}</span>
-                </div>
+                  <Icon name="chevron" className="d-award__chev" />
+                </button>
                 <div className="d-award__more" aria-hidden={!open}>
                   <div className="d-award__more-inner">
-                    <button
-                      type="button"
-                      className="btn-reset d-award__img"
-                      tabIndex={open ? 0 : -1}
-                      aria-label={`View ${a.event} photos`}
-                      onClick={() => lightbox.open(a.event, slides, 0, a.result)}
-                    >
-                      {slides[0].src ? <img className="d-img" src={slides[0].src} alt={a.event} /> : <span>event photo</span>}
-                    </button>
+                    {a.images?.length ? (
+                      <button
+                        type="button"
+                        className="btn-reset d-award__img"
+                        tabIndex={open ? 0 : -1}
+                        aria-label={`View ${a.event} photos`}
+                        onClick={() => lightbox.open(a.event, slides, 0, a.result)}
+                      >
+                        <img className="d-img" src={slides[0].src} alt={a.event} />
+                      </button>
+                    ) : null}
                     <div className="d-award__detail">
                       <p className="d-para">{a.details}</p>
                       {a.project && (
                         <CutCornerButton onClick={() => openProject(a.project!)}>VIEW {projectById(a.project)?.short.toUpperCase()}</CutCornerButton>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+        <span className="section-header d-awards__noms">NOMINATIONS / {NOMINATIONS.length}</span>
+        <div className="d-award-list">
+          {NOMINATIONS.map((n, j) => {
+            const i = nomBase + j;
+            const open = i === s.awardIdx;
+            return (
+              <div key={n.title} className={`d-award d-award--nom${open ? ' is-open' : ''}`}>
+                <button type="button" className="btn-reset d-award__main" aria-expanded={open} onClick={() => toggle(i)}>
+                  <span className="d-award__event">{n.title}</span>
+                  <span className="d-award__result">{n.by}</span>
+                  <span className="d-award__year">{n.year}</span>
+                  <Icon name="chevron" className="d-award__chev" />
+                </button>
+                <div className="d-award__more" aria-hidden={!open}>
+                  <div className="d-award__more-inner">
+                    <div className="d-award__detail">
+                      <p className="d-para">{n.details}</p>
+                      {n.leadership && (
+                        <CutCornerButton onClick={() => go({ screen: 'leadership', leadIdx: leadershipIndex(n.leadership!) })}>VIEW {n.leadership.toUpperCase()}</CutCornerButton>
+                      )}
+                      {n.experience && (
+                        <CutCornerButton onClick={() => go({ screen: 'experience', expIdx: experienceIndex(n.experience!) })}>VIEW {n.experience}</CutCornerButton>
                       )}
                     </div>
                   </div>
@@ -348,7 +378,7 @@ export function DAwards({ s, set, go }: DCtx) {
 
 /* ---------------------------------------------------------------- skills */
 
-export function DSkills({ s, set, go }: DCtx) {
+function DSkillsPane({ s, set, go }: DCtx) {
   // A "used in" name opens that project or chapter.
   const open = (v: string) => {
     const at = skillPlace(v);
@@ -388,7 +418,6 @@ export function DSkills({ s, set, go }: DCtx) {
                     value={sel ? r.vals[s.skillVal % r.vals.length] : r.vals.join(', ')}
                     onPrev={() => cycle(-1)}
                     onNext={() => cycle(1)}
-                    onHover={() => { if (!sel) set({ skillIdx: r.idx, skillVal: 0 }); }}
                     onClick={() => { if (!sel) set({ skillIdx: r.idx, skillVal: 0 }); }}
                   />
                 );
@@ -417,7 +446,7 @@ export function DSkills({ s, set, go }: DCtx) {
 
 /* --------------------------------------------------------------- profile */
 
-export function DProfile({ s, go }: DCtx) {
+function DProfileMain({ s, go }: DCtx) {
   const lightbox = useLightbox();
   const p = PROFILE;
   return (
@@ -475,6 +504,39 @@ export function DProfile({ s, go }: DCtx) {
   );
 }
 
+/** An arrow on the page's edge that slides the profile over to the next page. */
+function EdgeArrow({ side, label, onClick }: { side: 'left' | 'right'; label: string; onClick: () => void }) {
+  return (
+    <button type="button" className={`btn-reset d-edge d-edge--${side}`} onClick={onClick} aria-label={`Go to ${label}`}>
+      <Icon name={side} size={22} />
+      <span className="d-edge__label">{label}</span>
+    </button>
+  );
+}
+
+/**
+ * Profile, with Contact on its left and Skills on its right: three pages side by side.
+ * The edge arrows (and the left / right keys) slide the whole screen across.
+ */
+export function DProfile(c: DCtx) {
+  const pane = c.s.profFocus;
+  const idx = pane === 'contact' ? 0 : pane === 'skills' ? 2 : 1;
+  const to = (f: DState['profFocus']) => c.go({ profFocus: f });
+  return (
+    <div className="d-screen d-panes">
+      <div className="d-panes__track" style={{ transform: `translateX(${-idx * 1440}px)` }}>
+        <div className={idx === 0 ? 'd-pane is-on' : 'd-pane'} aria-hidden={idx !== 0}><DContact {...c} /></div>
+        <div className={idx === 1 ? 'd-pane is-on' : 'd-pane'} aria-hidden={idx !== 1}><DProfileMain {...c} /></div>
+        <div className={idx === 2 ? 'd-pane is-on' : 'd-pane'} aria-hidden={idx !== 2}><DSkillsPane {...c} /></div>
+      </div>
+      {idx === 1 && <EdgeArrow side="left" label="Contact" onClick={() => to('contact')} />}
+      {idx === 1 && <EdgeArrow side="right" label="Skills" onClick={() => to('skills')} />}
+      {idx === 0 && <EdgeArrow side="right" label="Profile" onClick={() => to('')} />}
+      {idx === 2 && <EdgeArrow side="left" label="Profile" onClick={() => to('')} />}
+    </div>
+  );
+}
+
 /* ---------------------------------------------------------------- resume */
 
 export function DResume(_: DCtx) {
@@ -517,7 +579,6 @@ export function DBlogs({ s, set, go }: DCtx) {
               <button
                 type="button"
                 className={i === s.blogIdx ? 'btn-reset w-index__row is-on' : 'btn-reset w-index__row'}
-                onMouseEnter={pointerHover(() => { if (i !== s.blogIdx) set({ blogIdx: i }); })}
                 onClick={() => set({ blogIdx: i })}
               >
                 <span className="w-index__num">{String(i + 1).padStart(2, '0')}</span>
@@ -588,7 +649,7 @@ export function DContact({ s, set, send, form, setField }: DCtx) {
                 className="settings-row__input"
                 name={f.key}
                 type={f.type}
-                placeholder={s.contactIdx === n + j || f.key === 'message' ? f.ph : '-'}
+                placeholder={f.ph}
                 value={form[f.key]}
                 onFocus={() => set({ contactIdx: n + j })}
                 onChange={(e) => setField(f.key, e.target.value)}
@@ -600,7 +661,7 @@ export function DContact({ s, set, send, form, setField }: DCtx) {
             className={`btn-reset d-send${s.contactIdx === n + FIELDS.length ? ' is-selected' : ''}`}
             onMouseEnter={pointerHover(() => set({ contactIdx: n + FIELDS.length }))}
           >
-            SEND TRANSMISSION
+            SEND MESSAGE
           </button>
         </form>
       </div>

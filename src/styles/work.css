@@ -38,12 +38,12 @@
   content: '>'; position: absolute; left: -22px; top: 9px;
   font-family: var(--f-ui); font-size: 15px; font-weight: 700; color: var(--c-amber);
 }
-.w-index__num { font-family: var(--f-ui); font-size: 11px; font-weight: 400; letter-spacing: 0.06em; color: var(--c-faint); }
+.w-index__num { font-family: var(--f-ui); font-size: 12.5px; font-weight: 400; letter-spacing: 0.06em; color: var(--c-faint); }
 .w-index__row.is-on .w-index__num { color: var(--c-amber); }
 .w-index__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.w-index__row .list-bar__new { font-size: 10px; }
+.w-index__row .list-bar__new { font-size: 11.5px; }
 .w-index__row .trophy-count { color: var(--c-gold); }
-.w-index__year { font-family: var(--f-ui); font-size: 11px; font-weight: 400; letter-spacing: 0.06em; color: var(--c-faint); }
+.w-index__year { font-family: var(--f-ui); font-size: 12.5px; font-weight: 400; letter-spacing: 0.06em; color: var(--c-faint); }
 .w-index__row.is-on .w-index__year { color: var(--c-amber); }
 
 /* The timeline: a dotted line through the nodes. */
@@ -58,7 +58,7 @@
 .w-index--time .w-index__row { grid-template-columns: 30px minmax(0, 1fr) auto; padding: 12px 0; }
 .w-index__node {
   position: relative; z-index: 1; width: 11px; text-align: center; line-height: 1;
-  font-family: var(--f-ui); font-size: 12px; font-weight: 700; color: var(--c-faint);
+  font-family: var(--f-ui); font-size: 13px; font-weight: 700; color: var(--c-faint);
   background: var(--c-page);
 }
 .w-index__row.is-on .w-index__node { color: var(--c-gold); }
@@ -73,8 +73,8 @@
   letter-spacing: 0.01em; color: var(--c-text); text-transform: uppercase;
 }
 .w-name--long { font-size: 22px; }
-.w-tag { font-family: var(--f-ui); font-size: 12px; line-height: 18px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--c-gold); }
-.w-meta { font-family: var(--f-ui); font-size: 12px; line-height: 18px; letter-spacing: 0.04em; color: var(--c-faint); }
+.w-tag { font-family: var(--f-ui); font-size: 13px; line-height: 18px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--c-gold); }
+.w-meta { font-family: var(--f-ui); font-size: 13px; line-height: 18px; letter-spacing: 0.04em; color: var(--c-faint); }
 .w-line { margin: 0; max-width: 60ch; font-size: 14px; line-height: 22px; color: var(--c-muted); }
 .w-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
 
@@ -87,7 +87,7 @@
 
 /* --------------------------------------------------------------- awards */
 .w-awards { display: flex; flex-direction: column; gap: 5px; }
-.w-award { display: flex; align-items: center; gap: 8px; font-size: 12px; line-height: 16px; text-align: left; }
+.w-award { display: flex; align-items: center; gap: 8px; font-size: 13px; line-height: 16px; text-align: left; }
 .w-award__icon { color: var(--c-gold); flex: none; }
 .w-award__result { font-weight: 700; color: var(--c-text); }
 .w-award__event { color: var(--c-faint); }
@@ -101,29 +101,29 @@
   background: color-mix(in srgb, var(--a-bg) 38%, transparent);
 }
 .w-fig__value { font-family: var(--f-title); font-size: 26px; line-height: 1.1; font-weight: 700; color: var(--c-amber); white-space: nowrap; }
-.w-fig__label { font-family: var(--f-ui); font-size: 10.5px; line-height: 15px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--c-muted); }
-.w-fig__caption { font-size: 12px; line-height: 16px; color: var(--c-faint); }
+.w-fig__label { font-family: var(--f-ui); font-size: 12px; line-height: 15px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--c-muted); }
+.w-fig__caption { font-size: 13px; line-height: 16px; color: var(--c-faint); }
 
 /* ------------------------------------------------------------ highlights */
 .w-label {
   display: block; margin-bottom: 8px;
-  font-family: var(--f-ui); font-size: 11px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--c-faint);
+  font-family: var(--f-ui); font-size: 12.5px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--c-faint);
 }
 .w-hl__chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .w-chip {
-  padding: 5px 10px; font-family: var(--f-ui); font-size: 11px; line-height: 16px; letter-spacing: 0.08em; text-transform: uppercase;
+  padding: 5px 10px; font-family: var(--f-ui); font-size: 12.5px; line-height: 16px; letter-spacing: 0.08em; text-transform: uppercase;
   color: var(--c-muted); border: 1px dotted color-mix(in srgb, var(--c-hair) 70%, transparent);
   transition: color 140ms ease, border-color 140ms ease, background 140ms ease;
 }
 .w-chip:hover { color: var(--c-text); }
 .w-chip.is-on { color: var(--c-text); border-style: solid; border-color: color-mix(in srgb, var(--c-amber) 70%, transparent); background: color-mix(in srgb, var(--c-amber) 8%, transparent); }
 .w-chip:focus-visible { outline: 1px solid var(--c-accent); outline-offset: 1px; }
-.w-hl__line { margin: 10px 0 0; min-height: 44px; max-width: 78ch; font-size: 13.5px; line-height: 22px; color: var(--c-muted); }
+.w-hl__line { margin: 10px 0 0; min-height: 44px; max-width: 78ch; font-size: 14.5px; line-height: 22px; color: var(--c-muted); }
 
 /* ---------------------------------------------------------------- stack */
 .w-stack { display: flex; align-items: baseline; gap: 14px; margin-top: auto; }
 .w-stack .w-label { margin: 0; flex: none; }
-.w-stack__list { font-size: 12px; line-height: 18px; color: var(--c-faint); }
+.w-stack__list { font-size: 13px; line-height: 18px; color: var(--c-faint); }
 
 /* --------------------------------------------------------------- events */
 .w-events { min-height: 0; display: flex; flex-direction: column; }
@@ -131,8 +131,8 @@
   list-style: none; margin: 0; padding: 0; column-count: 2; column-gap: 32px;
   max-height: 168px; overflow-y: auto; scrollbar-width: thin;
 }
-.w-events__list li { display: flex; gap: 12px; padding: 3px 0; break-inside: avoid; font-size: 12.5px; line-height: 18px; }
-.w-events__date { flex: none; width: 64px; font-family: var(--f-ui); font-size: 11px; letter-spacing: 0.04em; color: var(--c-amber); }
+.w-events__list li { display: flex; gap: 12px; padding: 3px 0; break-inside: avoid; font-size: 13.5px; line-height: 18px; }
+.w-events__date { flex: none; width: 64px; font-family: var(--f-ui); font-size: 12.5px; letter-spacing: 0.04em; color: var(--c-amber); }
 .w-events__name { color: var(--c-text); text-decoration: none; }
 a.w-events__name:hover { color: var(--c-gold); }
 
@@ -217,8 +217,8 @@ a.w-name--post:hover { color: var(--c-gold); }
 }
 .d-now-playing { justify-content: end; }
 .now-playing__btn { grid-column: 1; grid-row: 2; height: auto; line-height: 18px; margin: 0; justify-self: start; font-size: 15px; }
-.now-playing__status { grid-column: 2; grid-row: 1; font-size: 10px; line-height: 14px; letter-spacing: 0.16em; color: var(--c-faint); white-space: nowrap; }
-.now-playing__title { grid-column: 2; grid-row: 2; font-size: 12px; line-height: 18px; font-weight: 700; letter-spacing: 0.12em; margin-right: -0.12em; color: var(--c-text); white-space: nowrap; }
+.now-playing__status { grid-column: 2; grid-row: 1; font-size: 11.5px; line-height: 14px; letter-spacing: 0.16em; color: var(--c-faint); white-space: nowrap; }
+.now-playing__title { grid-column: 2; grid-row: 2; font-size: 13px; line-height: 18px; font-weight: 700; letter-spacing: 0.12em; margin-right: -0.12em; color: var(--c-text); white-space: nowrap; }
 .now-playing__eq {
   grid-column: 2; grid-row: 3; height: 14px; line-height: 14px; letter-spacing: 0;
   display: grid; grid-template-columns: repeat(var(--bars), minmax(0, 1fr)); justify-items: center;
@@ -236,10 +236,10 @@ a.w-name--post:hover { color: var(--c-gold); }
    name keeps its place below (.m-home has 120px of top padding). */
 .m-now-playing { align-self: flex-start; margin: -103px 0 53px calc(18px * 1.2); }
 /* NEW tag after an award's title. */
-.award-new { margin-left: 10px; font-size: 10px; vertical-align: 2px; }
+.award-new { margin-left: 10px; font-size: 11.5px; vertical-align: 2px; }
 /* A chapter that hasn't happened yet. */
 .w-soon {
-  align-self: flex-start; padding: 2px 8px; font-family: var(--f-ui); font-size: 10.5px; line-height: 16px; letter-spacing: 0.16em;
+  align-self: flex-start; padding: 2px 8px; font-family: var(--f-ui); font-size: 12px; line-height: 16px; letter-spacing: 0.16em;
   color: var(--c-gold); border: 1px dotted color-mix(in srgb, var(--c-gold) 70%, transparent);
   animation: w-soon 2.4s ease-in-out infinite;
 }
@@ -252,7 +252,7 @@ a.w-name--post:hover { color: var(--c-gold); }
    says what a click will do, and the glyph and the name light up. */
 .now-playing__btn {
   grid-column: 1; grid-row: 2; align-self: baseline; justify-self: start;
-  min-width: 2ch; font-size: 12px; line-height: 18px; letter-spacing: -0.06em;
+  min-width: 2ch; font-size: 13px; line-height: 18px; letter-spacing: -0.06em;
   transition: color 160ms ease;
 }
 .now-playing:hover .now-playing__btn, .now-playing:focus-visible .now-playing__btn { color: var(--c-gold); }
@@ -308,7 +308,7 @@ a.w-name--post:hover { color: var(--c-gold); }
 .gal__arrow {
   position: absolute; top: 50%; translate: 0 -50%; z-index: 2;
   width: 26px; height: 26px; display: grid; place-items: center;
-  font-family: var(--f-ui); font-size: 13px; font-weight: 700; line-height: 1; color: var(--c-amber);
+  font-family: var(--f-ui); font-size: 14px; font-weight: 700; line-height: 1; color: var(--c-amber);
   background: color-mix(in srgb, var(--c-page) 82%, transparent);
   border: 1px dotted color-mix(in srgb, var(--c-amber) 55%, transparent);
   opacity: 0; pointer-events: none; transition: opacity 160ms ease, color 160ms ease, border-color 160ms ease;

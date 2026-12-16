@@ -127,12 +127,12 @@
 /* ----------------------------------------------------------- shared type */
 .d-gold { font-size: 18px; line-height: var(--row); font-weight: 700; letter-spacing: 0.08em; }
 .d-gold--24 { font-size: 20px; line-height: var(--row); }
-.d-blue { font-size: 13px; line-height: 20px; font-weight: 400; color: var(--c-blue); }
+.d-blue { font-size: 14px; line-height: 20px; font-weight: 400; color: var(--c-blue); }
 .d-h30 { font-size: 20px; line-height: var(--row); font-weight: 700; letter-spacing: 0.06em; }
 .d-para { font-size: 15px; line-height: var(--row); color: var(--c-muted); }
 .d-dim { color: var(--c-faint); margin: 0 var(--cell-x); }
-.d-pending { font-size: 11px; letter-spacing: 0.12em; color: var(--c-faint); }
-.d-note { margin-top: var(--row-half); font-size: 12px; line-height: 16px; color: var(--c-muted); }
+.d-pending { font-size: 12.5px; letter-spacing: 0.12em; color: var(--c-faint); }
+.d-note { margin-top: var(--row-half); font-size: 13px; line-height: 16px; color: var(--c-muted); }
 .d-stack2 { gap: 0; }
 
 /* ---------------------------------------------------------------- lists */
@@ -155,7 +155,7 @@
 .banner { margin: 0; white-space: pre; letter-spacing: 0; font-weight: 700; user-select: none; }
 .banner--xl { font-size: 28px; line-height: 28px; }
 .banner--lg { font-size: 20px; line-height: 20px; }
-.banner--sm { font-size: 11px; line-height: 11px; }
+.banner--sm { font-size: 12.5px; line-height: 11px; }
 .banner--amber { color: var(--c-amber); }
 .banner--ghost { color: var(--c-ghost); }
 .d-hero__name { padding: 0; color: var(--c-title); }
@@ -178,7 +178,7 @@
   left: auto;
   top: auto;
   margin-left: calc(var(--cell-x) * 3);
-  font-size: 11px;
+  font-size: 12.5px;
   line-height: var(--row);
   letter-spacing: 0.12em;
   color: var(--c-faint);
@@ -213,13 +213,13 @@
 }
 .d-tile__media > *, .d-brief__hero > *, .news-row__media > *,
 .d-proj-media__frame > *, .d-id__portrait > *, .d-award__img > * { position: relative; z-index: 1; }
-.d-sig { font-size: 11px; line-height: 16px; letter-spacing: 0.12em; color: var(--c-faint); }
+.d-sig { font-size: 12.5px; line-height: 16px; letter-spacing: 0.12em; color: var(--c-faint); }
 .d-proj-media__shadow { display: none; }
 
 /* -------------------------------------------------------------- projects */
 .d-loaded { height: var(--row); padding: 0 var(--cell-x); background: var(--c-panel-soft); gap: var(--cell-x); }
-.d-loaded b { font-size: 11px; line-height: var(--row); letter-spacing: 0.12em; }
-.d-loaded div span { font-size: 10px; line-height: 11px; }
+.d-loaded b { font-size: 12.5px; line-height: var(--row); letter-spacing: 0.12em; }
+.d-loaded div span { font-size: 11.5px; line-height: 11px; }
 /* The spinner is a "+" that does not spin: a terminal prints, it does not
    animate while you read. */
 .d-spinner {
@@ -235,14 +235,14 @@
 .d-award-badge__icon span, .d-perk__icon span { width: auto; height: auto; border: 0; transform: none; }
 .d-award-badge__icon span::before { content: "[***]"; }
 .d-perk__icon span::before { content: "[+]"; }
-.d-press { color: var(--c-amber); font-size: 13px; line-height: var(--row); }
+.d-press { color: var(--c-amber); font-size: 14px; line-height: var(--row); }
 
 /* The stack chips are bracketed words, not bordered pills. */
 .d-stack-tags { gap: 0 var(--gap-1); margin-top: var(--row-half); }
 .d-stack-tags span,
 .d-brief__info .d-stack-tags span {
   padding: 0; border: 0; color: var(--c-muted);
-  font-size: 12px; line-height: var(--row); letter-spacing: 0.08em;
+  font-size: 13px; line-height: var(--row); letter-spacing: 0.08em;
 }
 .d-stack-tags span::before { content: "["; color: var(--c-hair); }
 .d-stack-tags span::after { content: "]"; color: var(--c-hair); }
@@ -252,19 +252,19 @@
 .d-tile { background: var(--c-panel-soft); outline: 1px solid transparent; }
 .d-tile:hover, .d-tile:focus-visible { background: var(--c-hover); }
 .d-tile__media { height: calc(var(--row) * 5); align-items: flex-end; padding: 0; }
-.d-tile__media > span:first-child { height: var(--row); line-height: var(--row); padding: 0 var(--cell-x); background: var(--c-page); font-size: 11px; letter-spacing: 0.12em; }
+.d-tile__media > span:first-child { height: var(--row); line-height: var(--row); padding: 0 var(--cell-x); background: var(--c-page); font-size: 12.5px; letter-spacing: 0.12em; }
 .d-tile__new { width: auto; height: auto; background: none; color: var(--c-new); font-size: 15px; line-height: var(--row); z-index: 2; }
 .d-tile__new::before { content: "+"; }
 .d-tile__body { padding: 0 calc(var(--cell-x) * 2) var(--row-half); gap: 0; }
 .d-tile__name { font-size: 15px; line-height: var(--row); font-weight: 700; letter-spacing: 0.08em; }
-.d-tile__blue { font-size: 12px; line-height: 16px; font-weight: 400; }
+.d-tile__blue { font-size: 13px; line-height: 16px; font-weight: 400; }
 
 /* -------------------------------------------------------------- briefing */
 .d-brief { padding: var(--row-half) calc(var(--cell-x) * 2); gap: var(--gap-2); }
 .d-brief__hero { height: calc(var(--row) * 10); }
 .d-brief__hero span, .d-proj-media__frame span, .d-id__portrait > span:first-child,
 .d-award__img span, .d-tile__media > span:first-child {
-  font-size: 11px; line-height: var(--row); letter-spacing: 0.12em; color: var(--c-faint);
+  font-size: 12.5px; line-height: var(--row); letter-spacing: 0.12em; color: var(--c-faint);
 }
 .d-features__list .ability--inline { min-height: var(--row); }
 .d-features .ability--inline { padding: 0 calc(var(--cell-x) * 2) 0 var(--cell-x); }
@@ -284,7 +284,7 @@
 .d-chapter__logo span::after { content: "]"; }
 .d-chapter__company { font-size: 24px; line-height: 32px; letter-spacing: 0.08em; }
 .d-chapter__company--long { font-size: 18px; line-height: var(--row); }
-.d-chapter__meta { font-size: 13px; line-height: 20px; }
+.d-chapter__meta { font-size: 14px; line-height: 20px; }
 /* Drawn, in five rows of "#". */
 .d-chapter__num {
   margin: 0 calc(var(--gx) + 70px) 0 auto;
@@ -293,14 +293,14 @@
 }
 .d-event { padding: 0 calc(var(--cell-x) * 2); column-gap: var(--gap-2); grid-template-columns: calc(var(--cell-x) * 9) minmax(0, 1fr); }
 .d-event--link:hover, .d-event--link:focus-visible { background: var(--c-hover); }
-.d-event__date { font-size: 11px; line-height: var(--row); letter-spacing: 0.08em; }
-.d-event__name { font-size: 13px; line-height: var(--row); font-weight: 700; letter-spacing: 0.06em; }
-.d-event__note { font-size: 12px; line-height: 16px; }
+.d-event__date { font-size: 12.5px; line-height: var(--row); letter-spacing: 0.08em; }
+.d-event__name { font-size: 14px; line-height: var(--row); font-weight: 700; letter-spacing: 0.06em; }
+.d-event__note { font-size: 13px; line-height: 16px; }
 
 /* --------------------------------------------------------------- awards */
 .d-awards__tab {
   width: calc(var(--cell-x) * 22); height: var(--row); background: var(--c-selected); color: var(--c-on-selected);
-  font-size: 12px; line-height: var(--row); font-weight: 700; letter-spacing: 0.16em;
+  font-size: 13px; line-height: var(--row); font-weight: 700; letter-spacing: 0.16em;
 }
 .d-award-list { gap: 0; }
 .d-award { background: var(--c-panel-soft); transition: none; }
@@ -316,7 +316,7 @@
 .d-award.is-open::before { transform: none; visibility: visible; }
 .d-award__main { height: var(--row); gap: calc(var(--cell-x) * 3); padding: 0 calc(var(--cell-x) * 2) 0 calc(var(--cell-x) * 2); }
 .d-award__event { font-size: 15px; line-height: var(--row); font-weight: 700; letter-spacing: 0.06em; }
-.d-award__result { font-size: 13px; }
+.d-award__result { font-size: 14px; }
 .d-award__year { font-size: 15px; font-weight: 400; }
 .d-award__more { transition: none; }
 .d-award__more-inner { gap: calc(var(--cell-x) * 3); padding: 0 calc(var(--cell-x) * 2); }
@@ -326,7 +326,7 @@
 .d-award__detail .d-para { color: var(--c-muted); }
 .d-award__zoom, .d-award__count {
   top: 0; height: var(--row); line-height: var(--row); padding: 0 var(--cell-x);
-  background: var(--c-page); font-size: 11px; letter-spacing: 0.12em; z-index: 2;
+  background: var(--c-page); font-size: 12.5px; letter-spacing: 0.12em; z-index: 2;
 }
 .d-award__zoom { left: 0; }
 .d-award__count { right: 0; }
@@ -349,7 +349,7 @@
 .d-id__corner--tl { left: 0; top: 0; }
 .d-id__corner--br { right: var(--cell-x); bottom: 0; }
 .d-id__name { font-size: 24px; line-height: 32px; letter-spacing: 0.08em; }
-.d-id__status { gap: var(--cell-x); margin-top: 0; font-size: 13px; line-height: var(--row); }
+.d-id__status { gap: var(--cell-x); margin-top: 0; font-size: 14px; line-height: var(--row); }
 /* The status light is a character: "o" for online. */
 .d-id__dot { width: auto; height: auto; background: none; color: var(--c-new); font-size: 15px; }
 .d-id__dot::before { content: "o"; }
@@ -358,8 +358,8 @@
 .d-prof__stats { gap: var(--gap-1); }
 .d-pstat { padding: 0 calc(var(--cell-x) * 2) var(--row-half); }
 .d-pstat__value { font-size: 28px; line-height: calc(var(--row) * 1.5); }
-.d-pstat__label { font-size: 12px; line-height: var(--row); font-weight: 700; letter-spacing: 0.16em; }
-.d-pstat__caption { font-size: 11px; line-height: var(--row); letter-spacing: 0.12em; }
+.d-pstat__label { font-size: 13px; line-height: var(--row); font-weight: 700; letter-spacing: 0.16em; }
+.d-pstat__caption { font-size: 12.5px; line-height: var(--row); letter-spacing: 0.12em; }
 .d-prof__cols { gap: calc(var(--cell-x) * 4); }
 .d-prof__col { gap: var(--row-half); }
 .d-mission { gap: var(--row-half); padding: 0 calc(var(--cell-x) * 2) var(--row-half); }
@@ -407,7 +407,7 @@
 }
 .m-hero__roles { gap: var(--cell-x); margin-top: var(--row-half); align-items: stretch; }
 .m-hero__rule { height: calc(var(--row) * 2); }
-.m-hero__role { font-size: 13px; line-height: var(--row); font-weight: 400; color: var(--c-muted); }
+.m-hero__role { font-size: 14px; line-height: var(--row); font-weight: 400; color: var(--c-muted); }
 
 /* ------------------------------------------------------- late corrections */
 /* desktop.css paints the quest bar's lit segments; in ASCII the segments are

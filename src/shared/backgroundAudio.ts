@@ -145,7 +145,7 @@ export function startBackgroundAudio() {
   const events = ['pointerdown', 'keydown', 'touchstart'] as const;
   const kick = (e: Event) => {
     // A press on the player itself is handled by the player's own toggle.
-    if (e.target instanceof Element && e.target.closest('.now-playing')) return;
+    if (e.target instanceof Element && e.target.closest('.now-playing, [data-music-toggle]')) return;
     // Entering past the boot screen is not a request for music: wait for the next interaction.
     if (document.querySelector('.boot')) return;
     events.forEach((ev) => window.removeEventListener(ev, kick, true));

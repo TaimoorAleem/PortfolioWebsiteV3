@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import './shared/theme';
 import './styles/tokens.css';
 import './styles/glows.css';
 import './styles/components.css';
@@ -15,6 +16,7 @@ import './styles/polish.css';
 import './styles/work.css';
 import './styles/boot.css';
 import './styles/fx.css';
+import './styles/feedback.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

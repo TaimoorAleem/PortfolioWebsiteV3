@@ -1,12 +1,13 @@
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { SkillList, type SkillPlace } from '../shared/SkillList';
 import {
-  CutCornerButton, InfoBox, SocialIcons, TrophyCount, MenuItem,
+  CutCornerButton, Icon, InfoBox, SocialIcons, TrophyCount, MenuItem,
   SectionHeader, SettingsRow, Slideshow, SubOptionRow,
 } from '../components';
 import {
-  AWARDS, BLOGS, PROFILE_LINKS, EMAIL, EXPERIENCE, LEADERSHIP, LINKS, MEDIA, PROFILE, PROJECT_TABS, RESUME, SKILLS,
-  awardSlides, leadershipIndex, blogCover, blogDate, blogSlides, chapterFigures, chapterMeta, chapterSlides, chapterTitle, chapterYears, firstSentence,
-  projectAwards, projectById, projectFigures, projectLine, projectLinks, projectSlides, skillPlace, skillUse, tabIds,
+  AWARDS, BLOGS, PROFILE_LINKS, EMAIL, EXPERIENCE, LEADERSHIP, LINKS, MEDIA, NOMINATIONS, PROFILE, PROJECT_TABS, RESUME,
+  awardSlides, experienceIndex, leadershipIndex, blogCover, blogDate, blogSlides, chapterFigures, chapterMeta, chapterSlides, chapterTitle, chapterYears, firstSentence,
+  projectAwards, projectById, projectFigures, projectLine, projectLinks, projectSlides, tabIds,
 } from '../data';
 import { AwardLines, Contents, Figures, Highlights, Stack } from '../shared/Work';
 import { Gallery, Hobbies } from '../shared/Hobbies';
@@ -67,10 +68,8 @@ export const MENU = [
   { id: 'profile', label: 'PROFILE' },
   { id: 'experience', label: 'EXPERIENCE', subs: EXP_TABS },
   { id: 'projects', label: 'PROJECTS', subs: PROJECT_TABS.map((t) => t.label) },
-  { id: 'skills', label: 'SKILLS' },
-  { id: 'about', label: 'AWARDS & HONOURS' },
+  { id: 'about', label: 'ACHIEVEMENTS' },
   { id: 'blogs', label: 'BLOGS' },
-  { id: 'contact', label: 'CONTACT' },
   { id: 'resume', label: 'RESUME', special: true },
 ] as const satisfies readonly { id: string; label: string; subs?: readonly string[]; isNew?: boolean; special?: boolean }[];
 
@@ -82,6 +81,7 @@ export function activateMenu({ go, set }: Ctx, i: number, j: number) {
     case 'experience': go({ screen: 'experience', expTab: j }); break;
     case 'about': go({ screen: 'about', awardIdx: -1 }); break;
     case 'blogs': go({ screen: 'blogs', blogIdx: 0 }); break;
+    case 'profile': go({ screen: 'profile', profFocus: '' }); break;
     default: go({ screen: m.id });
   }
 }
@@ -299,47 +299,68 @@ export function ExperienceScreen({ s, set }: Ctx) {
   );
 }
 
-/* ----------------------------------------------------------------- about */
+/* ---------------------------------------------------------- achievements */
 
 export function AboutScreen({ s, set, go }: Ctx) {
   const lightbox = useLightbox();
+  const toggle = (i: number) => set({ awardIdx: s.awardIdx === i ? -1 : i });
+  const row = (i: number, key: string, cls: string, title: ReactNode, by: string, year: string, body: ReactNode) => {
+    const open = i === s.awardIdx;
+    return (
+      <div key={key} className={`m-award${open ? ' is-open' : ''}${cls}`}>
+        <button type="button" className="btn-reset m-award__main" aria-expanded={open} onClick={() => toggle(i)}>
+          <span className="m-award__event">{title}</span>
+          <span className="m-award__result">{by}</span>
+          <span className="m-award__meta">{year}</span>
+          <Icon name="chevron" className="m-award__chev" />
+        </button>
+        <div className="m-award__more">
+          <div className="m-award__more-inner">{body}</div>
+        </div>
+      </div>
+    );
+  };
   return (
     <>
-      <Head title="AWARDS & HONOURS" />
+      <Head title="ACHIEVEMENTS" />
       <div className="m-body" style={{ gap: 6 }}>
-        <span className="m-award-note"><CountUp value={String(AWARDS.length)} /> on record / tap a row for the story</span>
+        <span className="m-award-note"><CountUp value={String(AWARDS.length + NOMINATIONS.length)} /> on record / tap a row for the story</span>
+        <SectionHeader style={{ marginTop: 6 }}>AWARDS / {AWARDS.length}</SectionHeader>
         {AWARDS.map((a, i) => {
-          const open = i === s.awardIdx;
           const slides = awardSlides(a);
-          return (
-            <div key={`${a.event}-${a.result}`} className={`m-award${open ? ' is-open' : ''}${a.highlight ? ' is-top' : ''}`}>
-              <button type="button" className="btn-reset m-award__main" aria-expanded={open} onClick={() => set({ awardIdx: open ? -1 : i })}>
-                <span className="m-award__event">{a.result}{a.isNew && <span className="list-bar__new award-new">NEW</span>}</span>
-                <span className="m-award__result">{a.event}</span>
-                <span className="m-award__meta">{a.year}</span>
-              </button>
-              <div className="m-award__more">
-                <div className="m-award__more-inner">
-                  <button
-                    type="button"
-                    className="btn-reset m-award__img"
-                    tabIndex={open ? 0 : -1}
-                    aria-label={`View ${a.event} photos`}
-                    onClick={() => lightbox.open(a.event, slides, 0, a.result)}
-                  >
-                    {slides[0].src ? <img src={slides[0].src} alt={a.event} /> : <span>event photo</span>}
-                  </button>
-                  <p className="m-para">{a.details}</p>
-                  {a.project && (
-                    <CutCornerButton onClick={() => go(openProject(a.project!, s.projTab))}>
-                      VIEW {projectById(a.project)?.short.toUpperCase()}
-                    </CutCornerButton>
-                  )}
-                </div>
-              </div>
-            </div>
-          );
+          return row(i, `${a.event}-${a.result}`, a.highlight ? ' is-top' : '',
+            <>{a.result}{a.isNew && <span className="list-bar__new award-new">NEW</span>}</>, a.event, a.year,
+            <>
+              {a.images?.length ? (
+                <button
+                  type="button"
+                  className="btn-reset m-award__img"
+                  tabIndex={i === s.awardIdx ? 0 : -1}
+                  aria-label={`View ${a.event} photos`}
+                  onClick={() => lightbox.open(a.event, slides, 0, a.result)}
+                >
+                  <img src={slides[0].src} alt={a.event} />
+                </button>
+              ) : null}
+              <p className="m-para">{a.details}</p>
+              {a.project && (
+                <CutCornerButton onClick={() => go(openProject(a.project!, s.projTab))}>
+                  VIEW {projectById(a.project)?.short.toUpperCase()}
+                </CutCornerButton>
+              )}
+            </>);
         })}
+        <SectionHeader style={{ marginTop: 18 }}>NOMINATIONS / {NOMINATIONS.length}</SectionHeader>
+        {NOMINATIONS.map((n, j) => row(AWARDS.length + j, n.title, ' m-award--nom', n.title, n.by, n.year,
+          <>
+            <p className="m-para">{n.details}</p>
+            {n.leadership && (
+              <CutCornerButton onClick={() => go({ screen: 'experience', expTab: 1, leadIdx: leadershipIndex(n.leadership!) })}>VIEW {n.leadership.toUpperCase()}</CutCornerButton>
+            )}
+            {n.experience && (
+              <CutCornerButton onClick={() => go({ screen: 'experience', expTab: 0, expIdx: experienceIndex(n.experience!) })}>VIEW {n.experience}</CutCornerButton>
+            )}
+          </>))}
         {lightbox.element}
       </div>
     </>
@@ -385,12 +406,11 @@ export function BlogsScreen({ s, set, go }: Ctx) {
 
 /* --------------------------------------------------------------- profile */
 
-export function ProfileScreen({ s, go }: Ctx) {
+function ProfileMain({ s, go }: Ctx) {
   const lightbox = useLightbox();
   const p = PROFILE;
   return (
     <>
-      <Head title="PROFILE" />
       <div className="m-body">
         <div className="m-id">
           {MEDIA.portrait ? (
@@ -438,54 +458,44 @@ export function ProfileScreen({ s, go }: Ctx) {
   );
 }
 
-/* ---------------------------------------------------------------- skills */
-
-export function SkillsScreen({ s, set, go }: Ctx) {
-  let flat = 0;
-  // A "used in" name opens that project or chapter.
-  const open = (v: string) => {
-    const at = skillPlace(v);
-    if (!at) return;
+function SkillsPane({ s, go }: Ctx) {
+  const place = (at: SkillPlace) => {
     if ('project' in at) go(openProject(at.project, s.projTab));
     else if ('experience' in at) go({ screen: 'experience', expTab: 0, expIdx: at.experience });
     else go({ screen: 'experience', expTab: 1, leadIdx: at.leadership });
   };
   return (
+    <div className="m-body m-skills">
+      <p className="m-skills__hint">Tap a skill to see where I used it.</p>
+      <SkillList className="m-skill-list" onPlace={place} />
+    </div>
+  );
+}
+
+/** Profile, with Contact to its left and Skills to its right; the arrows under the title slide across. */
+export function ProfileScreen(ctx: Ctx) {
+  const { s, go } = ctx;
+  const pane = s.profFocus;
+  const idx = pane === 'contact' ? 0 : pane === 'skills' ? 2 : 1;
+  const to = (f: AppState['profFocus']) => go({ profFocus: f });
+  // Each switch slides in from the side it came from.
+  const prev = useRef(idx);
+  const from = idx > prev.current ? 'right' : idx < prev.current ? 'left' : '';
+  useEffect(() => { prev.current = idx; }, [idx]);
+  const arrow = (side: 'left' | 'right', label: string, f: AppState['profFocus']) => (
+    <button type="button" className={`btn-reset m-pane-btn m-pane-btn--${side}`} onClick={() => to(f)}>
+      {side === 'left' && <Icon name="left" />}<span>{label}</span>{side === 'right' && <Icon name="right" />}
+    </button>
+  );
+  return (
     <>
-      <Head title="LOADOUT CONFIG" />
-      <div className="m-body m-skills">
-        <p className="m-skills__hint">Tap a skill to see how it was used.</p>
-        {SKILLS.map(([group, rows]) => (
-          <section key={group} className="m-skills__group">
-            <SectionHeader style={{ marginBottom: 4 }}>{group}</SectionHeader>
-            {rows.map(([name, vals]) => {
-              const idx = flat++;
-              const sel = idx === s.skillIdx;
-              return (
-                <div key={name} className={sel ? 'm-skill is-open' : 'm-skill'}>
-                  <button type="button" className="btn-reset m-skill__row" aria-expanded={sel} onClick={() => set({ skillIdx: sel ? -1 : idx, skillVal: 0 })}>
-                    <span className="m-skill__name">{name}</span>
-                    <span className="m-skill__tags">
-                      {vals.map((v) => <span key={v} className="m-tag">{v}</span>)}
-                    </span>
-                  </button>
-                  {sel && (
-                    <ul className="m-skill__uses">
-                      {vals.map((v) => (
-                        <li key={v}>
-                          {skillPlace(v)
-                            ? <button type="button" className="btn-reset seg-link m-skill__place" onClick={() => open(v)}>{v}</button>
-                            : <b>{v}</b>}{' '}
-                          {skillUse(name, v)}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-              );
-            })}
-          </section>
-        ))}
+      <Head title={idx === 0 ? 'CONTACT' : idx === 2 ? 'SKILLS' : 'PROFILE'} />
+      <div className="m-panes-nav">
+        {idx === 1 ? arrow('left', 'Contact', 'contact') : idx === 2 ? arrow('left', 'Profile', '') : <span />}
+        {idx === 1 ? arrow('right', 'Skills', 'skills') : idx === 0 ? arrow('right', 'Profile', '') : <span />}
+      </div>
+      <div className={`m-pane${from ? ` m-pane--from-${from}` : ''}`} key={idx}>
+        {idx === 0 ? <div className="m-body"><ContactSection {...ctx} /></div> : idx === 2 ? <SkillsPane {...ctx} /> : <ProfileMain {...ctx} />}
       </div>
     </>
   );
@@ -501,7 +511,7 @@ const FIELDS = [
 
 type FormKey = (typeof FIELDS)[number]['key'];
 
-export function ContactScreen({ s, set }: Ctx) {
+export function ContactSection({ s, set }: Ctx) {
   const [form, setForm] = useState<Record<FormKey, string>>({ name: '', email: '', message: '' });
   const [sent, setSent] = useState(false);
   const canSend = form.message.trim().length > 0;
@@ -517,9 +527,8 @@ export function ContactScreen({ s, set }: Ctx) {
 
   return (
     <>
-      <Head title="COMMS" />
-      <div className="m-body" style={{ gap: 0, paddingTop: 4 }}>
-        <SectionHeader style={{ margin: '0 0 4px' }}>CHANNELS</SectionHeader>
+      <div className="m-contact__body">
+        <span className="m-contact__sub">CHANNELS</span>
         {LINKS.map((l, i) => (
           <SettingsRow
             key={l.label}
@@ -532,7 +541,7 @@ export function ContactScreen({ s, set }: Ctx) {
             onClick={() => set({ contactIdx: i })}
           />
         ))}
-        <SectionHeader style={{ margin: '18px 0 4px' }}>SEND A MESSAGE</SectionHeader>
+        <span className="m-contact__sub">SEND A MESSAGE</span>
         <form onSubmit={(e) => { e.preventDefault(); send(); }}>
           {FIELDS.map((f, j) => (
             <SettingsRow key={f.key} size="md" label={f.label} selected={s.contactIdx === LINKS.length + j}>
@@ -541,14 +550,14 @@ export function ContactScreen({ s, set }: Ctx) {
                 name={f.key}
                 type={f.type}
                 autoComplete={f.auto}
-                placeholder={f.key === 'message' ? 'Hi Taimoor, ...' : '-'}
+                placeholder={f.key === 'message' ? 'Hi Taimoor, ...' : f.key === 'email' ? 'you@mail.com' : 'Your name'}
                 value={form[f.key]}
                 onFocus={() => set({ contactIdx: LINKS.length + j })}
                 onChange={(e) => setForm((v) => ({ ...v, [f.key]: e.target.value }))}
               />
             </SettingsRow>
           ))}
-          <button type="submit" className="btn-reset m-send" disabled={!canSend}>SEND TRANSMISSION</button>
+          <button type="submit" className="btn-reset m-send" disabled={!canSend}>SEND MESSAGE</button>
         </form>
       </div>
       {sent && (

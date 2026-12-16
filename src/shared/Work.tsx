@@ -91,7 +91,7 @@ export function AwardLines({ id, onOpen }: { id: string; onOpen: (awardIdx: numb
 export function Contents({ items }: { items: string[] }) {
   if (!items.length) return null;
   return (
-    <div className="w-hl">
+    <div className="w-hl w-toc-box">
       <span className="w-label">IN THIS POST / {items.length}</span>
       <ol className="w-toc">
         {items.map((t, k) => (

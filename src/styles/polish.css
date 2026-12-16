@@ -117,7 +117,7 @@
 }
 .m-tabs .sub-opt {
   flex: 1 1 auto; min-width: 0; padding: 0 4px; height: 32px; line-height: 30px;
-  text-align: center; font-size: 13px; letter-spacing: 0.04em;
+  text-align: center; font-size: 14px; letter-spacing: 0.04em;
   background: none; color: var(--c-muted); border-bottom: 2px solid transparent; margin-bottom: -1px;
 }
 .m-tabs .sub-opt.is-selected, .m-tabs .sub-opt.is-selected:hover {
@@ -137,7 +137,7 @@
 .m-picker__text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 700; color: var(--c-text); }
 .m-picker__extra { flex: none; display: inline-flex; align-items: center; gap: 6px; }
 .m-picker__extra .list-bar__new { margin: 0; }
-.m-picker__count { margin-left: auto; flex: none; font-size: 11px; letter-spacing: 0.08em; color: var(--c-faint); }
+.m-picker__count { margin-left: auto; flex: none; font-size: 12.5px; letter-spacing: 0.08em; color: var(--c-faint); }
 .m-picker__current select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 16px; }
 .m-picker__current:focus-within { outline-color: var(--c-amber); }
 
@@ -149,13 +149,13 @@
 .ss-bar { display: flex; align-items: stretch; height: 36px; gap: 4px; margin-top: 4px; }
 .ss-bar__btn { flex: none; min-width: 44px; display: flex; align-items: center; justify-content: center; background: var(--c-panel-soft); color: var(--c-text); font-size: 15px; }
 .ss-bar__btn:hover, .ss-bar__btn:focus-visible { background: var(--c-selected); color: var(--c-on-selected); outline: none; }
-.ss-bar__view { flex: 1; padding: 0 10px; justify-content: flex-start; font-size: 12px; letter-spacing: 0.12em; color: var(--c-muted); }
-.ss-bar__count { flex: none; display: flex; align-items: center; padding: 0 10px; font-size: 12px; letter-spacing: 0.1em; color: var(--c-faint); }
+.ss-bar__view { flex: 1; padding: 0 10px; justify-content: flex-start; font-size: 13px; letter-spacing: 0.12em; color: var(--c-muted); }
+.ss-bar__count { flex: none; display: flex; align-items: center; padding: 0 10px; font-size: 13px; letter-spacing: 0.1em; color: var(--c-faint); }
 
 /* ------------------------------------------------------- mobile: skills */
 /* The theme's own colours only: amber marks the skill, cyan marks where it was used. */
 .m-skills { gap: 18px; }
-.m-skills__hint { margin: 0; font-size: 12px; color: var(--c-faint); }
+.m-skills__hint { margin: 0; font-size: 13px; color: var(--c-faint); }
 .m-skills__group { display: flex; flex-direction: column; gap: 6px; }
 .m-skill { background: var(--c-panel-soft); border-left: 2px solid var(--c-hair); }
 .m-skill.is-open { border-left-color: var(--c-amber); }
@@ -164,11 +164,11 @@
 .m-skill.is-open .m-skill__name { color: var(--c-amber); }
 .m-skill__tags { display: flex; flex-wrap: wrap; gap: 6px; }
 .m-tag {
-  font-size: 12px; line-height: 20px; padding: 0 6px; color: var(--c-blue);
+  font-size: 13px; line-height: 20px; padding: 0 6px; color: var(--c-blue);
   background: color-mix(in oklch, var(--c-blue) 10%, transparent);
   outline: 1px solid color-mix(in oklch, var(--c-blue) 35%, transparent); outline-offset: -1px;
 }
-.m-skill__uses { margin: 0; padding: 0 10px 10px; list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 13px; line-height: 19px; color: var(--c-muted); }
+.m-skill__uses { margin: 0; padding: 0 10px 10px; list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 19px; color: var(--c-muted); }
 .m-skill__uses b { color: var(--c-blue); margin-right: 4px; }
 
 /* Mobile home: the name (and the roles under it) start where the menu labels start, past the "> " caret. */
@@ -198,7 +198,7 @@
 /* --news-mark is the menu's marker column, so the labels and markers sit on the home
    screen's left margin and the row names start where the menu words start. */
 .news-panel { display: flex; flex-direction: column; --news-mark: calc(20px * 1.2); }
-.news-panel .section-header { font-size: 12px; font-weight: 700; letter-spacing: 0.16em; color: var(--c-text); }
+.news-panel .section-header { font-size: 13px; font-weight: 700; letter-spacing: 0.16em; color: var(--c-text); }
 .news-panel__list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; background: var(--c-media); }
 .news-panel__list > li + li { border-top: 1px dotted var(--c-ghost); }
 /* Marker column, then the text column; extra lines stack under the name. */
@@ -218,8 +218,8 @@
   color: var(--c-gold); font-size: 15px; line-height: 20px; letter-spacing: 0; user-select: none;
 }
 .news-row__name { font-size: 14px; line-height: 20px; font-weight: 700; letter-spacing: 0.04em; color: var(--c-text); }
-.news-row__desc { font-size: 13px; line-height: 18px; color: var(--c-muted); }
-.news-row__note { font-size: 12px; line-height: 18px; color: var(--c-faint); }
+.news-row__desc { font-size: 14px; line-height: 18px; color: var(--c-muted); }
+.news-row__note { font-size: 13px; line-height: 18px; color: var(--c-faint); }
 .news-row:hover, .news-row:active { background: var(--c-hover); }
 .news-row:focus-visible { background: var(--c-hover); outline: 1px solid var(--c-amber); outline-offset: -1px; }
 
@@ -273,7 +273,7 @@
 .d-mission .d-gold, .m-mission .m-gold { line-height: 22px; }
 .d-mission .d-para, .m-mission .m-para { margin: 0; line-height: 22px; }
 /* Summary values one size down so each fits on one line ("Hon. BCS, Data Analytics / Sheridan '26"). */
-.d-prof .settings-row__value { font-size: 13px; white-space: nowrap; }
+.d-prof .settings-row__value { font-size: 14px; white-space: nowrap; }
 /* Liquid swirl under the ASCII rain: drawn small, scaled up soft. */
 .fluid-bg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; image-rendering: auto; }
 
@@ -302,7 +302,7 @@
 .diamond { display: inline-block; vertical-align: -2px; flex: none; }
 .proj-award__icon--diamond { color: var(--c-gold); width: 11px; height: 11px; align-self: center; margin: 0 1px 0 2px; }
 /* Desktop project awards: each award on one line ("Top 3, North America  Google Solution Challenge"). */
-.d-brief .proj-award { font-size: 12.5px; }
+.d-brief .proj-award { font-size: 13.5px; }
 .d-brief .proj-award__event { white-space: nowrap; }
 
 /* Top right: TAIMOOR followed by its initials in a small box. */
@@ -311,7 +311,7 @@
   display: inline-flex; align-items: center; justify-content: center;
   height: 22px; min-width: 30px; padding: 0 5px;
   outline: 1px solid var(--c-hair); outline-offset: -1px; background: var(--c-media);
-  font-size: 12px; line-height: 22px; font-weight: 700; letter-spacing: 0.08em; color: var(--c-amber);
+  font-size: 13px; line-height: 22px; font-weight: 700; letter-spacing: 0.08em; color: var(--c-amber);
 }
 .player-block__avatar::before, .player-block__avatar::after { content: none; }
 .player-block--link:hover .player-block__avatar { outline-color: var(--c-amber); }
@@ -328,7 +328,7 @@
 .ability__title { line-height: 20px; }
 .ability__body { min-height: 0; }
 .ability__icon { display: none; }
-.ability__desc { padding-left: 0; font-size: 13px; line-height: 20px; }
+.ability__desc { padding-left: 0; font-size: 14px; line-height: 20px; }
 .ability--inline { padding: 8px 14px; border-left: 0; }
 /* The big drawn chapter number competed with the logo and title. */
 .chapter__num, .d-chapter__num { display: none; }
@@ -348,41 +348,41 @@
 .m-gallery .gallery__thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 
 /* Mobile: long event lists collapse behind a toggle. */
-.m-more { align-self: flex-start; font-size: 13px; letter-spacing: 0.08em; color: var(--c-muted); padding: 6px 0; }
+.m-more { align-self: flex-start; font-size: 14px; letter-spacing: 0.08em; color: var(--c-muted); padding: 6px 0; }
 .m-more:active, .m-more:hover { color: var(--c-amber); }
 
 /* Project features: titles one step smaller and calmer, tighter padding. */
 .d-features .ability--inline { padding: 7px 12px; gap: 12px; }
-.d-features .ability__title { flex-basis: calc(var(--cell-x) * 20); font-size: 12.5px; line-height: 18px; letter-spacing: 0.06em; }
-.d-features .ability__desc { font-size: 12.5px; line-height: 18px; }
+.d-features .ability__title { flex-basis: calc(var(--cell-x) * 20); font-size: 13.5px; line-height: 18px; letter-spacing: 0.06em; }
+.d-features .ability__desc { font-size: 13.5px; line-height: 18px; }
 .m-features { display: flex; flex-direction: column; gap: 8px; }
 .m-features .ability { padding: 8px 12px 10px; gap: 2px; }
-.m-features .ability__title { font-size: 13px; line-height: 18px; letter-spacing: 0.06em; }
-.m-features .ability__desc { font-size: 12.5px; line-height: 18px; }
+.m-features .ability__title { font-size: 14px; line-height: 18px; letter-spacing: 0.06em; }
+.m-features .ability__desc { font-size: 13.5px; line-height: 18px; }
 /* Exactly three whole feature rows show (2 lines each: 36px text + 12px padding, 6px gaps); the rest scroll. */
 .d-features .ability--inline { padding: 6px 12px; }
 .d-features__list { max-height: calc(48px * 3 + 6px * 2); }
 
 /* Desktop project stack: a quiet list, not a wall of bracketed chips. */
 .d-stack-tags { gap: 0; }
-.d-stack-tags span, .d-brief__info .d-stack-tags span { padding: 0; border: 0; background: none; font-size: 12px; line-height: 18px; color: var(--c-faint); }
+.d-stack-tags span, .d-brief__info .d-stack-tags span { padding: 0; border: 0; background: none; font-size: 13px; line-height: 18px; color: var(--c-faint); }
 .d-stack-tags span::before, .d-stack-tags span::after { content: none; }
 .d-stack-tags span + span::before { content: " / "; white-space: pre; color: var(--c-ghost); }
 .d-brief__btns { display: flex; flex-wrap: wrap; gap: 8px; }
 
 /* ================================================ mobile project page */
-.m-label { font-size: 11px; line-height: 16px; font-weight: 700; letter-spacing: 0.14em; color: var(--c-faint); }
+.m-label { font-size: 12.5px; line-height: 16px; font-weight: 700; letter-spacing: 0.14em; color: var(--c-faint); }
 .m-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
 .m-stack { display: flex; flex-direction: column; gap: 4px; }
-.m-stack__list { font-size: 12.5px; line-height: 19px; color: var(--c-muted); }
+.m-stack__list { font-size: 13.5px; line-height: 19px; color: var(--c-muted); }
 .m-feats { display: flex; flex-direction: column; gap: 6px; }
 .m-feat { background: var(--c-panel-soft); border-left: 2px solid transparent; }
 .m-feat.is-open { border-left-color: var(--c-amber); }
 .m-feat__head { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 0 12px; text-align: left; }
-.m-feat__title { font-size: 13px; font-weight: 700; letter-spacing: 0.06em; color: var(--c-text); }
+.m-feat__title { font-size: 14px; font-weight: 700; letter-spacing: 0.06em; color: var(--c-text); }
 .m-feat.is-open .m-feat__title { color: var(--c-amber); }
 .m-feat__sign { flex: none; font-size: 16px; color: var(--c-amber); }
-.m-feat__desc { margin: 0; padding: 0 12px 12px; font-size: 13px; line-height: 19px; color: var(--c-muted); }
+.m-feat__desc { margin: 0; padding: 0 12px 12px; font-size: 14px; line-height: 19px; color: var(--c-muted); }
 /* Mobile project links: up to three share one row at any phone width (more wrap to a second row). */
 .m-links { grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); }
 
@@ -428,7 +428,7 @@
   content: ">"; grid-column: 1; grid-row: 1 / span 2; color: var(--c-gold); font-size: 14px; line-height: 20px; text-align: center;
 }
 .d-cards--panel .ability > *, .m-log .ability > * { grid-column: 2; }
-.ability__title { font-size: 13.5px; letter-spacing: 0.06em; color: var(--c-text); }
+.ability__title { font-size: 14.5px; letter-spacing: 0.06em; color: var(--c-text); }
 .ability--core .ability__title { color: var(--c-gold); }
 .ability__desc { color: var(--c-muted); }
 /* Desktop project features keep name | text on one row, after the marker. */
@@ -535,7 +535,7 @@
 /* Hobby card cap rule (+-------) in the same amber as the card links (STRAVA ->). */
 .hobby::before { color: var(--c-amber); }
 /* Chapter intro (what the company makes), above the log. */
-.d-exp__intro { margin: 0 0 4px; max-width: 760px; font-size: 13.5px; line-height: 21px; color: var(--c-text); }
+.d-exp__intro { margin: 0 0 4px; max-width: 760px; font-size: 14.5px; line-height: 21px; color: var(--c-text); }
 .m-exp__intro { margin: 0; color: var(--c-text); }
 /* Home roles and the LATEST heading: a soft orange (halfway between the red-orange accent and
    amber, eased toward the muted text) instead of yellow. */
@@ -637,7 +637,7 @@
 .now-playing__btn { color: var(--c-amber); font-weight: 700; letter-spacing: 0; }
 .now-playing__eq { color: var(--c-faint); letter-spacing: 0.08em; white-space: pre; }
 .now-playing.is-playing .now-playing__eq { color: var(--c-gold); }
-.now-playing__caption { font-size: 11px; line-height: 16px; font-weight: 500; letter-spacing: 0.12em; color: var(--c-muted); white-space: nowrap; }
+.now-playing__caption { font-size: 12.5px; line-height: 16px; font-weight: 500; letter-spacing: 0.12em; color: var(--c-muted); white-space: nowrap; }
 .now-playing:hover .now-playing__caption, .now-playing:focus-visible .now-playing__caption { color: var(--c-amber); }
 .now-playing:hover .now-playing__btn, .now-playing:focus-visible .now-playing__btn { color: var(--c-accent); }
 .d-now-playing { align-items: flex-end; margin-top: var(--row-half); margin-left: auto; }
@@ -717,9 +717,9 @@
 .d-news .news-panel__list { height: auto; }
 .d-news .news-panel__list > li { flex: none; }
 .d-news .news-row { min-height: 0; padding-top: 3px; padding-bottom: 3px; }
-.d-news .news-row::before, .d-news .news-row__name, .d-news .news-row__desc { font-size: 12px; line-height: 18px; }
+.d-news .news-row::before, .d-news .news-row__name, .d-news .news-row__desc { font-size: 13px; line-height: 18px; }
 .d-news .news-row__text { grid-template-columns: 15ch minmax(0, 1fr); }
-.d-news .section-header { font-size: 11px; }
-.m-now .news-row__name { font-size: 13px; line-height: 18px; }
-.m-now .news-row__desc { font-size: 12px; line-height: 17px; }
+.d-news .section-header { font-size: 12.5px; }
+.m-now .news-row__name { font-size: 14px; line-height: 18px; }
+.m-now .news-row__desc { font-size: 13px; line-height: 17px; }
 .m-now .news-row { padding-top: 8px; padding-bottom: 8px; }

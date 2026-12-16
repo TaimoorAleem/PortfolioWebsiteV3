@@ -26,7 +26,7 @@ const FRAMES: { label: string; initial: Partial<AppState> }[] = [
   { label: 'M1 / HOME', initial: { screen: 'home' } },
   { label: 'M2 / PROJECTS', initial: { screen: 'projects' } },
   { label: 'M3 / PROFILE', initial: { screen: 'profile' } },
-  { label: 'M4 / CONTACT', initial: { screen: 'contact' } },
+  { label: 'M4 / ACHIEVEMENTS', initial: { screen: 'about' } },
 ];
 
 function Block({ title, children, style }: { title: string; children: ReactNode; style?: CSSProperties }) {

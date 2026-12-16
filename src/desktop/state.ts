@@ -2,7 +2,10 @@ import { BLOGS, PROJECTS, PROJECT_TABS, SKILLS, tabFor, tabIds } from '../data';
 
 export type DScreen =
   | 'home' | 'profile' | 'experience' | 'leadership' | 'projects'
-  | 'skills' | 'awards' | 'blogs' | 'contact' | 'resume';
+  | 'awards' | 'blogs' | 'resume';
+
+/** Which page of the profile is showing: contact sits to its left, skills to its right. */
+export type ProfFocus = '' | 'skills' | 'contact';
 
 export interface DState {
   screen: DScreen;
@@ -21,11 +24,15 @@ export interface DState {
   skillVal: number;
   contactIdx: number;
   blogIdx: number;
+  profFocus: ProfFocus;
+  /** Bumped on every request to scroll the profile, so asking twice scrolls twice. */
+  focusN: number;
 }
 
 export const D_INITIAL: DState = {
   screen: 'home', menuIdx: 0, subIdx: 0, projTab: 0, projIdx: 0, slideIdx: 0,
   expIdx: 0, leadIdx: 0, awardIdx: -1, skillIdx: 0, skillVal: 0, contactIdx: 0, blogIdx: 0,
+  profFocus: '', focusN: 0,
 };
 
 export const titleCase = (t: string) => t.toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase());
@@ -36,10 +43,8 @@ export const D_MENU = [
   { id: 'profile', label: 'PROFILE' },
   { id: 'experience', label: 'EXPERIENCE', subs: EXP_TABS },
   { id: 'projects', label: 'PROJECTS', subs: PROJECT_TABS.map((t) => t.label) },
-  { id: 'skills', label: 'SKILLS' },
-  { id: 'about', label: 'AWARDS & HONOURS' },
+  { id: 'about', label: 'ACHIEVEMENTS' },
   { id: 'blogs', label: 'BLOGS' },
-  { id: 'contact', label: 'CONTACT' },
   { id: 'resume', label: 'RESUME', special: true },
 ] as const satisfies readonly { id: string; label: string; subs?: readonly string[]; isNew?: boolean; special?: boolean }[];
 
@@ -60,7 +65,8 @@ export function dToHash(s: DState): string {
       return id ? `#/projects/${id}` : '#/projects';
     }
     case 'leadership': return '#/experience/leadership';
-    case 'awards': return '#/awards';
+    case 'awards': return '#/achievements';
+    case 'profile': return s.profFocus ? `#/${s.profFocus}` : '#/profile';
     case 'blogs': return s.blogIdx > 0 && BLOGS[s.blogIdx] ? `#/blogs/${BLOGS[s.blogIdx].id}` : '#/blogs';
     default: return `#/${s.screen}`;
   }
@@ -73,16 +79,18 @@ export function dFromHash(hash: string, cur: DState): Partial<DState> {
     case 'archive':
       return b && PROJECTS.some((p) => p.id === b) ? openProjectPatch(b, cur.projTab) : { screen: 'projects' };
     case 'experience': return { screen: b === 'leadership' ? 'leadership' : 'experience' };
+    case 'achievements':
     case 'awards': return { screen: 'awards' };
     case 'blogs':
     case 'blog': return { screen: 'blogs', blogIdx: Math.max(0, BLOGS.findIndex((x) => x.id === b)) };
     // Older links: #/about/networks moved to Experience > Leadership; #/about was the awards page.
     case 'about': return b === 'networks' ? { screen: 'leadership' } : { screen: 'awards' };
     case 'resume': return { screen: 'resume' };
-    case 'profile':
+    // Skills and contact moved onto the profile page.
+    case 'profile': return { screen: 'profile', profFocus: '' };
     case 'skills':
     case 'contact':
-      return { screen: a };
+      return { screen: 'profile', profFocus: a, focusN: cur.focusN + 1 };
     default:
       return { screen: 'home' };
   }
@@ -90,11 +98,10 @@ export function dFromHash(hash: string, cur: DState): Partial<DState> {
 
 export const D_TITLES: Partial<Record<DScreen, string>> = {
   profile: 'PROFILE', experience: 'CAMPAIGN', leadership: 'MULTIPLAYER', projects: 'PROJECTS',
-  skills: 'LOADOUT CONFIG', awards: 'AWARDS & HONOURS', blogs: 'DEV LOGS', contact: 'COMMS', resume: 'RESUME',
+  awards: 'ACHIEVEMENTS', blogs: 'DEV LOGS', resume: 'RESUME',
 };
 
 export const D_SCENE: Record<DScreen, 'A' | 'B' | 'C'> = {
   home: 'A', awards: 'A',
-  skills: 'B', contact: 'B',
   profile: 'C', experience: 'C', leadership: 'C', projects: 'C', resume: 'C', blogs: 'C',
 };

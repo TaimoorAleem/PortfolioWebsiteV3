@@ -506,6 +506,32 @@ export const AWARDS: Award[] = [
   },
 ];
 
+/** Achievements > Nominations, listed under the awards. `leadership` links the row to that
+    Leadership chapter (by name); `experience` to that Experience chapter (by company). */
+export interface Nomination {
+  title: string;
+  by: string;
+  year: string;
+  details: string;
+  leadership?: string;
+  experience?: string;
+}
+
+export const NOMINATIONS: Nomination[] = [
+  {
+    title: 'Valedictorian Nominee', by: "Sheridan College, Batch of '26", year: '2026', experience: 'SHERIDAN COLLEGE',
+    details: "Nominated as valedictorian for Sheridan's graduating class of 2026.",
+  },
+  {
+    title: 'Student Leadership Award', by: 'Sheridan College', year: '2026', experience: 'SHERIDAN COLLEGE',
+    details: 'Nominated for the 2026 Student Leadership Award.',
+  },
+  {
+    title: 'Bruno Team Leadership Award', by: 'BearHacks 2026', year: '2026', leadership: 'BearHacks 2026',
+    details: "Nominated for the Bruno Team Leadership Award for co-directing BearHacks 2026, Mississauga's largest hackathon.",
+  },
+];
+
 /** Awards won by a project, in AWARDS order. */
 export const projectAwards = (id: string) => AWARDS.filter((a) => a.project === id);
 
@@ -573,10 +599,10 @@ export const LEADERSHIP: Chapter[] = [
     name: 'BearHacks 2026', num: '04', company: 'BEARHACKS 2026', section: 'COMMAND LOG',
     meta: 'Co-Director',
     cards: [
-      ['EVENT', "Co-directed Mississauga's largest hackathons; leading 7 teams of 41 organizers, 300+ participants and 65+ projects over 36 hours."],
+      ['EVENT', "Co-directed Mississauga's largest hackathon; leading 7 teams of 41 organizers to host 300+ participants over 36 hours."],
       ['RECORD TURNOUT', '700+ applications, and 100+ RSVPs within an hour of sending acceptances, a record for hackathons at Sheridan.'],
       ['SPONSORS', '22 sponsors, including the City of Mississauga, Scotiabank, Tangerine, ElevenLabs, siberX and Red Bull, and $10,000 in prizes.'],
-      ['RECOGNITION', 'Nominated for the Bruno Team Leadership Award; covered by INSAUGA. No post-event survey rated it below 4 out of 5.'],
+      ['RECOGNITION', 'Nominated for the Bruno Team Leadership Award; covered by INSAUGA.'],
     ],
     // INSAUGA's coverage of the event.
     stats: [{ value: '300+', label: 'hackers' }, { value: '700+', label: 'applications' }, { value: '22', label: 'sponsors' }, { value: '$10K', label: 'in prizes' }],
@@ -688,7 +714,7 @@ const ALL_BLOGS: Blog[] = [
     date: '2025-12-01',
     site: 'LinkedIn',
     href: 'https://www.linkedin.com/pulse/organizing-sheridan-datathon-2025-behind-the-scenes-aleem-dcdwe/',
-    quote: 'Some organizers worked up to 20 hours a week for several months just to bring this 2-day event to you.',
+    quote: '',
     summary:
       'How Sheridan Datathon 2025 went from an idea on a call in April to the largest event GDG Sheridan has hosted: ' +
       '200+ participants, 37 projects, 50+ organizers and volunteers and $3,750 in prizes. ' +
@@ -710,11 +736,7 @@ const ALL_BLOGS: Blog[] = [
     href: CAPSTONE_POST,
     quote: '',
     summary:
-      'How AI Cricket Coach went from an expression of interest (one of 7 approved out of 30) to first place at Sheridan: ' +
-      'swapping a basketball posture hackathon idea for cricket, scoping it around a cloud computing teammate, ' +
-      'dropping posture analysis for ideal shot recommendations from ball speed, line and length, ' +
-      'tracking the ball with perspective and homography transforms, and testing at a real cricket nets facility. ' +
-      'It closes with what I would do differently.',
+      'How AI Cricket Coach went from an expression of interest, one of 7 approved out of 30, to first place at Sheridan.',
     sections: [
       'Expression of Interest', 'Ideation', 'Domain Research', 'Software Design',
       'Development', 'Testing', 'Challenges and Areas of Improvement', 'Final Remarks',

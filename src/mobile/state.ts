@@ -1,7 +1,7 @@
 import { BLOGS, PROJECTS, tabFor, tabIds } from '../data';
 
 export type ScreenId =
-  | 'home' | 'profile' | 'experience' | 'projects' | 'skills' | 'about' | 'blogs' | 'contact' | 'resume';
+  | 'home' | 'profile' | 'experience' | 'projects' | 'about' | 'blogs' | 'resume';
 
 export interface AppState {
   screen: ScreenId;
@@ -20,11 +20,16 @@ export interface AppState {
   skillVal: number;
   contactIdx: number;
   blogIdx: number;
+  /** Profile section to scroll to: skills and contact live on the profile page. */
+  profFocus: '' | 'skills' | 'contact';
+  /** Bumped on every request to scroll, so asking twice scrolls twice. */
+  focusN: number;
 }
 
 export const INITIAL: AppState = {
   screen: 'home', menuIdx: 0, subIdx: 0, projTab: 0, projId: 'ember',
   expTab: 0, expIdx: 0, leadIdx: 0, awardIdx: -1, skillIdx: 0, skillVal: 0, contactIdx: 0, blogIdx: 0,
+  profFocus: '', focusN: 0,
 };
 
 export const EXP_TABS = ['Professional', 'Leadership'];
@@ -48,7 +53,8 @@ export function toHash(s: AppState): string {
       return id ? `#/projects/${id}` : '#/projects';
     }
     case 'experience': return s.expTab === 1 ? '#/experience/leadership' : '#/experience';
-    case 'about': return '#/awards';
+    case 'about': return '#/achievements';
+    case 'profile': return s.profFocus ? `#/${s.profFocus}` : '#/profile';
     case 'blogs': return s.blogIdx > 0 && BLOGS[s.blogIdx] ? `#/blogs/${BLOGS[s.blogIdx].id}` : '#/blogs';
     default: return `#/${s.screen}`;
   }
@@ -62,16 +68,18 @@ export function fromHash(hash: string, cur: AppState): Partial<AppState> {
     case 'archive':
       return b && PROJECTS.some((p) => p.id === b) ? openProject(b, cur.projTab) : { screen: 'projects' };
     case 'experience': return { screen: 'experience', expTab: b === 'leadership' ? 1 : 0 };
+    case 'achievements':
     case 'awards': return { screen: 'about' };
     case 'blogs':
     case 'blog': return { screen: 'blogs', blogIdx: Math.max(0, BLOGS.findIndex((x) => x.id === b)) };
     // Older links: #/about/networks moved to Experience > Leadership; #/about was the awards page.
     case 'about': return b === 'networks' ? { screen: 'experience', expTab: 1 } : { screen: 'about' };
     case 'resume': return { screen: 'resume' };
-    case 'profile':
+    case 'profile': return { screen: 'profile', profFocus: '' };
+    // Skills and contact moved onto the profile page.
     case 'skills':
     case 'contact':
-      return { screen: a };
+      return { screen: 'profile', profFocus: a, focusN: cur.focusN + 1 };
     default:
       return { screen: 'home' };
   }
@@ -79,5 +87,5 @@ export function fromHash(hash: string, cur: AppState): Partial<AppState> {
 
 export const PARENT: Record<ScreenId, ScreenId> = {
   home: 'home', profile: 'home', experience: 'home', projects: 'home',
-  skills: 'home', about: 'home', blogs: 'home', contact: 'home', resume: 'home',
+  about: 'home', blogs: 'home', resume: 'home',
 };
