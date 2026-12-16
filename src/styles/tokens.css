@@ -79,27 +79,29 @@
 
 /* ------------------------------------------------------------------ paper */
 [data-theme='paper'] {
-  /* Light: warm sand and baked clay, the same ember palette in daylight (not white). */
-  --a-bg: #e8d6c2;
-  --a-bg-inset: #f0e2d2;
-  --a-bg-raised: #dfcab4;
-  --a-bg-panel: #d6bfa7;
-  --a-bg-hover: #ccb194;
+  /* Light: deeper clay, the same ember palette in daylight (never white or cream).
+     Contrast on --a-bg / --a-bg-raised: ink 10.6 / 9.2, ink-dim 7.7 / 6.8, ink-faint 5.7 / 5.0,
+     amber-text 5.2 / 4.6, gold 5.3 / 4.7, link 5.8 / 5.1, green 5.4 / 4.7, red 5.5 / 4.8. */
+  --a-bg: #d9c2a8;
+  --a-bg-inset: #e3cfb7;
+  --a-bg-raised: #cfb597;
+  --a-bg-panel: #c6aa8a;
+  --a-bg-hover: #bb9c7b;
 
-  --a-ink: #22140d;
-  --a-ink-dim: #45301f;
-  --a-ink-faint: #5f4535;
+  --a-ink: #20130b;
+  --a-ink-dim: #402b1c;
+  --a-ink-faint: #583f2e;
 
-  --a-rule: #8c6f5a;
-  --a-rule-dim: #bfa286;
+  --a-rule: #83654f;
+  --a-rule-dim: #b0927a;
 
-  --a-amber: #c23a14;
-  --a-amber-dim: #8f2a0e;
-  --a-amber-text: #a63a0a;
-  --a-gold: #8a5000;
-  --a-cyan: #8f2e0c;
-  --a-green: #1d6b34;
-  --a-red: #a8231b;
+  --a-amber: #b3300c;      /* fills, edges, focus: 3.7:1 */
+  --a-amber-dim: #86290a;
+  --a-amber-text: #86290a;
+  --a-gold: #664000;
+  --a-cyan: #7b2405;
+  --a-green: #155227;
+  --a-red: #8a1a14;
 
   --a-scanline: 0;
   color-scheme: light;

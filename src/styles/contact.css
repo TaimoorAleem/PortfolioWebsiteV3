@@ -1,0 +1,109 @@
+/* Contact overlay: opened from the nav bar's Contact button over any page. Drawn like the
+   rest of the interface: a flat panel with + corners, the display title over a dashed rule,
+   section headers, dotted-leader rows that invert when selected, and a [ BRACKET ] button. */
+.contact-ov {
+  position: fixed; inset: 0; z-index: 900;
+  display: flex; align-items: center; justify-content: center; padding: 24px;
+  background: color-mix(in srgb, var(--c-page) 70%, transparent);
+  -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+  animation: contact-ov-in 140ms ease-out;
+}
+.contact-ov__panel {
+  position: relative; width: min(600px, 100%); max-height: calc(100vh - 48px); overflow-y: auto; overflow-x: hidden;
+  display: flex; flex-direction: column; gap: 6px; padding: 26px 30px 30px;
+  background: var(--c-page); outline: 1px solid var(--c-hair); outline-offset: 0;
+  animation: contact-ov-up 200ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  scrollbar-width: thin; scrollbar-color: var(--c-hair) transparent;
+}
+.contact-ov__panel:focus { outline: 1px solid var(--c-hair); }
+.contact-ov__head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.contact-ov__title { margin: 0; font-family: var(--f-title); font-size: 30px; line-height: 38px; font-weight: 600; letter-spacing: 0.02em; color: var(--c-title); }
+.contact-ov__close {
+  display: inline-flex; align-items: center; gap: 10px; font-size: 13px; letter-spacing: 0.06em; color: var(--c-muted); cursor: pointer;
+}
+.contact-ov__close:hover, .contact-ov__close:focus-visible { color: var(--c-text); outline: none; }
+.contact-ov__hair { height: 0; margin: 10px -30px 8px; border-top: 1px dashed var(--c-hair); }
+.contact-ov__sec { margin-top: 14px; }
+/* The form: labelled boxes you type into, clearly apart from the read-only channel rows above. */
+.contact-ov__form { display: flex; flex-direction: column; gap: 12px; margin-top: 4px; }
+.contact-ov__field { display: flex; flex-direction: column; gap: 5px; cursor: text; }
+.contact-ov__flabel { font-size: 12.5px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--c-muted); }
+/* A terminal prompt line: a dashed frame, an amber ">" before the text, a block cursor colour. */
+.contact-ov__box {
+  position: relative; display: flex; align-items: flex-start;
+  border: 1px dashed var(--c-hair); background: color-mix(in srgb, var(--c-panel-soft) 60%, transparent);
+  transition: border-color 90ms, background 90ms;
+}
+.contact-ov__box::before {
+  content: ">"; flex: none; width: 2ch; padding: 9px 0 0 12px; font-family: var(--f-ui); font-size: 15px; line-height: 22px;
+  color: var(--c-faint);
+}
+.contact-ov__input {
+  flex: 1; min-width: 0; padding: 9px 12px 9px 10px; font-family: var(--f-ui); font-size: 15px; line-height: 22px; color: var(--c-text);
+  background: transparent; border: 0; border-radius: 0; outline: none; resize: vertical; caret-color: var(--c-cursor);
+}
+.contact-ov__input::placeholder { color: var(--c-faint); opacity: 0.75; }
+.contact-ov__box:hover { border-color: var(--c-muted); }
+.contact-ov__box:focus-within { border-style: solid; border-color: var(--c-amber); background: var(--c-panel-soft); }
+.contact-ov__box:focus-within::before { color: var(--c-amber); }
+.contact-ov__field:focus-within .contact-ov__flabel { color: var(--c-amber); }
+.contact-ov__send { margin-top: 16px; }
+.contact-ov__sent { margin: 6px 0 0; font-size: 15px; line-height: 24px; color: var(--c-text); }
+
+/* Phone: a sheet from the bottom, full width. */
+.contact-ov--phone { align-items: flex-end; padding: 0; }
+.contact-ov--phone .contact-ov__panel { width: 100%; max-height: 92%; padding: 22px 18px calc(24px + env(safe-area-inset-bottom, 0)); }
+.contact-ov--phone .contact-ov__hair { margin: 8px -18px 6px; }
+.contact-ov--phone .contact-ov__title { font-size: 26px; line-height: 32px; }
+
+@keyframes contact-ov-in { from { opacity: 0; } }
+@keyframes contact-ov-up { from { opacity: 0; transform: translateY(14px); } }
+
+/* ---------------------------------------------------------------- profile
+   Desktop: the profile as it was, with the skills page (list + detail panel) below it.
+   The Skills / Profile button slides the whole page down and back up. */
+.d-prof-clip { position: absolute; left: 0; right: 0; top: 180px; bottom: 112px; overflow: hidden; }
+.d-prof-page__inner { position: relative; height: 1420px; margin-top: -180px; transition: transform 520ms cubic-bezier(0.65, 0, 0.35, 1); }
+.d-prof-page__skills { position: absolute; left: 0; right: 0; top: 640px; height: 780px; }
+.d-prof-page__skills > .d-screen { position: absolute; inset: 0; }
+.d-prof-part { visibility: hidden; transition: visibility 0s 520ms; }
+.d-prof-part.is-on { visibility: visible; transition: visibility 0s; }
+.d-jump { position: absolute; right: 70px; top: 783px; z-index: 6; }
+.d-jump .icon { color: var(--c-amber); }
+.d-jump:hover .icon, .d-jump:focus-visible .icon { color: inherit; }
+.m-prof-skills { display: flex; flex-direction: column; gap: 6px; padding: 8px 20px 0; }
+.m-prof-skills .m-body { padding-left: 0; padding-right: 0; }
+
+/* ----------------------------------------------------------- header buttons
+   The nav bar's buttons drawn like every other button on the site: [ LABEL ] in
+   brackets, no box, reverse video on hover. */
+.nav-btn, .m-nav .nav-btn {
+  height: var(--row); padding: 0; gap: 0; border: 0; background: none;
+  font-size: 14px; font-weight: 700; letter-spacing: 0.08em; line-height: var(--row);
+  transition: background var(--dur) steps(2, end), color var(--dur) steps(2, end);
+}
+.nav-btn::before { content: "["; color: var(--c-hair); padding-right: var(--cell-x); font-weight: 400; letter-spacing: 0; }
+.nav-btn::after { content: "]"; color: var(--c-hair); padding-left: var(--cell-x); font-weight: 400; letter-spacing: 0; }
+.nav-btn .icon { margin-right: 8px; }
+.nav-btn--icon, .m-nav .nav-btn--icon { width: auto; }
+.nav-btn--icon .icon { margin-right: 0; }
+.nav-btn--back, .nav-btn--back:hover { border: 0; }
+.nav-btn:hover, .nav-btn:focus-visible { background: var(--c-selected); color: var(--c-on-selected); border: 0; }
+.nav-btn:hover::before, .nav-btn:hover::after, .nav-btn:focus-visible::before, .nav-btn:focus-visible::after { color: var(--c-on-selected); }
+.nav-btn:active { background: var(--c-amber); color: var(--c-page); }
+.nav-bar__tools { gap: 14px; }
+.m-nav .nav-btn { height: 40px; line-height: 40px; }
+.m-nav .nav-bar__tools { gap: 6px; }
+.m-nav .nav-btn::before { padding-right: 6px; }
+.m-nav .nav-btn::after { padding-left: 6px; }
+
+/* ----------------------------------------------------- dark-mode readability
+   Description and secondary text a step brighter on the dark ground. */
+:root:not([data-theme='paper']) {
+  --a-ink-dim: #ddd0c7;
+  --a-ink-faint: #bcaa9f;
+}
+:root:not([data-theme='paper']) :is(.w-line, .d-para, .m-para, .m-bio, .d-prof__bio, .skill__uses li, .m-skill-use, .news-row__desc, .w-fig__caption, .hobby__detail, .hobby__items) {
+  color: var(--a-ink-dim);
+}
+:root:not([data-theme='paper']) .d-skill-para { opacity: 1 !important; color: var(--a-ink-dim); }

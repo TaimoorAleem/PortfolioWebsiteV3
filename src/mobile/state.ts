@@ -20,8 +20,8 @@ export interface AppState {
   skillVal: number;
   contactIdx: number;
   blogIdx: number;
-  /** Profile section to scroll to: skills and contact live on the profile page. */
-  profFocus: '' | 'skills' | 'contact';
+  /** Which page of the profile shows: skills sits to its right. */
+  profFocus: '' | 'skills';
   /** Bumped on every request to scroll, so asking twice scrolls twice. */
   focusN: number;
 }
@@ -76,10 +76,9 @@ export function fromHash(hash: string, cur: AppState): Partial<AppState> {
     case 'about': return b === 'networks' ? { screen: 'experience', expTab: 1 } : { screen: 'about' };
     case 'resume': return { screen: 'resume' };
     case 'profile': return { screen: 'profile', profFocus: '' };
-    // Skills and contact moved onto the profile page.
-    case 'skills':
-    case 'contact':
-      return { screen: 'profile', profFocus: a, focusN: cur.focusN + 1 };
+    case 'skills': return { screen: 'profile', profFocus: 'skills' };
+    // Contact is an overlay now (the app opens it for #/contact); underneath, the home page.
+    case 'contact': return { screen: 'home' };
     default:
       return { screen: 'home' };
   }

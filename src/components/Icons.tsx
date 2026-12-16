@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 
 /** Small line icons, drawn in the text colour (currentColor) on a 16 x 16 grid. */
 export type IconName =
-  | 'up' | 'down' | 'left' | 'right' | 'back' | 'mail' | 'sound' | 'mute' | 'sun' | 'moon' | 'chevron' | 'enter' | 'esc';
+  | 'up' | 'down' | 'left' | 'right' | 'back' | 'mail' | 'sound' | 'mute' | 'sun' | 'moon' | 'chevron' | 'enter' | 'esc' | 'close';
 
 const PATHS: Record<IconName, ReactNode> = {
   up: <path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" />,
@@ -18,6 +18,7 @@ const PATHS: Record<IconName, ReactNode> = {
   chevron: <path d="m3.5 6 4.5 4.5L12.5 6" />,
   enter: <path d="M13 3v6H3M6.5 5.5 3 9l3.5 3.5" />,
   esc: <path d="M13.5 8H3M7 4 3 8l4 4" />,
+  close: <path d="m3.5 3.5 9 9M12.5 3.5l-9 9" />,
 };
 
 export function Icon({ name, size = 16, className }: { name: IconName; size?: number; className?: string }) {

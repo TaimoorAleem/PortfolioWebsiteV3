@@ -17,6 +17,7 @@ import './styles/work.css';
 import './styles/boot.css';
 import './styles/fx.css';
 import './styles/feedback.css';
+import './styles/contact.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

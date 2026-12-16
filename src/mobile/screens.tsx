@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { SkillList, type SkillPlace } from '../shared/SkillList';
 import {
-  CutCornerButton, Icon, InfoBox, SocialIcons, TrophyCount, MenuItem,
+  CutCornerButton, Icon, SocialIcons, TrophyCount, MenuItem,
   SectionHeader, SettingsRow, Slideshow, SubOptionRow,
 } from '../components';
 import {
-  AWARDS, BLOGS, PROFILE_LINKS, EMAIL, EXPERIENCE, LEADERSHIP, LINKS, MEDIA, NOMINATIONS, PROFILE, PROJECT_TABS, RESUME,
+  AWARDS, BLOGS, PROFILE_LINKS, EXPERIENCE, LEADERSHIP, MEDIA, NOMINATIONS, PROFILE, PROJECT_TABS, RESUME,
   awardSlides, experienceIndex, leadershipIndex, blogCover, blogDate, blogSlides, chapterFigures, chapterMeta, chapterSlides, chapterTitle, chapterYears, firstSentence,
   projectAwards, projectById, projectFigures, projectLine, projectLinks, projectSlides, tabIds,
 } from '../data';
@@ -472,99 +472,23 @@ function SkillsPane({ s, go }: Ctx) {
   );
 }
 
-/** Profile, with Contact to its left and Skills to its right; the arrows under the title slide across. */
+/** Profile, then Skills below it. #/skills opens it scrolled to the skills. */
 export function ProfileScreen(ctx: Ctx) {
-  const { s, go } = ctx;
-  const pane = s.profFocus;
-  const idx = pane === 'contact' ? 0 : pane === 'skills' ? 2 : 1;
-  const to = (f: AppState['profFocus']) => go({ profFocus: f });
-  // Each switch slides in from the side it came from.
-  const prev = useRef(idx);
-  const from = idx > prev.current ? 'right' : idx < prev.current ? 'left' : '';
-  useEffect(() => { prev.current = idx; }, [idx]);
-  const arrow = (side: 'left' | 'right', label: string, f: AppState['profFocus']) => (
-    <button type="button" className={`btn-reset m-pane-btn m-pane-btn--${side}`} onClick={() => to(f)}>
-      {side === 'left' && <Icon name="left" />}<span>{label}</span>{side === 'right' && <Icon name="right" />}
-    </button>
-  );
+  const skills = useRef<HTMLElement>(null);
+  useEffect(() => {
+    // After the app's own scroll-to-top for a new page.
+    if (ctx.s.profFocus !== 'skills') return;
+    const t = window.setTimeout(() => skills.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 60);
+    return () => window.clearTimeout(t);
+  }, [ctx.s.profFocus]);
   return (
     <>
-      <Head title={idx === 0 ? 'CONTACT' : idx === 2 ? 'SKILLS' : 'PROFILE'} />
-      <div className="m-panes-nav">
-        {idx === 1 ? arrow('left', 'Contact', 'contact') : idx === 2 ? arrow('left', 'Profile', '') : <span />}
-        {idx === 1 ? arrow('right', 'Skills', 'skills') : idx === 0 ? arrow('right', 'Profile', '') : <span />}
-      </div>
-      <div className={`m-pane${from ? ` m-pane--from-${from}` : ''}`} key={idx}>
-        {idx === 0 ? <div className="m-body"><ContactSection {...ctx} /></div> : idx === 2 ? <SkillsPane {...ctx} /> : <ProfileMain {...ctx} />}
-      </div>
-    </>
-  );
-}
-
-/* --------------------------------------------------------------- contact */
-
-const FIELDS = [
-  { key: 'name', label: 'Name', type: 'text', auto: 'name' },
-  { key: 'email', label: 'Email', type: 'email', auto: 'email' },
-  { key: 'message', label: 'Message', type: 'text', auto: 'off' },
-] as const;
-
-type FormKey = (typeof FIELDS)[number]['key'];
-
-export function ContactSection({ s, set }: Ctx) {
-  const [form, setForm] = useState<Record<FormKey, string>>({ name: '', email: '', message: '' });
-  const [sent, setSent] = useState(false);
-  const canSend = form.message.trim().length > 0;
-
-  const send = () => {
-    if (!canSend) return;
-    const subject = `Portfolio message${form.name ? ` from ${form.name}` : ''}`;
-    const body = `${form.message}\n\n${form.name}${form.email ? ` <${form.email}>` : ''}`.trim();
-    // No backend: hand the message to the visitor's mail client.
-    window.location.href = `mailto:${EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-    setSent(true);
-  };
-
-  return (
-    <>
-      <div className="m-contact__body">
-        <span className="m-contact__sub">CHANNELS</span>
-        {LINKS.map((l, i) => (
-          <SettingsRow
-            key={l.label}
-            size="md"
-            label={l.label}
-            gold={l.gold}
-            value={l.short}
-            selected={s.contactIdx === i}
-            href={l.href}
-            onClick={() => set({ contactIdx: i })}
-          />
-        ))}
-        <span className="m-contact__sub">SEND A MESSAGE</span>
-        <form onSubmit={(e) => { e.preventDefault(); send(); }}>
-          {FIELDS.map((f, j) => (
-            <SettingsRow key={f.key} size="md" label={f.label} selected={s.contactIdx === LINKS.length + j}>
-              <input
-                className="settings-row__input"
-                name={f.key}
-                type={f.type}
-                autoComplete={f.auto}
-                placeholder={f.key === 'message' ? 'Hi Taimoor, ...' : f.key === 'email' ? 'you@mail.com' : 'Your name'}
-                value={form[f.key]}
-                onFocus={() => set({ contactIdx: LINKS.length + j })}
-                onChange={(e) => setForm((v) => ({ ...v, [f.key]: e.target.value }))}
-              />
-            </SettingsRow>
-          ))}
-          <button type="submit" className="btn-reset m-send" disabled={!canSend}>SEND MESSAGE</button>
-        </form>
-      </div>
-      {sent && (
-        <div className="m-overlay" onClick={() => { setSent(false); setForm({ name: '', email: '', message: '' }); }}>
-          <InfoBox>Transmission ready. Your mail app should open with the message filled in. Tap to close.</InfoBox>
-        </div>
-      )}
+      <Head title="PROFILE" />
+      <ProfileMain {...ctx} />
+      <section className="m-prof-skills" ref={skills}>
+        <SectionHeader>SKILLS</SectionHeader>
+        <SkillsPane {...ctx} />
+      </section>
     </>
   );
 }

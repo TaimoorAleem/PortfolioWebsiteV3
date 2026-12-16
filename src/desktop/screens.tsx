@@ -1,11 +1,10 @@
-import { useEffect, useRef, type CSSProperties, type MouseEvent } from 'react';
-import { pointerHover } from '../shared/hover';
+import { type CSSProperties, type MouseEvent } from 'react';
 import {
   CutCornerButton, Icon, SocialIcons, TrophyCount, MenuItem, SettingsRow, Slideshow,
   SubOptionRow,
 } from '../components';
 import {
-  AWARDS, BLOGS, PROFILE_LINKS, EXPERIENCE, LEADERSHIP, LINKS, MEDIA, NOMINATIONS, PROFILE, PROJECT_TABS, RESUME,
+  AWARDS, BLOGS, PROFILE_LINKS, EXPERIENCE, LEADERSHIP, MEDIA, NOMINATIONS, PROFILE, PROJECT_TABS, RESUME,
   SKILLS, awardSlides, experienceIndex, leadershipIndex, blogCover, blogDate, blogSlides, chapterFigures, chapterMeta, chapterSlides, chapterTitle, chapterYears, firstSentence,
   projectAwards, projectById, projectFigures, projectLine, projectLinks, projectSlides, skillPlace, skillUse, tabIds, type Chapter,
 } from '../data';
@@ -22,18 +21,9 @@ export interface DCtx {
   set: (patch: Partial<DState>) => void;
   go: (patch: Partial<DState>) => void;
   activate: (mi: number, si: number) => void;
-  openLink: (i: number) => void;
-  send: () => void;
-  form: Record<FormKey, string>;
-  setField: (k: FormKey, v: string) => void;
 }
 
-export const FIELDS = [
-  { key: 'name', label: 'Name', ph: 'Your name', type: 'text' },
-  { key: 'email', label: 'Email', ph: 'you@company.com', type: 'email' },
-  { key: 'message', label: 'Message', ph: 'Hi Taimoor, ...', type: 'text' },
-] as const;
-export type FormKey = (typeof FIELDS)[number]['key'];
+
 
 /* ------------------------------------------------------------------ home */
 
@@ -504,35 +494,25 @@ function DProfileMain({ s, go }: DCtx) {
   );
 }
 
-/** An arrow on the page's edge that slides the profile over to the next page. */
-function EdgeArrow({ side, label, onClick }: { side: 'left' | 'right'; label: string; onClick: () => void }) {
-  return (
-    <button type="button" className={`btn-reset d-edge d-edge--${side}`} onClick={onClick} aria-label={`Go to ${label}`}>
-      <Icon name={side} size={22} />
-      <span className="d-edge__label">{label}</span>
-    </button>
-  );
-}
-
 /**
- * Profile, with Contact on its left and Skills on its right: three pages side by side.
- * The edge arrows (and the left / right keys) slide the whole screen across.
+ * Profile, with Skills below it. A button (or the down / up keys) slides the page down to
+ * the skills and back up; #/skills opens it on the skills.
  */
 export function DProfile(c: DCtx) {
-  const pane = c.s.profFocus;
-  const idx = pane === 'contact' ? 0 : pane === 'skills' ? 2 : 1;
-  const to = (f: DState['profFocus']) => c.go({ profFocus: f });
+  const down = c.s.profFocus === 'skills';
   return (
-    <div className="d-screen d-panes">
-      <div className="d-panes__track" style={{ transform: `translateX(${-idx * 1440}px)` }}>
-        <div className={idx === 0 ? 'd-pane is-on' : 'd-pane'} aria-hidden={idx !== 0}><DContact {...c} /></div>
-        <div className={idx === 1 ? 'd-pane is-on' : 'd-pane'} aria-hidden={idx !== 1}><DProfileMain {...c} /></div>
-        <div className={idx === 2 ? 'd-pane is-on' : 'd-pane'} aria-hidden={idx !== 2}><DSkillsPane {...c} /></div>
+    <div className="d-screen">
+      <div className="d-prof-clip">
+        <div className="d-prof-page__inner" style={{ transform: `translateY(${down ? -640 : 0}px)` }}>
+          <div className={down ? 'd-prof-part' : 'd-prof-part is-on'} aria-hidden={down}><DProfileMain {...c} /></div>
+          <section className={down ? 'd-prof-page__skills d-prof-part is-on' : 'd-prof-page__skills d-prof-part'} aria-hidden={!down} aria-label="Skills">
+            <DSkillsPane {...c} />
+          </section>
+        </div>
       </div>
-      {idx === 1 && <EdgeArrow side="left" label="Contact" onClick={() => to('contact')} />}
-      {idx === 1 && <EdgeArrow side="right" label="Skills" onClick={() => to('skills')} />}
-      {idx === 0 && <EdgeArrow side="right" label="Profile" onClick={() => to('')} />}
-      {idx === 2 && <EdgeArrow side="left" label="Profile" onClick={() => to('')} />}
+      <button type="button" className="btn-reset nav-btn d-jump" onClick={() => c.go({ profFocus: down ? '' : 'skills' })}>
+        <Icon name={down ? 'up' : 'down'} /><span>{down ? 'Profile' : 'Skills'}</span>
+      </button>
     </div>
   );
 }
@@ -608,62 +588,6 @@ export function DBlogs({ s, set, go }: DCtx) {
           {b.images && b.images.length > 0 && <Gallery title={b.title} slides={b.images} className="gallery w-gallery" />}
           {lightbox.element}
         </article>
-      </div>
-    </div>
-  );
-}
-
-/* --------------------------------------------------------------- contact */
-
-export function DContact({ s, set, send, form, setField }: DCtx) {
-  const n = LINKS.length;
-  const refs = useRef<(HTMLInputElement | null)[]>([]);
-  // Keyboard selection onto a field focuses its input.
-  useEffect(() => {
-    const j = s.contactIdx - n;
-    if (j >= 0 && j < FIELDS.length) refs.current[j]?.focus();
-  }, [s.contactIdx, n]);
-
-  return (
-    <div className="d-screen">
-      <div className="d-contact">
-        <span className="section-header" style={{ paddingBottom: 5, marginBottom: 4 }}>CHANNELS</span>
-        {LINKS.map((l, i) => (
-          <SettingsRow
-            key={l.label}
-            label={l.label}
-            gold={l.gold}
-            value={l.value}
-            selected={s.contactIdx === i}
-            href={l.href}
-            onHover={() => set({ contactIdx: i })}
-            onClick={() => set({ contactIdx: i })}
-          />
-        ))}
-        <span className="section-header" style={{ paddingBottom: 5, margin: '22px 0 4px' }}>SEND A MESSAGE</span>
-        <form onSubmit={(e) => { e.preventDefault(); send(); }}>
-          {FIELDS.map((f, j) => (
-            <SettingsRow key={f.key} label={f.label} className="d-field" selected={s.contactIdx === n + j} onHover={() => set({ contactIdx: n + j })}>
-              <input
-                ref={(el) => { refs.current[j] = el; }}
-                className="settings-row__input"
-                name={f.key}
-                type={f.type}
-                placeholder={f.ph}
-                value={form[f.key]}
-                onFocus={() => set({ contactIdx: n + j })}
-                onChange={(e) => setField(f.key, e.target.value)}
-              />
-            </SettingsRow>
-          ))}
-          <button
-            type="submit"
-            className={`btn-reset d-send${s.contactIdx === n + FIELDS.length ? ' is-selected' : ''}`}
-            onMouseEnter={pointerHover(() => set({ contactIdx: n + FIELDS.length }))}
-          >
-            SEND MESSAGE
-          </button>
-        </form>
       </div>
     </div>
   );

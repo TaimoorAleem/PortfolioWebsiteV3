@@ -5,7 +5,7 @@ export type DScreen =
   | 'awards' | 'blogs' | 'resume';
 
 /** Which page of the profile is showing: contact sits to its left, skills to its right. */
-export type ProfFocus = '' | 'skills' | 'contact';
+export type ProfFocus = '' | 'skills';
 
 export interface DState {
   screen: DScreen;
@@ -88,9 +88,9 @@ export function dFromHash(hash: string, cur: DState): Partial<DState> {
     case 'resume': return { screen: 'resume' };
     // Skills and contact moved onto the profile page.
     case 'profile': return { screen: 'profile', profFocus: '' };
-    case 'skills':
-    case 'contact':
-      return { screen: 'profile', profFocus: a, focusN: cur.focusN + 1 };
+    case 'skills': return { screen: 'profile', profFocus: 'skills' };
+    // Contact is an overlay now (the app opens it for #/contact); underneath, the home page.
+    case 'contact': return { screen: 'home' };
     default:
       return { screen: 'home' };
   }

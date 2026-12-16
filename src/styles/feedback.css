@@ -73,40 +73,8 @@
 .m-award__chev { position: absolute; right: 14px; top: 16px; }
 .m-award__meta { color: var(--c-muted); }
 
-/* -------------------------------------- profile: contact | profile | skills */
-/* Three full pages side by side; the edge arrows slide the track one page across. */
-.d-panes { overflow: hidden; }
-.d-panes__track { position: absolute; left: 0; top: 0; width: 4320px; height: 100%; transition: transform 480ms cubic-bezier(0.65, 0, 0.35, 1); }
-.d-pane { position: absolute; top: 0; width: 1440px; height: 100%; visibility: hidden; transition: visibility 0s 480ms; }
-.d-pane:nth-child(1) { left: 0; }
-.d-pane:nth-child(2) { left: 1440px; }
-.d-pane:nth-child(3) { left: 2880px; }
-.d-pane.is-on { visibility: visible; transition: visibility 0s; }
-.d-pane > .d-screen { position: absolute; inset: 0; }
-
-.d-edge {
-  position: absolute; top: 420px; z-index: 6; width: 44px; padding: 14px 0;
-  display: flex; flex-direction: column; align-items: center; gap: 12px;
-  color: var(--c-text); background: color-mix(in srgb, var(--c-page) 72%, transparent);
-  border: 1px solid var(--c-hair); cursor: pointer;
-  transition: background 120ms ease, color 120ms ease;
-}
-.d-edge--left { left: 18px; }
-.d-edge--right { right: 18px; }
-.d-edge .icon { color: var(--c-amber); }
-.d-edge:hover, .d-edge:focus-visible { background: var(--c-selected); color: var(--c-on-selected); outline: none; }
-.d-edge:hover .icon, .d-edge:focus-visible .icon { color: inherit; }
-.d-edge__label { writing-mode: vertical-rl; font-size: 12.5px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; }
-.d-edge--left .d-edge__label { transform: rotate(180deg); }
 .d-send { margin-top: 12px; }
 .m-skills__hint { margin: 0 0 6px; font-size: 13px; line-height: 18px; color: var(--c-muted); }
-
-/* A section scrolled to from the nav flashes once. */
-.is-flash { animation: ta-flash 1.2s ease-out 1; }
-@keyframes ta-flash {
-  0%, 30% { box-shadow: 0 0 0 1px var(--c-amber); }
-  100% { box-shadow: 0 0 0 1px transparent; }
-}
 
 /* ------------------------------------------------------------- skill list */
 .skill-list { display: flex; flex-direction: column; gap: 14px; }
@@ -157,26 +125,7 @@ button.skill__place { padding: 0; text-decoration: underline; text-underline-off
 [data-theme='paper'] .d-sent__band { background: color-mix(in srgb, var(--a-bg) 90%, transparent); }
 [data-theme='paper'] .d-scene, [data-theme='paper'] .scene { filter: none !important; }
 
-/* Phone profile: Contact | Profile | Skills, switched by the arrows under the title. */
-.m-panes-nav { display: flex; justify-content: space-between; gap: 10px; padding: 12px 20px 4px; }
-.m-pane-btn {
-  display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px;
-  font-size: 13px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
-  color: var(--c-text); border: 1px solid var(--c-hair); background: color-mix(in srgb, var(--c-page) 72%, transparent);
-}
-.m-pane-btn .icon { color: var(--c-amber); }
-.m-pane-btn:active { background: var(--c-selected); color: var(--c-on-selected); }
-.m-pane { display: flex; flex-direction: column; }
-.m-pane--from-right { animation: ta-pane-r 320ms cubic-bezier(0.2, 0.7, 0.2, 1); }
-.m-pane--from-left { animation: ta-pane-l 320ms cubic-bezier(0.2, 0.7, 0.2, 1); }
-@keyframes ta-pane-r { from { opacity: 0; transform: translateX(40px); } }
-@keyframes ta-pane-l { from { opacity: 0; transform: translateX(-40px); } }
-.m-contact__body { display: flex; flex-direction: column; }
-.m-contact__body form { display: flex; flex-direction: column; }
-.m-contact__sub { display: block; margin: 6px 0 4px; font-size: 12.5px; font-weight: 700; letter-spacing: 0.14em; color: var(--c-muted); }
 .m-send { margin-top: 12px; }
-.d-edge--left { left: 10px; }
-.d-edge--right { right: 10px; }
 .d-prof .settings-row__value { font-size: 13px; }
 .m-skills { padding-top: 12px; }
 
@@ -185,3 +134,76 @@ button.skill__place { padding: 0; text-decoration: underline; text-underline-off
 .d-resume { top: 180px; height: 594px; }
 .d-resume__head { position: absolute; left: 540px; top: -64px; }
 .d-resume__viewer { flex: 1; height: auto; min-height: 0; }
+
+/* ============================================================================
+   LIGHT MODE, second pass ("deeper clay"). Everything below is scoped to
+   [data-theme='paper'] and changes nothing in the dark theme.
+   ========================================================================== */
+
+/* The base :root block (tokens.css) sets color-scheme: dark after the paper block, so native
+   scrollbars and form controls stayed dark on the clay ground. */
+html[data-theme='paper'] { color-scheme: light; }
+
+/* ---------------------------------------------------- background and sphere */
+/* Inverted marks come out pale (a bright orange inverts to a light salmon); darken and
+   saturate them so the current reads as ink and ember on clay. */
+[data-theme='paper'] .fluid-bg { filter: invert(1) hue-rotate(180deg) brightness(0.62) saturate(1.5); }
+[data-theme='paper'] .vortex-sphere canvas,
+[data-theme='paper'] .m-sphere canvas,
+[data-theme='paper'] .player-block--link:hover .vortex-sphere canvas { filter: invert(1) hue-rotate(180deg) brightness(0.8) saturate(1.3); }
+[data-theme='paper'] .player-block--link:hover .vortex-sphere canvas { filter: invert(1) hue-rotate(180deg) brightness(0.55) saturate(1.3); }
+[data-theme='paper'] [data-inner] .vortex-sphere canvas { opacity: 0.28; }
+[data-theme='paper'] [data-inner] .player-block--link:hover .vortex-sphere canvas { opacity: 0.6; }
+
+/* ------------------------------------------------- accents on darker ground */
+/* The hover / open surface (--a-bg-hover) is the darkest clay: the accent inks step down with
+   it so they keep 4.5:1 there. */
+[data-theme='paper'] :is(
+  .hobby:hover, .hobby:focus-visible, .news-row:hover, .news-row:active, .news-row:focus-visible,
+  .d-award.is-open, .m-award.is-open, .d-award__main:hover, .skill.is-open, .skill__row:hover,
+  .settings-row:hover, .list-bar:hover, .sub-opt:hover, .proj-award:hover, .proj-award:focus-visible,
+  .d-event--link:hover, .d-event--link:focus-visible, .d-tile:hover, .d-tile:focus-visible,
+  [data-state='hover']
+) {
+  --c-amber: #651c03; --c-special: #651c03; --c-special-focus: #651c03; --c-focus: #651c03; --c-highlight: #651c03;
+  --c-gold: #4a2e00; --c-link: #601a02; --c-new: #0c3a19; --c-alert: #68100b;
+  --c-faint: var(--a-ink-dim); --c-inactive: var(--a-ink-dim);
+}
+
+/* ------------------------------------------------------------- scrollbars */
+[data-theme='paper'] :is(.d-brief__info .proj-awards, .d-features__list, .d-exp__scroll, .d-exp .gallery, .d-awards, .w-events__list, .w-gallery, .m-screen, .contact-ov__panel) {
+  scrollbar-color: var(--a-rule) transparent;
+}
+
+/* ------------------------------------------------------------ small parts */
+/* Skills: the uses that are not the open one are set in the faint ink, not at half opacity
+   (half of this ink on clay falls under 3:1). */
+[data-theme='paper'] .d-skill-para[style*='0.5'] { opacity: 1 !important; color: var(--c-faint); }
+/* Photos in the Latest panel are dimmed for the dark ground; on clay they only need calming. */
+[data-theme='paper'] :is(.d-latest, .m-latest) .news-row__media img { filter: saturate(0.9); }
+[data-theme='paper'] .d-vrule { background: var(--c-hair); }
+[data-theme='paper'] .d-spinner { border-color: var(--c-text); border-top-color: transparent; }
+[data-theme='paper'] :is(.d-send, .m-send, .lab__btn) { outline-color: var(--c-hair); }
+[data-theme='paper'] .d-tile:hover, [data-theme='paper'] .d-tile:focus-visible,
+[data-theme='paper'] .blog-cover:hover, [data-theme='paper'] .blog-cover:focus-visible { outline-color: var(--c-text); }
+[data-theme='paper'] :is(.d-perk, .d-stack-tags span) { color: var(--c-text); border-color: var(--c-hair); }
+
+/* -------------------------------------------------------------- boot screen */
+/* The floating glyphs fly into the sphere on a canvas that takes its colours from them and from
+   the sphere's own (bright) cells. So in light mode the glyph field and that canvas are drawn
+   with the dark theme's ink and inverted by the very filter the sphere uses: the glyphs are
+   dark ink all the way in, and what lands is what the sphere then shows. */
+[data-theme='paper'] .boot__glyph { color: #c6b7ad; }
+[data-theme='paper'] .boot__field,
+[data-theme='paper'] .boot__sky { filter: invert(1) hue-rotate(180deg) brightness(0.8) saturate(1.3); }
+
+/* ---------------------------------------------------- photos, logos, viewer */
+/* Logos drawn in white on nothing (made for the dark ground) sit on an ink chip. */
+[data-theme='paper'] .w-logo img:is([src*='ignisxr'], [src*='visionhacks']) { background: var(--a-ink); padding: 5px; }
+/* The photo viewer: a deeper mat than the page, and a ruled frame round the photo. */
+[data-theme='paper'] .ss-overlay { background: var(--a-bg-raised); }
+[data-theme='paper'] .ss-overlay .ss { outline: 1px solid var(--a-rule); }
+/* The slide dots lie over the photo: on clay ink they need a ground of their own. */
+[data-theme='paper'] .ss__dot { background: var(--c-page); }
+/* The contact sheet floats over a clay scrim: a warm shadow, not a black one. */
+[data-theme='paper'] .contact-ov__panel { box-shadow: 0 18px 50px rgba(64, 36, 14, 0.3); }

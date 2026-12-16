@@ -7,10 +7,11 @@ import { VortexBackdrop } from '../shared/VortexBackdrop';
 import { NowPlaying } from '../shared/NowPlaying';
 import { startBackgroundAudio } from '../shared/backgroundAudio';
 import { Scramble } from '../shared/fx';
-import { AWARDS, BLOGS, EMAIL, EXPERIENCE, LEADERSHIP, LINKS, NOMINATIONS, projectById, projectSlides, tabIds } from '../data';
+import { AWARDS, BLOGS, EXPERIENCE, LEADERSHIP, NOMINATIONS, projectById, projectSlides, tabIds } from '../data';
+import { ContactOverlay } from '../shared/ContactOverlay';
 import {
   DAwards, DBlogs, DExperience, DHome, DLeadership, DProfile, DProjects, DResume,
-  FIELDS, type DCtx, type FormKey,
+  type DCtx,
 } from './screens';
 import {
   D_INITIAL, D_MENU, D_SCENE, D_TITLES, dFromHash, dToHash, skillRows, type DScreen, type DState,
@@ -23,7 +24,6 @@ const SCREENS: Record<DScreen, (c: DCtx) => JSX.Element> = {
   awards: DAwards, blogs: DBlogs, resume: DResume,
 };
 
-const EMPTY_FORM: Record<FormKey, string> = { name: '', email: '', message: '' };
 
 /** The design is a 1440 x 900 layout. It's scaled so it fits the window, and the stage
  *  around it is stretched to fill the rest so backgrounds reach every edge. */
@@ -35,8 +35,8 @@ export function DesktopApp({ grain = true, bootScreen = true }: { grain?: boolea
   const [s, setS] = useState<DState>(() => ({ ...D_INITIAL, ...dFromHash(window.location.hash, D_INITIAL) }));
   const [phase, setPhase] = useState<Phase>('in');
   const [vp, setVp] = useState(viewport);
-  const [form, setForm] = useState(EMPTY_FORM);
-  const [sent, setSent] = useState(false);
+  // Contact is an overlay over whatever page is showing; #/contact links open it over home.
+  const [contactOpen, setContactOpen] = useState(() => window.location.hash.startsWith('#/contact'));
   const [loading, setLoading] = useState(() => {
     // Every page load (a refresh too) opens on the boot screen; once per load, so switching
     // between the desktop and phone layouts doesn't bring it back.
@@ -77,9 +77,14 @@ export function DesktopApp({ grain = true, bootScreen = true }: { grain?: boolea
     if (ref.current.screen !== 'home') go({ screen: 'home' });
   }, [go]);
 
-  // Contact lives on the profile page: the nav's Contact button scrolls there from anywhere.
+  const closeContact = useCallback(() => {
+    setContactOpen(false);
+    if (window.location.hash.startsWith('#/contact')) window.history.replaceState(null, '', '#/');
+  }, []);
+
+  // The nav's Contact button opens the contact overlay over any page.
   const contact = useCallback(() => {
-    go({ screen: 'profile', profFocus: 'contact', focusN: ref.current.focusN + 1 });
+    setContactOpen(true);
   }, [go]);
 
   const activate = useCallback((mi: number, si: number) => {
@@ -95,34 +100,11 @@ export function DesktopApp({ grain = true, bootScreen = true }: { grain?: boolea
     }
   }, [go, set]);
 
-  const openLink = useCallback((i: number) => {
-    const l = LINKS[i];
-    if (l.href.startsWith('mailto') || l.href.startsWith('#')) window.location.href = l.href;
-    else window.open(l.href, '_blank', 'noopener');
-  }, []);
-
-  const formRef = useRef(form);
-  formRef.current = form;
-  const send = useCallback(() => {
-    const f = formRef.current;
-    if (!f.message.trim()) { set({ contactIdx: LINKS.length + 2 }); return; }
-    const subject = `Portfolio message${f.name ? ` from ${f.name}` : ''}`;
-    const body = `${f.message}\n\n${f.name}${f.email ? ` <${f.email}>` : ''}`.trim();
-    // No backend: hand the message to the visitor's mail client.
-    window.location.href = `mailto:${EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-    setSent(true);
-  }, [set]);
-
-  const closeSent = useCallback(() => {
-    setSent(false);
-    setForm(EMPTY_FORM);
-    set({ contactIdx: 0 });
-  }, [set]);
-
   // Browser back/forward.
   useEffect(() => {
     const sync = () => {
       if (window.location.hash.startsWith('#/components')) return;
+      if (window.location.hash.startsWith('#/contact')) setContactOpen(true);
       setS((v) => ({ ...v, ...dFromHash(window.location.hash, v) }));
       setPhase('in');
     };
@@ -134,8 +116,8 @@ export function DesktopApp({ grain = true, bootScreen = true }: { grain?: boolea
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
   // Keyboard navigation, ported from the design's onKey handler.
-  const live = useRef({ loading, sent, send, closeSent, activate, openLink, back, go, set });
-  live.current = { loading, sent, send, closeSent, activate, openLink, back, go, set };
+  const live = useRef({ loading, contactOpen, activate, back, go, set });
+  live.current = { loading, contactOpen, activate, back, go, set };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const L = live.current;
@@ -145,9 +127,14 @@ export function DesktopApp({ grain = true, bootScreen = true }: { grain?: boolea
       const k = e.key;
       const tag = (e.target as HTMLElement | null)?.tagName?.toLowerCase();
       const typing = tag === 'input' || tag === 'textarea';
-      if (L.sent) { if (k === 'Enter' || k === 'Escape') { e.preventDefault(); L.closeSent(); } return; }
+      // The contact overlay takes the keyboard (it closes itself on Esc).
+      if (L.contactOpen) return;
       if (k === 'Escape') { e.preventDefault(); if (typing) { (e.target as HTMLElement).blur(); return; } L.back(); return; }
       if (typing && (k === 'ArrowLeft' || k === 'ArrowRight')) return;
+      // Profile: Page Down / Page Up slide to the skills and back.
+      if (st.screen === 'profile' && !typing && (k === 'PageDown' || k === 'PageUp')) {
+        e.preventDefault(); L.go({ profFocus: k === 'PageDown' ? 'skills' : '' }); return;
+      }
       const dir = k === 'ArrowDown' ? 1 : k === 'ArrowUp' ? -1 : 0;
       const h = k === 'ArrowRight' ? 1 : k === 'ArrowLeft' ? -1 : 0;
       const enter = k === 'Enter';
@@ -157,6 +144,11 @@ export function DesktopApp({ grain = true, bootScreen = true }: { grain?: boolea
       e.preventDefault();
       const wrap = (v: number, n: number) => (v + n) % n;
       switch (st.screen) {
+        case 'profile':
+          // Down on the profile goes to the skills; there, up / down pick a skill.
+          if (st.profFocus !== 'skills') { if (dir > 0) L.go({ profFocus: 'skills' }); break; }
+          if (dir) L.set({ skillIdx: wrap(st.skillIdx + dir, skillRows().length), skillVal: 0 });
+          break;
         case 'home': {
           const n = D_MENU.length;
           if (dir) L.set({ menuIdx: wrap(st.menuIdx + dir, n), subIdx: 0 });
@@ -188,29 +180,6 @@ export function DesktopApp({ grain = true, bootScreen = true }: { grain?: boolea
           if (dir) L.set({ blogIdx: wrap(st.blogIdx + dir, BLOGS.length) });
           if (enter) window.open(BLOGS[st.blogIdx].href, '_blank', 'noopener');
           break;
-        case 'profile': {
-          // Left / right slide between Contact, Profile and Skills (while not typing in a field).
-          const pane = st.profFocus;
-          if (h && !typing) {
-            const order = ['contact', '', 'skills'] as const;
-            const i = order.indexOf(pane) + h;
-            if (i >= 0 && i < 3) { L.go({ profFocus: order[i] }); break; }
-          }
-          if (pane === 'skills') {
-            const rows = skillRows();
-            if (dir) L.set({ skillIdx: wrap(st.skillIdx + dir, rows.length), skillVal: 0 });
-          } else if (pane === 'contact') {
-            const n = LINKS.length + FIELDS.length + 1;
-            if (dir) { if (typing) (e.target as HTMLElement).blur(); L.set({ contactIdx: wrap(st.contactIdx + dir, n) }); }
-            if (enter) {
-              const i = st.contactIdx;
-              if (i < LINKS.length) L.openLink(i);
-              else if (i < n - 1) { if (typing) (e.target as HTMLElement).blur(); L.set({ contactIdx: i + 1 }); }
-              else L.send();
-            }
-          }
-          break;
-        }
       }
     };
     window.addEventListener('keydown', onKey);
@@ -221,11 +190,9 @@ export function DesktopApp({ grain = true, bootScreen = true }: { grain?: boolea
   const prompts: Record<DScreen, Prompt[]> = {
     home: [{ k: 'ENTER', label: 'Select', onClick: () => activate(s.menuIdx, s.subIdx) }, { k: '^v', label: 'Navigate' }, { k: '<-->', label: 'Options' }],
     projects: [{ k: '^v', label: 'Project' }, { k: '<-->', label: 'Images' }, esc],
-    profile: s.profFocus === 'contact'
-      ? [{ k: 'ENTER', label: 'Select' }, { k: '^v', label: 'Navigate' }, { k: '<-->', label: 'Profile', onClick: () => go({ profFocus: '' }) }, esc]
-      : s.profFocus === 'skills'
-        ? [{ k: '^v', label: 'Skill' }, { k: '<-->', label: 'Profile', onClick: () => go({ profFocus: '' }) }, esc]
-        : [{ k: '<-->', label: 'Contact / Skills' }, esc],
+    profile: s.profFocus === 'skills'
+      ? [{ k: '^v', label: 'Skill' }, { k: 'PgUp', label: 'Profile', onClick: () => go({ profFocus: '' }) }, esc]
+      : [{ k: 'PgDn', label: 'Skills', onClick: () => go({ profFocus: 'skills' }) }, esc],
     experience: [{ k: '^v', label: 'Chapter' }, { k: '<-->', label: 'Leadership', onClick: () => go({ screen: 'leadership' }) }, esc],
     leadership: [{ k: '^v', label: 'Chapter' }, { k: '<-->', label: 'Professional', onClick: () => go({ screen: 'experience' }) }, esc],
     awards: [{ k: '^v', label: 'Open next' }, esc],
@@ -234,9 +201,9 @@ export function DesktopApp({ grain = true, bootScreen = true }: { grain?: boolea
   };
 
   const scene = D_SCENE[s.screen];
-  const title = s.screen === 'profile' && s.profFocus ? s.profFocus.toUpperCase() : D_TITLES[s.screen];
+  const title = s.screen === 'profile' && s.profFocus === 'skills' ? 'SKILLS' : D_TITLES[s.screen];
   const Screen = SCREENS[s.screen];
-  const ctx: DCtx = { s, set, go, activate, openLink, send, form, setField: (k, v) => setForm((f) => ({ ...f, [k]: v })) };
+  const ctx: DCtx = { s, set, go, activate };
 
   // Fill the window: scale to fit, then grow the stage to cover the leftover space.
   const scale = Math.min(vp.w / DESIGN_W, vp.h / DESIGN_H);
@@ -291,15 +258,7 @@ export function DesktopApp({ grain = true, bootScreen = true }: { grain?: boolea
           <div className="d-prompts"><PromptBar prompts={prompts[s.screen]} /></div>
         </div>
 
-        {sent && (
-          <div className="d-sent" onClick={closeSent}>
-            <div className="d-sent__band">
-              <span className="d-sent__title">TRANSMISSION READY</span>
-              <span className="d-sent__text">Your mail app should open with the message filled in. I'll reply within two days.</span>
-              <PromptBar prompts={[{ k: 'ENTER', label: 'Continue', onClick: closeSent }]} />
-            </div>
-          </div>
-        )}
+        <ContactOverlay open={contactOpen} onClose={closeContact} />
 
         {loading && <Boot onDone={() => setLoading(false)} />}
       </div>

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { MobilePromptBar, NavBar } from '../components';
+import { ContactOverlay } from '../shared/ContactOverlay';
 import { mobileGlows } from '../theme/glowLayout';
 import { Boot } from '../shared/Boot';
 import { bootSeen } from '../shared/bootOnce';
@@ -88,6 +89,7 @@ export function MobileApp({ routing = true, boot = routing, initial }: MobileApp
     if (!routing) return;
     const sync = () => {
       if (window.location.hash.startsWith('#/components')) return;
+      if (window.location.hash.startsWith('#/contact')) setContactOpen(true);
       setS((v) => ({ ...v, ...fromHash(window.location.hash, v) }));
       setPhase('in');
     };
@@ -98,10 +100,13 @@ export function MobileApp({ routing = true, boot = routing, initial }: MobileApp
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
-  // Contact lives on the profile page: the nav's Contact button scrolls there from anywhere.
-  const contact = useCallback(() => {
-    go({ screen: 'profile', profFocus: 'contact', focusN: stateRef.current.focusN + 1 });
-  }, [go]);
+  // The nav's Contact button opens the contact overlay over any page.
+  const [contactOpen, setContactOpen] = useState(() => routing && window.location.hash.startsWith('#/contact'));
+  const contact = useCallback(() => setContactOpen(true), []);
+  const closeContact = useCallback(() => {
+    setContactOpen(false);
+    if (window.location.hash.startsWith('#/contact')) window.history.replaceState(null, '', '#/');
+  }, []);
 
   const ctx: Ctx = { s, set, go };
   const ctxRef = useRef(ctx);
@@ -140,7 +145,7 @@ export function MobileApp({ routing = true, boot = routing, initial }: MobileApp
 
   // The whole screen scrolls now (footer included), so each new page starts at the top.
   const screenRef = useRef<HTMLDivElement>(null);
-  useEffect(() => { screenRef.current?.scrollTo({ top: 0 }); }, [s.screen, s.profFocus]);
+  useEffect(() => { screenRef.current?.scrollTo({ top: 0 }); }, [s.screen]);
   // Dithered scroll edges, section reveals and photo reveals.
   usePhoneFx(screenRef);
 
@@ -162,6 +167,7 @@ export function MobileApp({ routing = true, boot = routing, initial }: MobileApp
         </main>
         <MobilePromptBar onBack={s.screen === 'home' ? undefined : back} />
       </div>
+      <ContactOverlay phone open={contactOpen} onClose={closeContact} />
       {loading && <Boot phone onDone={() => setLoading(false)} />}
     </div>
   );
