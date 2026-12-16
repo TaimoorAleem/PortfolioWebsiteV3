@@ -125,6 +125,22 @@ const hsl = (h: number, s: number, l: number) => {
 const mix = (a: number[], b: number[], t: number) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 const str = (c: number[]) => `rgb(${Math.round(c[0])},${Math.round(c[1])},${Math.round(c[2])})`;
 
+// ---- light theme -------------------------------------------------------------------------
+// On the light (warm grey) ground the sphere is a solid dark ball, the strongest mark on the page:
+// each colour keeps its hue and is set very dark, but keeps its order (the lit top right stays
+// lighter than the shaded lower left, so it still reads as a ball), and the near-colourless
+// silver becomes a warm charcoal. Its laser rings and glow are ember, apart from the ball.
+const isLight = () => typeof document !== 'undefined' && document.documentElement.dataset.theme === 'paper';
+const toLight = (c: number[]) => {
+  const r = c[0] / 255, g = c[1] / 255, b = c[2] / 255;
+  const hi = Math.max(r, g, b), lo = Math.min(r, g, b), l = (hi + lo) / 2, d = hi - lo;
+  let h = 28, sat = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+  if (d > 0) h = hi === r ? 60 * (((g - b) / d) % 6) : hi === g ? 60 * ((b - r) / d + 2) : 60 * ((r - g) / d + 4);
+  if (sat < 0.3) { h = 28; sat = 0.14; }
+  return hsl(h, sat, 0.03 + 0.42 * l);
+};
+const EMBER = hsl(12, 0.9, 0.44), EMBER_HOT = hsl(34, 0.95, 0.4), EMBER_GLOW = [196, 84, 36];
+
 /** Brightness of the still sphere at grid position (col, row), fractional; 0 off the grid. */
 const baseAt = (c: number, r: number) => {
   const c0 = Math.floor(c), r0 = Math.floor(r), tc = c - c0, tr = r - r0;
@@ -242,6 +258,7 @@ interface Surface {
   size: number;                 // canvas side, layout px
   font: string;
   still: boolean;               // the still sphere is what is on it now
+  light?: boolean;              // drawn for the light theme
 }
 const surfaces = new Set<Surface>();
 
@@ -277,7 +294,10 @@ const paint = (f: Surface) => {
   // Sizes are checked now and then (a resize, a zoom, a different screen), not on every frame.
   if (on > 0 ? ++fitCheck % 30 === 0 : !f.still) fit(f);
   if (!f.key) return;
-  if (on <= 0 && f.still) return;
+  const light = isLight();
+  if (on <= 0 && f.still && f.light === light) return;
+  f.light = light;
+  const ink = light ? (c: number[]) => str(toLight(c)) : str;
   const { ctx, u, size } = f;
   const mid = size / 2, R = RADIUS * u, cw = CELL_W * u, ch = CELL_H * u;
   const kick = s.kick * on, hum = s.hum * on, banded = s.band * on, heat = s.heat * on, twist = s.twist * on;
@@ -296,21 +316,21 @@ const paint = (f: Surface) => {
     // A kick at the drops flashes white-hot.
     const flash = mix(metal, [255, 244, 214], gold * kick * 0.55 * (i / TOP));
     metals.push(flash);
-    body.push(str(flash));
-    band.push(str(mix(flash, [tone[0] * (0.6 + 0.4 * (i / TOP)), tone[1] * (0.6 + 0.4 * (i / TOP)), tone[2] * (0.6 + 0.4 * (i / TOP))], 0.78)));
-    ring.push(str(mix(mix(LASER, tone, 0.35 + 0.65 * gold), flash, 0.25)));
+    body.push(ink(flash));
+    band.push(ink(mix(flash, [tone[0] * (0.6 + 0.4 * (i / TOP)), tone[1] * (0.6 + 0.4 * (i / TOP)), tone[2] * (0.6 + 0.4 * (i / TOP))], 0.78)));
+    ring.push(light ? str(mix(EMBER, EMBER_HOT, gold)) : str(mix(mix(LASER, tone, 0.35 + 0.65 * gold), flash, 0.25)));
   }
   // The twisting's sheen: the same sphere in six hues from teal through violet to magenta.
   const sheens: string[][] = [];
   if (sheen > 0.01) {
-    for (const h of SHEEN_HUES) sheens.push(metals.map((m, i) => str(mix(m, hsl(h, 0.95, 0.42 + 0.36 * (i / TOP)), sheen))));
+    for (const h of SHEEN_HUES) sheens.push(metals.map((m, i) => ink(mix(m, hsl(h, 0.95, 0.42 + 0.36 * (i / TOP)), sheen))));
   }
 
   // Glow: the still logo's soft glow; a little wider with the hum and the kick, fainter when layers drop out.
   const glow = on * clamp01(0.12 + 0.15 * hum + 0.3 * kick + 0.25 * gold + 0.08 * twist * s.wave) * lit;
   const haloR = R * (HALO_TO + HALO_GROW * glow);
   const haloTone = mix(mix(mix([205, 214, 232], tone, on * clamp01(0.2 + 0.3 * hum + 0.3 * kick)), [255, 138, 36], gold), hsl(275, 0.9, 0.7), sheen * 0.6);
-  const haloRgb = haloTone.map(Math.round).join(',');
+  const haloRgb = (light ? EMBER_GLOW : haloTone).map(Math.round).join(',');
   const g = ctx.createRadialGradient(mid, mid, R * HALO_FROM, mid, mid, Math.min(haloR, mid));
   const haloA = (HALO_REST * lit + HALO_GAIN * glow) * s.power;
   g.addColorStop(0, `rgba(${haloRgb},${haloA.toFixed(3)})`);
@@ -414,7 +434,10 @@ export function Sphere({ className }: { className?: string }) {
     let alive = true;
     document.fonts?.ready.then(() => { if (alive) redraw(); }).catch(() => { /* no font API */ });
     window.addEventListener('resize', redraw);
-    return () => { alive = false; surfaces.delete(f); window.removeEventListener('resize', redraw); };
+    // A switch between light and dark redraws it in the other theme's colours.
+    const themed = new MutationObserver(redraw);
+    themed.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    return () => { alive = false; surfaces.delete(f); window.removeEventListener('resize', redraw); themed.disconnect(); };
   }, []);
   return (
     <span className={className ? `vortex-sphere ${className}` : 'vortex-sphere'} aria-hidden>
@@ -435,12 +458,12 @@ export const restSphere = () => {
   for (let row = 0; row < ROWS; row++) {
     for (let col = 0; col < COLS; col++) {
       const level = RAMP.indexOf(BASE[row][col]);
-      if (level > 0) cells.push({ col, row, x: (col - (COLS - 1) / 2) * CELL_W, y: (row - (ROWS - 1) / 2) * CELL_H, ch: RAMP[level], colour: `rgb(${OFF_RGB[level].join(',')})` });
+      if (level > 0) cells.push({ col, row, x: (col - (COLS - 1) / 2) * CELL_W, y: (row - (ROWS - 1) / 2) * CELL_H, ch: RAMP[level], colour: isLight() ? str(toLight(OFF_RGB[level])) : `rgb(${OFF_RGB[level].join(',')})` });
     }
   }
   return {
     box: BOX, reach: REACH, font: FONT, radius: RADIUS, cells,
     /** The glow behind it: a radial gradient from `from` to `to` radii, in this colour, at this strength in the middle. */
-    halo: { rgb: [205, 214, 232], alpha: 0, from: HALO_FROM, to: HALO_TO, knee: HALO_KNEE, kneeAlpha: HALO_KNEE_ALPHA },
+    halo: { rgb: isLight() ? EMBER_GLOW : [205, 214, 232], alpha: 0, from: HALO_FROM, to: HALO_TO, knee: HALO_KNEE, kneeAlpha: HALO_KNEE_ALPHA },
   };
 };

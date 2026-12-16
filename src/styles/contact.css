@@ -107,3 +107,6 @@
   color: var(--a-ink-dim);
 }
 :root:not([data-theme='paper']) .d-skill-para { opacity: 1 !important; color: var(--a-ink-dim); }
+
+/* Phone home: the sphere sits just below the nav bar (it was hidden behind its buttons). */
+.m-sphere { top: 76px; }

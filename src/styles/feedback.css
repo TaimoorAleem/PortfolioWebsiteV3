@@ -148,11 +148,10 @@ html[data-theme='paper'] { color-scheme: light; }
    each mark keeps its hue but goes from bright to dark (grey lines -> warm dark grey, swirls ->
    ember red and dark amber, hot cores -> darkest), and its opacity is raised so the thin marks
    read on the light ground. The current's filter sits on a wrapper because the canvas sets its
-   own inline filter (its music brightness). Hovering the sphere only darkens it. */
+   own inline filter (its music brightness). The sphere draws its own light colours
+   (SphereViz.tsx: charcoal ball, ember rings and glow); hovering it only darkens it. */
 [data-theme='paper'] .fluid-bg-wrap { filter: url(#light-current); }
-[data-theme='paper'] .vortex-sphere canvas,
-[data-theme='paper'] .m-sphere canvas { filter: url(#light-sphere); }
-[data-theme='paper'] .player-block--link:hover .vortex-sphere canvas { filter: url(#light-sphere) brightness(0.7); }
+[data-theme='paper'] .player-block--link:hover .vortex-sphere canvas { filter: brightness(0.8); }
 [data-theme='paper'] [data-inner] .vortex-sphere canvas { opacity: 0.28; }
 [data-theme='paper'] [data-inner] .player-block--link:hover .vortex-sphere canvas { opacity: 0.6; }
 
@@ -191,12 +190,9 @@ html[data-theme='paper'] { color-scheme: light; }
 
 /* -------------------------------------------------------------- boot screen */
 /* The floating glyphs fly into the sphere on a canvas that takes its colours from them and from
-   the sphere's own (bright) cells. So in light mode the glyph field and that canvas are drawn
-   with the dark theme's ink and recoloured by the very filter the sphere uses: the glyphs are
-   dark ink all the way in, and what lands is what the sphere then shows. */
-[data-theme='paper'] .boot__glyph { color: #c6b7ad; }
-[data-theme='paper'] .boot__field,
-[data-theme='paper'] .boot__sky { filter: url(#light-sphere); }
+   the sphere's own cells; in light mode those cells are already the sphere's light colours
+   (SphereViz.tsx), so the glyphs only need a mid warm grey to start from. */
+[data-theme='paper'] .boot__glyph { color: #6f665c; }
 
 /* ---------------------------------------------------- photos, logos, viewer */
 /* Logos drawn in white on nothing (made for the dark ground) sit on an ink chip. */

@@ -874,20 +874,18 @@ export function VortexBackdrop() {
 }
 
 /*
- * Light theme: the current, the swirls and the sphere are drawn for a dark ground (bright marks).
- * On the warm grey ground each mark is recoloured in place: out = 0.98 * colour - luminance + 0.28
- * keeps its hue but takes it down from bright to dark (grey lines -> warm dark grey, orange ->
- * ember red, gold -> dark amber, white-hot cores -> darkest), and the marks' opacity is raised,
- * since faint light marks read as nothing on a light ground. (sRGB maths, hence the attribute.)
+ * Light theme: the current and the swirls are drawn for a dark ground (bright marks).
+ * On the warm grey ground each mark is recoloured in place: out = 0.98 * colour - luminance + 0.36
+ * keeps its hue but takes it down from bright to mid-dark (grey lines -> warm dark grey, orange ->
+ * ember red, gold -> dark amber, white-hot cores -> darkest), and the marks' opacity is raised a little,
+ * since faint light marks read as nothing on a light ground. They stay softer than the sphere
+ * (SphereViz.tsx), which is the solid dark ball they come from. (sRGB maths, hence the attribute.)
  */
 function LightFilters() {
   return (
     <svg width="0" height="0" style={{ position: 'absolute' }} focusable="false">
       <filter id="light-current" colorInterpolationFilters="sRGB">
-        <feColorMatrix type="matrix" values="0.7674 -0.7152 -0.0722 0 0.28 -0.2126 0.2648 -0.0722 0 0.28 -0.2126 -0.7152 0.9078 0 0.28 0 0 0 2.6 0" />
-      </filter>
-      <filter id="light-sphere" colorInterpolationFilters="sRGB">
-        <feColorMatrix type="matrix" values="0.7674 -0.7152 -0.0722 0 0.28 -0.2126 0.2648 -0.0722 0 0.28 -0.2126 -0.7152 0.9078 0 0.28 0 0 0 1.5 0" />
+        <feColorMatrix type="matrix" values="0.7674 -0.7152 -0.0722 0 0.36 -0.2126 0.2648 -0.0722 0 0.36 -0.2126 -0.7152 0.9078 0 0.36 0 0 0 1.5 0" />
       </filter>
     </svg>
   );
