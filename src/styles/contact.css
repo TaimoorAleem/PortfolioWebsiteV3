@@ -110,3 +110,11 @@
 
 /* Phone home: the sphere sits just below the nav bar (it was hidden behind its buttons). */
 .m-sphere { top: 76px; }
+
+/* ------------------------------------------------------- light-mode review
+   Photo frames (slideshow letterbox, image tiles) sit on a darker grey, the way they sit on
+   black in dark mode, instead of a paler patch; award rows are the plain raised grey (the
+   oklch mix with transparent tinted them pink on phones). */
+[data-theme='paper'] { --c-media: var(--a-bg-panel); --c-media-tile: var(--a-bg-panel); }
+[data-theme='paper'] .m-award { background: var(--a-bg-raised); }
+[data-theme='paper'] .d-award { background: var(--a-bg-raised); }
