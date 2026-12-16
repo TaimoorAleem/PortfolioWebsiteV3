@@ -206,4 +206,4 @@ html[data-theme='paper'] { color-scheme: light; }
 /* The slide dots lie over the photo: on clay ink they need a ground of their own. */
 [data-theme='paper'] .ss__dot { background: var(--c-page); }
 /* The contact sheet floats over a clay scrim: a warm shadow, not a black one. */
-[data-theme='paper'] .contact-ov__panel { box-shadow: 0 18px 50px rgba(64, 36, 14, 0.3); }
+[data-theme='paper'] .contact-ov__panel { box-shadow: 0 18px 50px rgba(40, 30, 20, 0.28); }
