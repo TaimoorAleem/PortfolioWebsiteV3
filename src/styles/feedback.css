@@ -110,12 +110,11 @@ button.skill__place { padding: 0; text-decoration: underline; text-underline-off
 .d-dim, .d-pending { color: var(--c-muted); }
 
 /* ------------------------------------------------------------- light mode */
-/* The background current and the sphere are drawn for a dark ground: on paper they are drawn
-   inverted (bright marks become dark ink, hues kept). They always read the dark palette. */
+/* The background current and the sphere are drawn for a dark ground and always read the dark
+   palette; light mode recolours them with SVG filters (see below). */
 .fluid-bg { --a-ink-dim: #a8968c; --a-gold: #ffd23f; }
-[data-theme='paper'] .fluid-bg,
-[data-theme='paper'] .vortex-sphere canvas,
-[data-theme='paper'] .m-sphere canvas { filter: invert(1) hue-rotate(180deg); }
+/* The backdrop canvas sits in this wrapper (VortexBackdrop.tsx) so a theme filter can sit on it. */
+.fluid-bg-wrap { position: absolute; inset: 0; pointer-events: none; z-index: 0; }
 [data-theme='paper'] .d-vignette,
 [data-theme='paper'] .d-grain,
 [data-theme='paper'] .bg-dim { display: none; }
@@ -145,18 +144,15 @@ button.skill__place { padding: 0; text-decoration: underline; text-underline-off
 html[data-theme='paper'] { color-scheme: light; }
 
 /* ---------------------------------------------------- background and sphere */
-/* Tuned for the warm-grey ground. The canvases are still the dark-theme drawing, inverted.
-   - The current: marks are thin and part see-through, so on a light ground they come out as
-     pale tints (the swirls pink). A zero-offset drop-shadow in the faint ink lays a second copy
-     of every mark under itself: the grey lines settle into a soft warm-grey ink and the swirls
-     darken to ember instead of washing out. The hue is turned 8deg short of a half turn so the
-     amber flank reads orange-red, not brown.
-   - The sphere: its silver is a cool blue-grey; a little sepia warms the dots to the ink family
-     and leaves the amber / molten states their colour. Hover only darkens it. */
-[data-theme='paper'] .fluid-bg { filter: invert(1) hue-rotate(172deg) brightness(0.8) saturate(1.45) drop-shadow(0 0 0 #4a4139); }
+/* Light mode recolours the dark-theme drawing with the SVG filters in VortexBackdrop.tsx:
+   each mark keeps its hue but goes from bright to dark (grey lines -> warm dark grey, swirls ->
+   ember red and dark amber, hot cores -> darkest), and its opacity is raised so the thin marks
+   read on the light ground. The current's filter sits on a wrapper because the canvas sets its
+   own inline filter (its music brightness). Hovering the sphere only darkens it. */
+[data-theme='paper'] .fluid-bg-wrap { filter: url(#light-current); }
 [data-theme='paper'] .vortex-sphere canvas,
-[data-theme='paper'] .m-sphere canvas { filter: invert(1) hue-rotate(172deg) sepia(0.3) saturate(1.4) brightness(0.7); }
-[data-theme='paper'] .player-block--link:hover .vortex-sphere canvas { filter: invert(1) hue-rotate(172deg) sepia(0.3) saturate(1.4) brightness(0.45); }
+[data-theme='paper'] .m-sphere canvas { filter: url(#light-sphere); }
+[data-theme='paper'] .player-block--link:hover .vortex-sphere canvas { filter: url(#light-sphere) brightness(0.7); }
 [data-theme='paper'] [data-inner] .vortex-sphere canvas { opacity: 0.28; }
 [data-theme='paper'] [data-inner] .player-block--link:hover .vortex-sphere canvas { opacity: 0.6; }
 
@@ -196,11 +192,11 @@ html[data-theme='paper'] { color-scheme: light; }
 /* -------------------------------------------------------------- boot screen */
 /* The floating glyphs fly into the sphere on a canvas that takes its colours from them and from
    the sphere's own (bright) cells. So in light mode the glyph field and that canvas are drawn
-   with the dark theme's ink and inverted by the very filter the sphere uses: the glyphs are
+   with the dark theme's ink and recoloured by the very filter the sphere uses: the glyphs are
    dark ink all the way in, and what lands is what the sphere then shows. */
 [data-theme='paper'] .boot__glyph { color: #c6b7ad; }
 [data-theme='paper'] .boot__field,
-[data-theme='paper'] .boot__sky { filter: invert(1) hue-rotate(172deg) sepia(0.3) saturate(1.4) brightness(0.7); }
+[data-theme='paper'] .boot__sky { filter: url(#light-sphere); }
 
 /* ---------------------------------------------------- photos, logos, viewer */
 /* Logos drawn in white on nothing (made for the dark ground) sit on an ink chip. */
