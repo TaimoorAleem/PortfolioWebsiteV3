@@ -148,6 +148,8 @@ const GREY_OUT = 1.0;       // s the lines take to go when the loop starts
 const GREY_BACK = 14;       // s over which they come back after the hum enters: at once, then filling in (full by about 5:02)
 // At the drops the grey lines take on the sphere's molten colour, in a softer shade.
 const LINE_WARM = [255, 150, 50], LINE_GOLD = [255, 205, 80];
+// Light theme: the same heat on a light ground, as deep burnt orange going to rich amber.
+const LIGHT_LINE_WARM = [168, 66, 18], LIGHT_LINE_GOLD = [196, 120, 10];
 const LINE_TINT = 1;        // how far toward that colour they go at the hottest
 const LINE_LIFT = 0.9;      // and how much brighter they get then (x1.9)
 // Before a drop the picture fades to black ahead of the near-silence and holds there till the drop.
@@ -358,11 +360,11 @@ export function VortexBackdrop() {
     // Light theme (warm stone ground): the same wake drawn deep, so it carries on a warm ground:
     // red through wine to plum and purple on one flank, burnt orange through to ochre on the
     // other; the densest cores a dark plum, gold an ochre and white-hot a deep red-orange. The
-    // grey lines a warm umber.
-    const LIGHT_INK = '#5e4430', LIGHT_INK_RGB = [94, 68, 48];   // a warm umber
+    // grey lines a warm brown, turning burnt orange to amber in the intense (molten) passages.
+    const LIGHT_INK = '#6b4423', LIGHT_INK_RGB = [107, 68, 35];   // a warm brown
     const LIGHT_PALETTE = [
       LIGHT_INK,
-      ...ramp(355, -75, 85, 55, 30, 28),      // red -> wine -> plum -> purple (285)
+      ...ramp(355, 285, 85, 55, 30, 28),      // red -> wine -> plum -> purple (285)
       ...ramp(14, 38, 92, 90, 34, 30),        // burnt orange -> amber -> ochre (38)
       'hsl(330 55% 20%)',                     // the densest cores: dark plum
       'hsl(42 100% 34%)',                     // gold: ochre
@@ -370,6 +372,7 @@ export function VortexBackdrop() {
     ];
     const lightNow = () => document.documentElement.dataset.theme === 'paper';
     let PALETTE = lightNow() ? LIGHT_PALETTE : DARK_PALETTE;
+    let lightFrame = lightNow();                  // this frame is drawn for the light theme
     const A0 = 1, B0 = 1 + SHADES, PALE = 1 + 2 * SHADES, GOLD = PALE + 1, WHITE_HOT = GOLD + 1;
     let font = `${FONT_PX}px ${fontFamily}`;
     let cellW = CELL_W, cellH = CELL_H, k = 1;   // k: the stage's scale (1 on phones)
@@ -484,10 +487,12 @@ export function VortexBackdrop() {
       }
       const molten = tNow >= 0 && map ? Math.max(0, (curveAt(map.heat, tNow) - HOT_FROM) / (1 - HOT_FROM)) : 0;
       const light = lightNow();
+      lightFrame = light;
       PALETTE = light ? LIGHT_PALETTE : DARK_PALETTE;
       const inkRgb = light ? LIGHT_INK_RGB : INK_RGB;
       if (molten > 0.01) {
-        const to = LINE_WARM.map((v, i) => v + (LINE_GOLD[i] - v) * molten);
+        const warm = light ? LIGHT_LINE_WARM : LINE_WARM, hot = light ? LIGHT_LINE_GOLD : LINE_GOLD;
+        const to = warm.map((v, i) => v + (hot[i] - v) * molten);
         const f = Math.min(1, 2 * molten) * LINE_TINT;
         PALETTE[0] = `rgb(${inkRgb.map((v, i) => Math.round(v + (to[i] - v) * f)).join(',')})`;
       } else PALETTE[0] = light ? LIGHT_INK : ink;
@@ -679,8 +684,10 @@ export function VortexBackdrop() {
                 glyph = av2 < au2 * 0.4142 ? G_DASH : av2 > au2 * 2.4142 ? G_BAR : tu * tv < 0 ? G_UP : G_DOWN;
               }
             }
-            if (heat < 0.2) glyph = G_DOT;
-            else if (heat < 0.33) glyph = G_COLON;
+            // On the light ground specks read as nothing (the swirls looked empty): there thin dye
+            // keeps its streak along the flow too, so every part of an eddy is drawn as a stroke.
+            if (heat < 0.2) { if (!lightFrame) glyph = G_DOT; }
+            else if (heat < 0.33) { if (!lightFrame) glyph = G_COLON; }
             else if (raw > 0.95) glyph = G_STAR;
             else if (raw > 0.84) glyph = G_PLUS;
             // The wake keeps its flank colour however thin it gets; its densest cores are pale.
@@ -693,7 +700,7 @@ export function VortexBackdrop() {
             } else {
               colour = raw > 0.95 - 0.2 * hot ? (hot > 0.5 ? (raw > 0.93 ? WHITE_HOT : GOLD) : PALE) : (a > b ? A0 : B0) + shade;
             }
-            ctx.globalAlpha = Math.min(1, wakeAlpha * reveal);
+            ctx.globalAlpha = Math.min(1, wakeAlpha * reveal * (lightFrame ? 1.5 : 1));
           } else {
             // A shallow line climbs through a row of cells: low, middle, then high in the
             // cell, so it reads as one unbroken stroke rather than a row of dashes.

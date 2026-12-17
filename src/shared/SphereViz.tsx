@@ -128,7 +128,7 @@ const str = (c: number[]) => `rgb(${Math.round(c[0])},${Math.round(c[1])},${Math
 // ---- light theme -------------------------------------------------------------------------
 // On the light (warm stone) ground the sphere is shaded as a lit ball: each cell takes its colour
 // from how much light that point of the ball catches (catchAt, lit from the top right), on a
-// sunset ramp from deep plum in the shade through purple and burnt orange to gold at the
+// fire ramp from deep rust in the shade through red-orange and orange to gold at the
 // highlight. Its laser rings and glow are orange. (fire() still colours what is not the ball.)
 const isLight = () => typeof document !== 'undefined' && document.documentElement.dataset.theme === 'paper';
 const FIRE = [[0, hsl(320, 0.5, 0.2)], [0.4, hsl(350, 0.75, 0.3)], [0.68, hsl(12, 0.9, 0.42)], [0.86, hsl(28, 1, 0.48)], [1, hsl(44, 1, 0.54)]] as const;
@@ -153,7 +153,7 @@ const RING = hex('#e06a1a'), RING_HOT = hex('#f2a52a'), GLOW_LIGHT = [236, 112, 
 /** Light theme: the ball's colour by how much light a point of it catches (0 in the shade at the
     lower left, 1 at the highlight at the top right), so it is shaded as a ball, not by glyph. */
 const BALL: readonly (readonly [number, number[]])[] = [
-  [0, hex('#1e0f2e')], [0.45, hex('#5b2a6e')], [0.75, hex('#c4502e')], [0.9, hex('#e8782a')], [1, hex('#f7b52a')],
+  [0, hex('#4a1206')], [0.45, hex('#8e2a0e')], [0.75, hex('#cc541c')], [0.9, hex('#ec8a2a')], [1, hex('#f7b52a')],
 ];
 const ballAt = (t: number) => {
   for (let i = 1; i < BALL.length; i++) if (t <= BALL[i][0]) return mix(BALL[i - 1][1], BALL[i][1], (t - BALL[i - 1][0]) / (BALL[i][0] - BALL[i - 1][0]));
@@ -324,9 +324,10 @@ const paint = (f: Surface) => {
   if (on <= 0 && f.still && f.light === light) return;
   f.light = light;
   const ink = light ? (c: number[]) => str(fire(c)) : str;
-  // The ball's colours this frame: lit by the shade, flaring a little toward the highlight on a kick.
+  // The ball's colours this frame, by the light each point catches.
   const ballInk: string[] = [];
-  if (light) for (let q = 0; q < BALL_STEPS; q++) ballInk.push(str(ballAt(Math.min(1, q / (BALL_STEPS - 1) + 0.12 * (s.kick * on)))));
+  // (A kick flares the whole ball toward its highlight, the way it flashes it bright on the dark ground.)
+  if (light) for (let q = 0; q < BALL_STEPS; q++) ballInk.push(str(ballAt(Math.min(1, q / (BALL_STEPS - 1) + 0.5 * s.kick * on))));
   const { ctx, u, size } = f;
   const mid = size / 2, R = RADIUS * u, cw = CELL_W * u, ch = CELL_H * u;
   const kick = s.kick * on, hum = s.hum * on, banded = s.band * on, heat = s.heat * on, twist = s.twist * on;
@@ -361,7 +362,8 @@ const paint = (f: Surface) => {
   const haloTone = mix(mix(mix([205, 214, 232], tone, on * clamp01(0.2 + 0.3 * hum + 0.3 * kick)), [255, 138, 36], gold), hsl(275, 0.9, 0.7), sheen * 0.6);
   const haloRgb = (light ? GLOW_LIGHT : haloTone).map(Math.round).join(',');
   const g = ctx.createRadialGradient(mid, mid, R * HALO_FROM, mid, mid, Math.min(haloR, mid));
-  const haloA = (HALO_REST * lit + HALO_GAIN * glow) * s.power;
+  // On the light ground a glow this faint is invisible: there it is three times as strong.
+  const haloA = (HALO_REST * lit + HALO_GAIN * glow) * s.power * (light ? 3 : 1);
   g.addColorStop(0, `rgba(${haloRgb},${haloA.toFixed(3)})`);
   g.addColorStop(HALO_KNEE, `rgba(${haloRgb},${(haloA * HALO_KNEE_ALPHA).toFixed(3)})`);
   g.addColorStop(1, `rgba(${haloRgb},0)`);

@@ -192,7 +192,7 @@ html[data-theme='paper'] { color-scheme: light; }
 /* The floating glyphs fly into the sphere on a canvas that takes its colours from them and from
    the sphere's own cells; in light mode those cells are already the sphere's light colours
    (SphereViz.tsx), so the glyphs only need a mid warm grey to start from. */
-[data-theme='paper'] .boot__glyph { color: #5e4430; }
+[data-theme='paper'] .boot__glyph { color: #6b4423; }
 
 /* ---------------------------------------------------- photos, logos, viewer */
 /* Logos drawn in white on nothing (made for the dark ground) sit on an ink chip. */
