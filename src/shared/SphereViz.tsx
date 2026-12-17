@@ -126,11 +126,10 @@ const mix = (a: number[], b: number[], t: number) => [a[0] + (b[0] - a[0]) * t, 
 const str = (c: number[]) => `rgb(${Math.round(c[0])},${Math.round(c[1])},${Math.round(c[2])})`;
 
 // ---- light theme -------------------------------------------------------------------------
-// On the light (sand) ground the sphere is a ball of fire, the most vivid mark on the page: each
-// cell's brightness in the dark theme picks a colour on a hot ramp, deep plum-crimson in the
-// shade (lower left) through red and orange to yellow at the lit top right, so it reads as a
-// lit ball. Its coloured states keep their hue, made vivid; its laser rings are purple and its
-// glow orange, apart from the ball.
+// On the light (warm stone) ground the sphere is shaded as a lit ball: each cell takes its colour
+// from how much light that point of the ball catches (catchAt, lit from the top right), on a
+// sunset ramp from deep plum in the shade through purple and burnt orange to gold at the
+// highlight. Its laser rings and glow are orange. (fire() still colours what is not the ball.)
 const isLight = () => typeof document !== 'undefined' && document.documentElement.dataset.theme === 'paper';
 const FIRE = [[0, hsl(320, 0.5, 0.2)], [0.4, hsl(350, 0.75, 0.3)], [0.68, hsl(12, 0.9, 0.42)], [0.86, hsl(28, 1, 0.48)], [1, hsl(44, 1, 0.54)]] as const;
 const lightOf = (c: number[]) => (Math.max(c[0], c[1], c[2]) + Math.min(c[0], c[1], c[2])) / 510;
@@ -150,7 +149,22 @@ const vivid = (c: number[]) => {
   const h = hi === r ? 60 * (((g - b) / d) % 6) : hi === g ? 60 * ((b - r) / d + 2) : 60 * ((r - g) / d + 4);
   return hsl(h, 0.9, 0.3 + 0.18 * lightOf(c));
 };
-const RING = hsl(278, 0.72, 0.46), RING_HOT = hsl(300, 0.8, 0.5), GLOW_LIGHT = [236, 112, 28];
+const RING = hex('#e06a1a'), RING_HOT = hex('#f2a52a'), GLOW_LIGHT = [236, 112, 28];
+/** Light theme: the ball's colour by how much light a point of it catches (0 in the shade at the
+    lower left, 1 at the highlight at the top right), so it is shaded as a ball, not by glyph. */
+const BALL: readonly (readonly [number, number[]])[] = [
+  [0, hex('#1e0f2e')], [0.45, hex('#5b2a6e')], [0.75, hex('#c4502e')], [0.9, hex('#e8782a')], [1, hex('#f7b52a')],
+];
+const ballAt = (t: number) => {
+  for (let i = 1; i < BALL.length; i++) if (t <= BALL[i][0]) return mix(BALL[i - 1][1], BALL[i][1], (t - BALL[i - 1][0]) / (BALL[i][0] - BALL[i - 1][0]));
+  return BALL[BALL.length - 1][1];
+};
+/** How much light the sphere catches at (x, y) (in radii, y down): lit from the top right and in front. */
+const catchAt = (x: number, y: number) => {
+  const z = Math.sqrt(Math.max(0, 1 - x * x - y * y));
+  return clamp01(0.5 * x - 0.5 * y + 0.707 * z);
+};
+const BALL_STEPS = 24;
 
 /** Brightness of the still sphere at grid position (col, row), fractional; 0 off the grid. */
 const baseAt = (c: number, r: number) => {
@@ -309,6 +323,9 @@ const paint = (f: Surface) => {
   if (on <= 0 && f.still && f.light === light) return;
   f.light = light;
   const ink = light ? (c: number[]) => str(fire(c)) : str;
+  // The ball's colours this frame: lit by the shade, flaring a little toward the highlight on a kick.
+  const ballInk: string[] = [];
+  if (light) for (let q = 0; q < BALL_STEPS; q++) ballInk.push(str(ballAt(Math.min(1, q / (BALL_STEPS - 1) + 0.12 * (s.kick * on)))));
   const { ctx, u, size } = f;
   const mid = size / 2, R = RADIUS * u, cw = CELL_W * u, ch = CELL_H * u;
   const kick = s.kick * on, hum = s.hum * on, banded = s.band * on, heat = s.heat * on, twist = s.twist * on;
@@ -391,12 +408,13 @@ const paint = (f: Surface) => {
     for (let i = -spanC; i <= spanC; i++) {
       const x = (i + 0.5) * cw, X = x / R;
       const r = Math.hypot(X, Y);
-      let lum = 0, colour = body, alpha = 1;
+      let lum = 0, colour = body, alpha = 1, shade = -1;
       if (r < swell + 0.25 + 0.06 * Math.abs(slip)) {
         const rest = baseAt((COLS - 1) / 2 + (i + 0.5 - slip) / swell, (ROWS - 1) / 2 + j / swell);
         if (rest > 0.04) {
           lum = rest + KICK_BRIGHT * kick * (1 + 0.6 * gold);
           const xs = (X - (slip * cw) / R) / swell, ys = Y / swell;
+          if (light) shade = catchAt(xs, ys);
           // The hum's band.
           if (bandUp > 0.01) {
             const ripple = twist > 0 ? 0.07 * twist * Math.sin(xs * 5 + spin * 1.7) : 0;
@@ -424,7 +442,13 @@ const paint = (f: Surface) => {
       }
       const level = lum >= 1 ? TOP : Math.round(lum * TOP);
       if (level <= 0) continue;
-      put(RAMP[level], colour[level], alpha, mid + x, mid + y);
+      // Light theme: the ball's own cells take their colour from the light they catch.
+      // (The hum's band is the same ball, lit a step brighter where it passes.)
+      if (light && shade >= 0 && (colour === body || colour === band)) {
+        const t = colour === band ? Math.min(1, shade + 0.22) : shade;
+        put(RAMP[level], ballInk[Math.round(t * (BALL_STEPS - 1))], alpha, mid + x, mid + y);
+      }
+      else put(RAMP[level], colour[level], alpha, mid + x, mid + y);
     }
   }
   ctx.globalAlpha = 1;
@@ -469,7 +493,7 @@ export const restSphere = () => {
   for (let row = 0; row < ROWS; row++) {
     for (let col = 0; col < COLS; col++) {
       const level = RAMP.indexOf(BASE[row][col]);
-      if (level > 0) cells.push({ col, row, x: (col - (COLS - 1) / 2) * CELL_W, y: (row - (ROWS - 1) / 2) * CELL_H, ch: RAMP[level], colour: isLight() ? str(fire(OFF_RGB[level])) : `rgb(${OFF_RGB[level].join(',')})` });
+      if (level > 0) cells.push({ col, row, x: (col - (COLS - 1) / 2) * CELL_W, y: (row - (ROWS - 1) / 2) * CELL_H, ch: RAMP[level], colour: isLight() ? str(ballAt(0.85 * catchAt((col - (COLS - 1) / 2) * CELL_W / RADIUS, (row - (ROWS - 1) / 2) * CELL_H / RADIUS))) : `rgb(${OFF_RGB[level].join(',')})` });
     }
   }
   return {
