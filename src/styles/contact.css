@@ -131,3 +131,7 @@
 [data-theme='paper'] :is(.d-news, .m-now, .d-latest, .m-latest) .news-row:is(:hover, :active, :focus-visible) {
   background: var(--a-bg-hover); box-shadow: inset 2px 0 0 var(--pane-edge, var(--c-accent));
 }
+
+/* Desktop NOW: each row on one line (the pane is just wide enough for the longest). */
+.d-news.news-panel { width: 660px; }
+.d-news .news-row__desc { white-space: nowrap; }
