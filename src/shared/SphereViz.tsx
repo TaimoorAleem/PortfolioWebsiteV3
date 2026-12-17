@@ -165,6 +165,7 @@ const catchAt = (x: number, y: number) => {
   return clamp01(0.5 * x - 0.5 * y + 0.707 * z);
 };
 const BALL_STEPS = 24;
+const SOLID = 7;   // the lightest glyph a cell of the light-theme ball is drawn with (of RAMP)
 
 /** Brightness of the still sphere at grid position (col, row), fractional; 0 off the grid. */
 const baseAt = (c: number, r: number) => {
@@ -444,9 +445,11 @@ const paint = (f: Surface) => {
       if (level <= 0) continue;
       // Light theme: the ball's own cells take their colour from the light they catch.
       // (The hum's band is the same ball, lit a step brighter where it passes.)
+      // The ball is drawn solid: the shade is in the colour, not in thinner glyphs (which on a light
+      // ground let it show through, and the ball looked hollow).
       if (light && shade >= 0 && (colour === body || colour === band)) {
         const t = colour === band ? Math.min(1, shade + 0.22) : shade;
-        put(RAMP[level], ballInk[Math.round(t * (BALL_STEPS - 1))], alpha, mid + x, mid + y);
+        put(RAMP[Math.max(level, SOLID)], ballInk[Math.round(t * (BALL_STEPS - 1))], alpha, mid + x, mid + y);
       }
       else put(RAMP[level], colour[level], alpha, mid + x, mid + y);
     }
@@ -493,7 +496,7 @@ export const restSphere = () => {
   for (let row = 0; row < ROWS; row++) {
     for (let col = 0; col < COLS; col++) {
       const level = RAMP.indexOf(BASE[row][col]);
-      if (level > 0) cells.push({ col, row, x: (col - (COLS - 1) / 2) * CELL_W, y: (row - (ROWS - 1) / 2) * CELL_H, ch: RAMP[level], colour: isLight() ? str(ballAt(0.85 * catchAt((col - (COLS - 1) / 2) * CELL_W / RADIUS, (row - (ROWS - 1) / 2) * CELL_H / RADIUS))) : `rgb(${OFF_RGB[level].join(',')})` });
+      if (level > 0) cells.push({ col, row, x: (col - (COLS - 1) / 2) * CELL_W, y: (row - (ROWS - 1) / 2) * CELL_H, ch: isLight() ? RAMP[Math.max(level, SOLID)] : RAMP[level], colour: isLight() ? str(ballAt(0.85 * catchAt((col - (COLS - 1) / 2) * CELL_W / RADIUS, (row - (ROWS - 1) / 2) * CELL_H / RADIUS))) : `rgb(${OFF_RGB[level].join(',')})` });
     }
   }
   return {
