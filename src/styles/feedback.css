@@ -165,8 +165,8 @@ html[data-theme='paper'] { color-scheme: light; }
   .d-event--link:hover, .d-event--link:focus-visible, .d-tile:hover, .d-tile:focus-visible,
   [data-state='hover']
 ) {
-  --c-amber: #5e1c04; --c-special: #5e1c04; --c-special-focus: #5e1c04; --c-focus: #5e1c04; --c-highlight: #5e1c04;
-  --c-gold: #4a3300; --c-link: #5e1c04; --c-new: #0c3a19; --c-alert: #68100b;
+  --c-amber: #3e1002; --c-special: #3e1002; --c-special-focus: #3e1002; --c-focus: #3e1002; --c-highlight: #3e1002;
+  --c-gold: #2e1f00; --c-link: #3e1002; --c-new: #0a2614; --c-alert: #4a0c08;
   --c-faint: var(--a-ink-dim); --c-inactive: var(--a-ink-dim);
 }
 

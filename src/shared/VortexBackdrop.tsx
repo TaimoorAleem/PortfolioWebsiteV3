@@ -358,14 +358,14 @@ export function VortexBackdrop() {
     // Light theme (sand ground): the same wake in strong, mid-dark colours, red through purple on
     // one flank and orange through yellow on the other; the densest cores the deepest crimson,
     // gold a saturated yellow and white-hot a hot orange. Grey lines a warm grey.
-    const LIGHT_INK = '#857a6e', LIGHT_INK_RGB = [133, 122, 110];
+    const LIGHT_INK = '#6a5d4f', LIGHT_INK_RGB = [106, 93, 79];
     const LIGHT_PALETTE = [
       LIGHT_INK,
-      ...ramp(4, -85, 92, 70, 46, 44),        // red -> crimson -> magenta -> purple (275)
-      ...ramp(24, 48, 100, 100, 47, 44),      // orange -> amber -> yellow (48)
-      'hsl(343 80% 32%)',                     // the densest cores: deep crimson
-      'hsl(46 100% 46%)',                     // gold: saturated yellow
-      'hsl(20 100% 47%)',                     // white-hot: hot orange
+      ...ramp(4, -85, 100, 80, 42, 40),       // red -> crimson -> magenta -> purple (275)
+      ...ramp(22, 50, 100, 100, 46, 50),      // orange -> amber -> yellow (50)
+      'hsl(343 85% 30%)',                     // the densest cores: deep crimson
+      'hsl(48 100% 52%)',                     // gold: saturated yellow
+      'hsl(18 100% 48%)',                     // white-hot: hot orange
     ];
     const lightNow = () => document.documentElement.dataset.theme === 'paper';
     let PALETTE = lightNow() ? LIGHT_PALETTE : DARK_PALETTE;
@@ -898,7 +898,7 @@ function LightFilters() {
   return (
     <svg width="0" height="0" style={{ position: 'absolute' }} focusable="false">
       <filter id="light-current" colorInterpolationFilters="sRGB">
-        <feColorMatrix type="matrix" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1.45 0" />
+        <feColorMatrix type="matrix" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1.75 0" />
       </filter>
     </svg>
   );
