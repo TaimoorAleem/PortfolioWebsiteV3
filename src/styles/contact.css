@@ -118,3 +118,16 @@
 [data-theme='paper'] { --c-media: var(--a-bg-panel); --c-media-tile: var(--a-bg-panel); }
 [data-theme='paper'] .m-award { background: var(--a-bg-raised); }
 [data-theme='paper'] .d-award { background: var(--a-bg-raised); }
+
+/* Home NOW ("Currently working on"): the ">" sits on a row's first line even when its
+   description wraps (baseline alignment dropped it to the middle). In light mode the NOW and
+   LATEST panes get the raised grey, as they get a dark glass in dark mode (on the light ground
+   they had no fill at all), and hovering a row shades it grey with its section colour on the
+   left edge, instead of a muddy olive / brown tint. */
+.d-news .news-row, .m-now .news-row { align-items: start; }
+[data-theme='paper'] :is(.d-news, .m-now, .d-latest, .m-latest) .news-panel__list {
+  background: var(--a-bg-raised); border: 1px solid color-mix(in srgb, var(--c-hair) 55%, transparent);
+}
+[data-theme='paper'] :is(.d-news, .m-now, .d-latest, .m-latest) .news-row:is(:hover, :active, :focus-visible) {
+  background: var(--a-bg-hover); box-shadow: inset 2px 0 0 var(--pane-edge, var(--c-accent));
+}
