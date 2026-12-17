@@ -156,7 +156,7 @@ html[data-theme='paper'] { color-scheme: light; }
 [data-theme='paper'] [data-inner] .player-block--link:hover .vortex-sphere canvas { opacity: 0.6; }
 
 /* ------------------------------------------------- accents on darker ground */
-/* The hover / open surface (--a-bg-hover) is the darkest clay: the accent inks step down with
+/* The hover / open surface (--a-bg-hover) is the darkest sand: the accent inks step down with
    it so they keep 4.5:1 there. */
 [data-theme='paper'] :is(
   .hobby:hover, .hobby:focus-visible, .news-row:hover, .news-row:active, .news-row:focus-visible,
@@ -165,8 +165,8 @@ html[data-theme='paper'] { color-scheme: light; }
   .d-event--link:hover, .d-event--link:focus-visible, .d-tile:hover, .d-tile:focus-visible,
   [data-state='hover']
 ) {
-  --c-amber: #651c03; --c-special: #651c03; --c-special-focus: #651c03; --c-focus: #651c03; --c-highlight: #651c03;
-  --c-gold: #4a2e00; --c-link: #601a02; --c-new: #0c3a19; --c-alert: #68100b;
+  --c-amber: #262a72; --c-special: #262a72; --c-special-focus: #262a72; --c-focus: #262a72; --c-highlight: #262a72;
+  --c-gold: #46300a; --c-link: #262a72; --c-new: #0c3a19; --c-alert: #68100b;
   --c-faint: var(--a-ink-dim); --c-inactive: var(--a-ink-dim);
 }
 

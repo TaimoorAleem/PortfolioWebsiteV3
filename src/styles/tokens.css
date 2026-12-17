@@ -79,29 +79,30 @@
 
 /* ------------------------------------------------------------------ paper */
 [data-theme='paper'] {
-  /* Light: a warm mid grey ground (never white) with the same ember accents, darkened for contrast.
-     Contrast on --a-bg / --a-bg-raised: ink 10.2 / 9.0, ink-dim 7.6 / 6.8, ink-faint 5.6 / 4.9,
-     amber-text 5.4 / 4.8, gold 5.6 / 5.0, link 6.2 / 5.5, green 5.8 / 5.2, red 5.8 / 5.2. */
-  --a-bg: #c9c2b8;
-  --a-bg-inset: #d3cdc4;
-  --a-bg-raised: #beb7ad;
-  --a-bg-panel: #b5aea4;
-  --a-bg-hover: #aca59b;
+  /* Light: warm sand ground with indigo accents (the dark theme's ember, turned to its cool
+     complement for daylight); bronze stays for awards and trophies. Never white.
+     Contrast on --a-bg / --a-bg-raised: ink 10.7 / 9.5, ink-dim 8.3 / 7.3, ink-faint 6.0 / 5.3,
+     amber (indigo) 5.1 / 4.5, amber-text 6.3 / 5.6, gold 5.9 / 5.2, green 6.0 / 5.3, red 5.5 / 4.9. */
+  --a-bg: #cdc6b8;
+  --a-bg-inset: #d7d1c4;
+  --a-bg-raised: #c2baab;
+  --a-bg-panel: #b9b1a2;
+  --a-bg-hover: #aea696;
 
-  --a-ink: #1a1612;
-  --a-ink-dim: #342d26;
-  --a-ink-faint: #4a4139;
+  --a-ink: #16141c;
+  --a-ink-dim: #2c2a36;
+  --a-ink-faint: #423f4c;
 
-  --a-rule: #7a7166;
-  --a-rule-dim: #a49c92;
+  --a-rule: #76717a;
+  --a-rule-dim: #a29d98;
 
-  --a-amber: #a82c0a;      /* fills, edges, focus: 3.9:1 */
-  --a-amber-dim: #7f2608;
-  --a-amber-text: #7f2608;
-  --a-gold: #5e3b00;
-  --a-cyan: #712104;
-  --a-green: #134a23;
-  --a-red: #7f1712;
+  --a-amber: #3b3fa0;      /* the accent: indigo (fills, edges, focus) */
+  --a-amber-dim: #2f3388;
+  --a-amber-text: #2f3388;
+  --a-gold: #5a3d00;       /* bronze: awards, trophies, stat numbers */
+  --a-cyan: #2f3388;       /* links */
+  --a-green: #1e4a2c;
+  --a-red: #8a1a14;
 
   --a-scanline: 0;
   color-scheme: light;

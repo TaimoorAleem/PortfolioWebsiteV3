@@ -129,17 +129,17 @@ const str = (c: number[]) => `rgb(${Math.round(c[0])},${Math.round(c[1])},${Math
 // On the light (warm grey) ground the sphere is a solid dark ball, the strongest mark on the page:
 // each colour keeps its hue and is set very dark, but keeps its order (the lit top right stays
 // lighter than the shaded lower left, so it still reads as a ball), and the near-colourless
-// silver becomes a warm charcoal. Its laser rings and glow are ember, apart from the ball.
+// silver becomes a cool charcoal. Its laser rings and glow are indigo, apart from the ball.
 const isLight = () => typeof document !== 'undefined' && document.documentElement.dataset.theme === 'paper';
 const toLight = (c: number[]) => {
   const r = c[0] / 255, g = c[1] / 255, b = c[2] / 255;
   const hi = Math.max(r, g, b), lo = Math.min(r, g, b), l = (hi + lo) / 2, d = hi - lo;
   let h = 28, sat = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
   if (d > 0) h = hi === r ? 60 * (((g - b) / d) % 6) : hi === g ? 60 * ((b - r) / d + 2) : 60 * ((r - g) / d + 4);
-  if (sat < 0.3) { h = 28; sat = 0.14; }
+  if (sat < 0.3) { h = 240; sat = 0.1; } else h += 200;   // coloured states turn indigo like the swirls
   return hsl(h, sat, 0.03 + 0.42 * l);
 };
-const EMBER = hsl(12, 0.9, 0.44), EMBER_HOT = hsl(34, 0.95, 0.4), EMBER_GLOW = [196, 84, 36];
+const EMBER = hsl(236, 0.62, 0.46), EMBER_HOT = hsl(258, 0.7, 0.5), EMBER_GLOW = [70, 76, 170];
 
 /** Brightness of the still sphere at grid position (col, row), fractional; 0 off the grid. */
 const baseAt = (c: number, r: number) => {
