@@ -148,6 +148,8 @@ export function DesktopApp({ grain = true, bootScreen = true }: { grain?: boolea
           // Down on the profile goes to the skills; there, up / down pick a skill.
           if (st.profFocus !== 'skills') { if (dir > 0) L.go({ profFocus: 'skills' }); break; }
           if (dir) L.set({ skillIdx: wrap(st.skillIdx + dir, skillRows().length), skillVal: 0 });
+          // Left / right step through where the chosen skill was used.
+          if (h) { const n = skillRows()[st.skillIdx].vals.length; L.set({ skillVal: wrap(st.skillVal + h, n) }); }
           break;
         case 'home': {
           const n = D_MENU.length;
@@ -191,7 +193,7 @@ export function DesktopApp({ grain = true, bootScreen = true }: { grain?: boolea
     home: [{ k: 'ENTER', label: 'Select', onClick: () => activate(s.menuIdx, s.subIdx) }, { k: '^v', label: 'Navigate' }, { k: '<-->', label: 'Options' }],
     projects: [{ k: '^v', label: 'Project' }, { k: '<-->', label: 'Images' }, esc],
     profile: s.profFocus === 'skills'
-      ? [{ k: '^v', label: 'Skill' }, { k: 'PgUp', label: 'Profile', onClick: () => go({ profFocus: '' }) }, esc]
+      ? [{ k: '^v', label: 'Skill' }, { k: '<-->', label: 'Where used' }, { k: 'PgUp', label: 'Profile', onClick: () => go({ profFocus: '' }) }, esc]
       : [{ k: 'PgDn', label: 'Skills', onClick: () => go({ profFocus: 'skills' }) }, esc],
     experience: [{ k: '^v', label: 'Chapter' }, { k: '<-->', label: 'Leadership', onClick: () => go({ screen: 'leadership' }) }, esc],
     leadership: [{ k: '^v', label: 'Chapter' }, { k: '<-->', label: 'Professional', onClick: () => go({ screen: 'experience' }) }, esc],

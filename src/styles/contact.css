@@ -106,7 +106,9 @@
 :root:not([data-theme='paper']) :is(.w-line, .d-para, .m-para, .m-bio, .d-prof__bio, .skill__uses li, .m-skill-use, .news-row__desc, .w-fig__caption, .hobby__detail, .hobby__items) {
   color: var(--a-ink-dim);
 }
-:root:not([data-theme='paper']) .d-skill-para { opacity: 1 !important; color: var(--a-ink-dim); }
+/* Skills: the use picked with < > (or the left / right keys) is marked; the others stay readable. */
+.d-skill-para { opacity: 1; color: var(--c-muted); padding-left: 10px; border-left: 2px solid transparent; }
+.d-skill-para.is-cur { color: var(--c-text); border-left-color: var(--c-amber); }
 
 /* Phone home: the sphere sits just below the nav bar (it was hidden behind its buttons). */
 .m-sphere { top: 76px; }
@@ -131,6 +133,18 @@
 [data-theme='paper'] :is(.d-news, .m-now, .d-latest, .m-latest) .news-row:is(:hover, :active, :focus-visible) {
   background: var(--a-bg-hover); box-shadow: inset 2px 0 0 var(--pane-edge, var(--c-accent));
 }
+
+/* Light mode: project FEATURES and experience MISSION LOG sit in a translucent panel like the blog's
+   IN THIS POST box, so their chips and sentence read clearly over the background current. */
+[data-theme='paper'] .w-hl:not(.w-toc-box) {
+  padding: 12px 16px 14px; background: color-mix(in srgb, var(--a-bg-raised) 82%, transparent);
+  border: 1px solid color-mix(in srgb, var(--c-hair) 55%, transparent); border-left: 2px solid var(--c-amber);
+  -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px);
+}
+[data-theme='paper'] .w-hl:not(.w-toc-box) .w-label { color: var(--c-text); }
+[data-theme='paper'] .w-hl:not(.w-toc-box) .w-chip { color: var(--c-text); border-style: solid; background: color-mix(in srgb, var(--a-bg) 55%, transparent); }
+[data-theme='paper'] .w-hl:not(.w-toc-box) .w-chip.is-on { background: var(--a-bg-hover); }
+[data-theme='paper'] .w-hl__line { color: var(--c-text); }
 
 /* Desktop NOW: each row on one line (the pane is just wide enough for the longest). */
 .d-news.news-panel { width: 660px; }

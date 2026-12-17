@@ -353,6 +353,17 @@ export function AboutScreen({ s, set, go }: Ctx) {
         <SectionHeader style={{ marginTop: 18 }}>NOMINATIONS / {NOMINATIONS.length}</SectionHeader>
         {NOMINATIONS.map((n, j) => row(AWARDS.length + j, n.title, ' m-award--nom', n.title, n.by, n.year,
           <>
+            {n.images?.length ? (
+              <button
+                type="button"
+                className="btn-reset m-award__img"
+                tabIndex={AWARDS.length + j === s.awardIdx ? 0 : -1}
+                aria-label={`View ${n.title} certificate`}
+                onClick={() => lightbox.open(n.title, n.images!.map((src, k) => ({ src, label: `${n.title} ${k + 1}` })), 0, n.by)}
+              >
+                <img src={n.images[0]} alt={`${n.title} certificate`} />
+              </button>
+            ) : null}
             <p className="m-para">{n.details}</p>
             {n.leadership && (
               <CutCornerButton onClick={() => go({ screen: 'experience', expTab: 1, leadIdx: leadershipIndex(n.leadership!) })}>VIEW {n.leadership.toUpperCase()}</CutCornerButton>

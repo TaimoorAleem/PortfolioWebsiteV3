@@ -178,7 +178,6 @@ html[data-theme='paper'] { color-scheme: light; }
 /* ------------------------------------------------------------ small parts */
 /* Skills: the uses that are not the open one are set in the faint ink, not at half opacity
    (half of this ink on clay falls under 3:1). */
-[data-theme='paper'] .d-skill-para[style*='0.5'] { opacity: 1 !important; color: var(--c-faint); }
 /* Photos in the Latest panel are dimmed for the dark ground; on clay they only need calming. */
 [data-theme='paper'] :is(.d-latest, .m-latest) .news-row__media img { filter: saturate(0.9); }
 [data-theme='paper'] .d-vrule { background: var(--c-hair); }

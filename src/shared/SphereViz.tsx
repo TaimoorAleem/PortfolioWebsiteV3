@@ -165,6 +165,7 @@ const catchAt = (x: number, y: number) => {
   return clamp01(0.5 * x - 0.5 * y + 0.707 * z);
 };
 const BALL_STEPS = 24;
+const BAND_SHADE = hex('#e9c27a'), BAND_LIT = hex('#fff6dc');
 const SOLID = 7;   // the lightest glyph a cell of the light-theme ball is drawn with (of RAMP)
 
 /** Brightness of the still sphere at grid position (col, row), fractional; 0 off the grid. */
@@ -328,6 +329,10 @@ const paint = (f: Surface) => {
   const ballInk: string[] = [];
   // (A kick flares the whole ball toward its highlight, the way it flashes it bright on the dark ground.)
   if (light) for (let q = 0; q < BALL_STEPS; q++) ballInk.push(str(ballAt(Math.min(1, q / (BALL_STEPS - 1) + 0.5 * s.kick * on))));
+  // The hum's band, crossing the ball as a pale cream stripe (the way it is a bright one on the dark
+  // ground), shaded with the ball so it stays on its surface.
+  const bandInk: string[] = [];
+  if (light) for (let q = 0; q < BALL_STEPS; q++) bandInk.push(str(mix(BAND_SHADE, BAND_LIT, q / (BALL_STEPS - 1))));
   const { ctx, u, size } = f;
   const mid = size / 2, R = RADIUS * u, cw = CELL_W * u, ch = CELL_H * u;
   const kick = s.kick * on, hum = s.hum * on, banded = s.band * on, heat = s.heat * on, twist = s.twist * on;
@@ -446,12 +451,11 @@ const paint = (f: Surface) => {
       const level = lum >= 1 ? TOP : Math.round(lum * TOP);
       if (level <= 0) continue;
       // Light theme: the ball's own cells take their colour from the light they catch.
-      // (The hum's band is the same ball, lit a step brighter where it passes.)
       // The ball is drawn solid: the shade is in the colour, not in thinner glyphs (which on a light
       // ground let it show through, and the ball looked hollow).
       if (light && shade >= 0 && (colour === body || colour === band)) {
-        const t = colour === band ? Math.min(1, shade + 0.22) : shade;
-        put(RAMP[Math.max(level, SOLID)], ballInk[Math.round(t * (BALL_STEPS - 1))], alpha, mid + x, mid + y);
+        const step = Math.round(shade * (BALL_STEPS - 1));
+        put(RAMP[Math.max(level, SOLID)], colour === band ? bandInk[step] : ballInk[step], alpha, mid + x, mid + y);
       }
       else put(RAMP[level], colour[level], alpha, mid + x, mid + y);
     }

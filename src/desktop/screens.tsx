@@ -345,6 +345,17 @@ export function DAwards({ s, set, go }: DCtx) {
                 </button>
                 <div className="d-award__more" aria-hidden={!open}>
                   <div className="d-award__more-inner">
+                    {n.images?.length ? (
+                      <button
+                        type="button"
+                        className="btn-reset d-award__img"
+                        tabIndex={open ? 0 : -1}
+                        aria-label={`View ${n.title} certificate`}
+                        onClick={() => lightbox.open(n.title, n.images!.map((src, k) => ({ src, label: `${n.title} ${k + 1}` })), 0, n.by)}
+                      >
+                        <img className="d-img" src={n.images[0]} alt={`${n.title} certificate`} />
+                      </button>
+                    ) : null}
                     <div className="d-award__detail">
                       <p className="d-para">{n.details}</p>
                       {n.leadership && (
@@ -422,7 +433,7 @@ function DSkillsPane({ s, set, go }: DCtx) {
           <span className="d-blue">{titleCase(sr.group)}</span>
         </div>
         {sr.vals.map((v) => (
-          <p key={v} className="d-skill-para" style={{ opacity: v === cur ? 1 : 0.5 }}>
+          <p key={v} className={v === cur ? 'd-skill-para is-cur' : 'd-skill-para'}>
             {skillPlace(v)
               ? <button type="button" className="btn-reset seg-link d-skill-place" onClick={() => open(v)}>{v}</button>
               : <span className="d-hl" style={{ fontWeight: 600 }}>{v}</span>}

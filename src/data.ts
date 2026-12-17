@@ -515,6 +515,8 @@ export interface Nomination {
   details: string;
   leadership?: string;
   experience?: string;
+  /** Certificates and photos, opened in the photo viewer. */
+  images?: string[];
 }
 
 export const NOMINATIONS: Nomination[] = [
@@ -523,12 +525,14 @@ export const NOMINATIONS: Nomination[] = [
     details: "Nominated as valedictorian for Sheridan's graduating class of 2026.",
   },
   {
-    title: 'Student Leadership Award', by: 'Sheridan College', year: '2026', experience: 'SHERIDAN COLLEGE',
-    details: 'Nominated for the 2026 Student Leadership Award.',
+    title: 'Dare to Care Student Leadership Award', by: 'Sheridan College, Student Choice', year: '2026', experience: 'SHERIDAN COLLEGE',
+    details: "Nominated by fellow Sheridan students for the Dare to Care Student Leadership Award (Student Choice), which recognizes one student leader who makes a meaningful, positive impact on the student experience at Sheridan.",
+    images: pics('experience/sheridan-college').filter((p) => /dare-to-care/i.test(p)),
   },
   {
     title: 'Bruno Team Leadership Award', by: 'BearHacks 2026', year: '2026', leadership: 'BearHacks 2026',
-    details: "Nominated for the Bruno Team Leadership Award for co-directing BearHacks 2026, Mississauga's largest hackathon.",
+    details: "The BearHacks team was nominated for the Bruno Team Leadership Award for running BearHacks 2026, Mississauga's largest hackathon, which I co-directed.",
+    images: [...pics('leadership/bearhacks-2026').filter((p) => /bruno/i.test(p)), ...pics('experience/sheridan-college').filter((p) => /bruno/i.test(p))],
   },
 ];
 
