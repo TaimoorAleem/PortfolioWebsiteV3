@@ -521,11 +521,11 @@ export interface Nomination {
 
 export const NOMINATIONS: Nomination[] = [
   {
-    title: 'Valedictorian Nominee', by: "Sheridan College, Batch of '26", year: '2026', experience: 'SHERIDAN COLLEGE',
+    title: 'Valedictorian Nominee', by: "Sheridan College, Batch of '26", year: '2026',
     details: "Nominated as valedictorian for Sheridan's graduating class of 2026.",
   },
   {
-    title: 'Dare to Care Student Leadership Award', by: 'Sheridan College, Student Choice', year: '2026', experience: 'SHERIDAN COLLEGE',
+    title: 'Dare to Care Student Leadership Award', by: 'Sheridan College, Student Choice', year: '2026',
     details: "Nominated by fellow Sheridan students for the Dare to Care Student Leadership Award (Student Choice), which recognizes one student leader who makes a meaningful, positive impact on the student experience at Sheridan.",
     images: pics('experience/sheridan-college').filter((p) => /dare-to-care/i.test(p)),
   },
