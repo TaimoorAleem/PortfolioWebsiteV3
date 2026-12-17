@@ -79,28 +79,28 @@
 
 /* ------------------------------------------------------------------ paper */
 [data-theme='paper'] {
-  /* Light: warm sand ground with indigo accents (the dark theme's ember, turned to its cool
-     complement for daylight); bronze stays for awards and trophies. Never white.
-     Contrast on --a-bg / --a-bg-raised: ink 10.7 / 9.5, ink-dim 8.3 / 7.3, ink-faint 6.0 / 5.3,
-     amber (indigo) 5.1 / 4.5, amber-text 6.3 / 5.6, gold 5.9 / 5.2, green 6.0 / 5.3, red 5.5 / 4.9. */
+  /* Light: warm sand ground with the dark theme's own ember accents (red-orange, amber, gold),
+     darkened for daylight. Never white.
+     Contrast on --a-bg / --a-bg-raised: ink 10.7 / 9.5, ink-dim 8.2 / 7.2, ink-faint 6.1 / 5.4,
+     amber-text 5.3 / 4.7, gold 5.1 / 4.5, green 6.0 / 5.3, red 5.5 / 4.9. */
   --a-bg: #cdc6b8;
   --a-bg-inset: #d7d1c4;
   --a-bg-raised: #c2baab;
   --a-bg-panel: #b9b1a2;
   --a-bg-hover: #aea696;
 
-  --a-ink: #16141c;
-  --a-ink-dim: #2c2a36;
-  --a-ink-faint: #423f4c;
+  --a-ink: #1a1410;
+  --a-ink-dim: #352a22;
+  --a-ink-faint: #4b3d33;
 
-  --a-rule: #76717a;
-  --a-rule-dim: #a29d98;
+  --a-rule: #7a6f64;
+  --a-rule-dim: #a69c90;
 
-  --a-amber: #3b3fa0;      /* the accent: indigo (fills, edges, focus) */
-  --a-amber-dim: #2f3388;
-  --a-amber-text: #2f3388;
-  --a-gold: #5a3d00;       /* bronze: awards, trophies, stat numbers */
-  --a-cyan: #2f3388;       /* links */
+  --a-amber: #b0320c;      /* the accent: red-orange (fills, edges, focus) */
+  --a-amber-dim: #84270a;
+  --a-amber-text: #84270a;
+  --a-gold: #634400;       /* amber-gold: awards, trophies, stat numbers */
+  --a-cyan: #84270a;       /* links */
   --a-green: #1e4a2c;
   --a-red: #8a1a14;
 

@@ -347,7 +347,7 @@ export function VortexBackdrop() {
         const t = k / SHADES;
         return hsl(h0 + (h1 - h0) * t, s0 + (s1 - s0) * t, l0 + (l1 - l0) * t);
       });
-    const PALETTE = [
+    const DARK_PALETTE = [
       ink,
       ...ramp(11, -130, 100, 100, 61, 68),    // red-orange -> magenta -> blue (230)
       ...ramp(36, -90, 100, 95, 55, 72),      // amber -> rose -> purple (270)
@@ -355,6 +355,20 @@ export function VortexBackdrop() {
       gold,                                   // and in dye from a drop: gold,
       '#fff0c8',                              // burnt out toward white
     ];
+    // Light theme (sand ground): the same wake in strong, mid-dark colours, red through purple on
+    // one flank and orange through yellow on the other; the densest cores the deepest crimson,
+    // gold a saturated yellow and white-hot a hot orange. Grey lines a warm grey.
+    const LIGHT_INK = '#857a6e', LIGHT_INK_RGB = [133, 122, 110];
+    const LIGHT_PALETTE = [
+      LIGHT_INK,
+      ...ramp(4, -85, 92, 70, 46, 44),        // red -> crimson -> magenta -> purple (275)
+      ...ramp(24, 48, 100, 100, 47, 44),      // orange -> amber -> yellow (48)
+      'hsl(343 80% 32%)',                     // the densest cores: deep crimson
+      'hsl(46 100% 46%)',                     // gold: saturated yellow
+      'hsl(20 100% 47%)',                     // white-hot: hot orange
+    ];
+    const lightNow = () => document.documentElement.dataset.theme === 'paper';
+    let PALETTE = lightNow() ? LIGHT_PALETTE : DARK_PALETTE;
     const A0 = 1, B0 = 1 + SHADES, PALE = 1 + 2 * SHADES, GOLD = PALE + 1, WHITE_HOT = GOLD + 1;
     let font = `${FONT_PX}px ${fontFamily}`;
     let cellW = CELL_W, cellH = CELL_H, k = 1;   // k: the stage's scale (1 on phones)
@@ -468,11 +482,14 @@ export function VortexBackdrop() {
         greyGain = tNow < DEEP_HUM_IN ? 1 - smooth(map.loopStart, map.loopStart + GREY_OUT, tNow) : 1 - Math.pow(1 - Math.min(1, (tNow - DEEP_HUM_IN) / GREY_BACK), 3);
       }
       const molten = tNow >= 0 && map ? Math.max(0, (curveAt(map.heat, tNow) - HOT_FROM) / (1 - HOT_FROM)) : 0;
+      const light = lightNow();
+      PALETTE = light ? LIGHT_PALETTE : DARK_PALETTE;
+      const inkRgb = light ? LIGHT_INK_RGB : INK_RGB;
       if (molten > 0.01) {
         const to = LINE_WARM.map((v, i) => v + (LINE_GOLD[i] - v) * molten);
         const f = Math.min(1, 2 * molten) * LINE_TINT;
-        PALETTE[0] = `rgb(${INK_RGB.map((v, i) => Math.round(v + (to[i] - v) * f)).join(',')})`;
-      } else PALETTE[0] = ink;
+        PALETTE[0] = `rgb(${inkRgb.map((v, i) => Math.round(v + (to[i] - v) * f)).join(',')})`;
+      } else PALETTE[0] = light ? LIGHT_INK : ink;
 
       // Downstream on screen: along the viewport diagonal, top-right to bottom-left.
       const diag = Math.hypot(w, h);
@@ -874,20 +891,14 @@ export function VortexBackdrop() {
 }
 
 /*
- * Light theme: the current and the swirls are drawn for a dark ground (bright marks).
- * On the warm grey ground each mark is recoloured in place: out = 0.98 * colour - luminance + 0.36
- * keeps its hue but takes it down from bright to mid-dark (grey lines -> warm dark grey, orange ->
- * ember red, gold -> dark amber, white-hot cores -> darkest), then turned to the light theme's indigo
- * (hue +200deg: the ember family becomes indigo and violet), and the marks' opacity is raised a little,
- * since faint light marks read as nothing on a light ground. They stay softer than the sphere
- * (SphereViz.tsx), which is the solid dark ball they come from. (sRGB maths, hence the attribute.)
+ * Light theme: the marks are thin and part see-through, so on the light ground their opacity
+ * is raised a little (their colours are the light palette above).
  */
 function LightFilters() {
   return (
     <svg width="0" height="0" style={{ position: 'absolute' }} focusable="false">
       <filter id="light-current" colorInterpolationFilters="sRGB">
-        <feColorMatrix type="matrix" values="0.7674 -0.7152 -0.0722 0 0.36 -0.2126 0.2648 -0.0722 0 0.36 -0.2126 -0.7152 0.9078 0 0.36 0 0 0 1.5 0" />
-        <feColorMatrix type="hueRotate" values="200" />
+        <feColorMatrix type="matrix" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1.45 0" />
       </filter>
     </svg>
   );
