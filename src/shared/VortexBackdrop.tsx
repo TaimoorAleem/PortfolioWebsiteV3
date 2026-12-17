@@ -355,17 +355,18 @@ export function VortexBackdrop() {
       gold,                                   // and in dye from a drop: gold,
       '#fff0c8',                              // burnt out toward white
     ];
-    // Light theme (grey-teal ground): the same wake in strong, mid-dark colours, red through purple on
-    // one flank and orange through yellow on the other; the densest cores the deepest crimson,
-    // gold a saturated yellow and white-hot a hot orange. The grey lines a deep slate-teal.
-    const LIGHT_INK = '#4f6863', LIGHT_INK_RGB = [79, 104, 99];   // a deep slate-teal, of the ground
+    // Light theme (butter-sand ground): the same wake drawn deep, so it carries on a warm ground:
+    // red through wine to plum and purple on one flank, burnt orange through to ochre on the
+    // other; the densest cores a dark plum, gold an ochre and white-hot a deep red-orange. The
+    // grey lines a warm umber.
+    const LIGHT_INK = '#6b4c30', LIGHT_INK_RGB = [107, 76, 48];   // a warm umber
     const LIGHT_PALETTE = [
       LIGHT_INK,
-      ...ramp(4, -85, 100, 80, 42, 40),       // red -> crimson -> magenta -> purple (275)
-      ...ramp(22, 50, 100, 100, 46, 50),      // orange -> amber -> yellow (50)
-      'hsl(343 85% 30%)',                     // the densest cores: deep crimson
-      'hsl(48 100% 52%)',                     // gold: saturated yellow
-      'hsl(18 100% 48%)',                     // white-hot: hot orange
+      ...ramp(355, -75, 85, 55, 32, 30),      // red -> wine -> plum -> purple (285)
+      ...ramp(14, 38, 92, 90, 38, 34),        // burnt orange -> amber -> ochre (38)
+      'hsl(330 55% 22%)',                     // the densest cores: dark plum
+      'hsl(42 100% 38%)',                     // gold: ochre
+      'hsl(10 90% 38%)',                      // white-hot: deep red-orange
     ];
     const lightNow = () => document.documentElement.dataset.theme === 'paper';
     let PALETTE = lightNow() ? LIGHT_PALETTE : DARK_PALETTE;

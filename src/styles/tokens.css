@@ -79,30 +79,31 @@
 
 /* ------------------------------------------------------------------ paper */
 [data-theme='paper'] {
-  /* Light: a soft verdigris (grey-teal) ground, the cool complement of the ember palette, so
-     the warm swirls, the fiery sphere and the red-orange accents stand out against it. Never white.
-     Contrast on --a-bg / --a-bg-raised: ink 9.6 / 8.5, ink-dim 7.1 / 6.3, ink-faint 5.5 / 4.8,
-     amber-text 5.3 / 4.7, gold 5.2 / 4.6, green 6.1 / 5.4, red 5.6 / 5.0. */
-  --a-bg: #a9bfbb;
-  --a-bg-inset: #b5c8c5;
-  --a-bg-raised: #9eb4b0;
-  --a-bg-panel: #97aca8;
-  --a-bg-hover: #8da29f;
+  /* Light: a warm butter-sand ground (a golden-hour / sunset palette: cream, terracotta, plum,
+     mustard), with the ember accents darkened for daylight. The swirls are drawn deep (wine,
+     plum, burnt orange, ochre) so they carry on it. Never white or pale.
+     Contrast on --a-bg / --a-bg-raised: ink 11.7 / 10.3, ink-dim 8.7 / 7.7, ink-faint 6.4 / 5.7,
+     amber-text 5.4 / 4.8, gold 5.3 / 4.7, green 6.4 / 5.7, red 5.9 / 5.2. */
+  --a-bg: #e8c99a;
+  --a-bg-inset: #ebd1a8;
+  --a-bg-raised: #dbbd90;
+  --a-bg-panel: #d3b68b;
+  --a-bg-hover: #c8ab83;
 
-  --a-ink: #0e1414;
-  --a-ink-dim: #22302e;
-  --a-ink-faint: #33423f;
+  --a-ink: #1a1209;
+  --a-ink-dim: #3a2a1a;
+  --a-ink-faint: #523d28;
 
-  --a-rule: #5c706c;
-  --a-rule-dim: #819692;
+  --a-rule: #897255;
+  --a-rule-dim: #b79c76;
 
-  --a-amber: #a12a08;      /* the accent: red-orange (fills, edges, focus) */
-  --a-amber-dim: #7a2207;
-  --a-amber-text: #7a2207;
-  --a-gold: #5a3c00;       /* amber-gold: awards, trophies, stat numbers */
-  --a-cyan: #7a2207;       /* links */
-  --a-green: #13401f;
-  --a-red: #7a1410;
+  --a-amber: #b0320c;      /* the accent: red-orange (fills, edges, focus) */
+  --a-amber-dim: #8c2a08;
+  --a-amber-text: #8c2a08;
+  --a-gold: #6a4600;       /* amber-gold: awards, trophies, stat numbers */
+  --a-cyan: #8c2a08;       /* links */
+  --a-green: #1e4a2c;
+  --a-red: #8a1a14;
 
   --a-scanline: 0;
   color-scheme: light;

@@ -165,8 +165,8 @@ html[data-theme='paper'] { color-scheme: light; }
   .d-event--link:hover, .d-event--link:focus-visible, .d-tile:hover, .d-tile:focus-visible,
   [data-state='hover']
 ) {
-  --c-amber: #4e1404; --c-special: #4e1404; --c-special-focus: #4e1404; --c-focus: #4e1404; --c-highlight: #4e1404;
-  --c-gold: #3a2700; --c-link: #4e1404; --c-new: #0a2614; --c-alert: #4a0c08;
+  --c-amber: #5e1c04; --c-special: #5e1c04; --c-special-focus: #5e1c04; --c-focus: #5e1c04; --c-highlight: #5e1c04;
+  --c-gold: #4a3300; --c-link: #5e1c04; --c-new: #0a2614; --c-alert: #4a0c08;
   --c-faint: var(--a-ink-dim); --c-inactive: var(--a-ink-dim);
 }
 
@@ -192,7 +192,7 @@ html[data-theme='paper'] { color-scheme: light; }
 /* The floating glyphs fly into the sphere on a canvas that takes its colours from them and from
    the sphere's own cells; in light mode those cells are already the sphere's light colours
    (SphereViz.tsx), so the glyphs only need a mid warm grey to start from. */
-[data-theme='paper'] .boot__glyph { color: #4f6863; }
+[data-theme='paper'] .boot__glyph { color: #6b4c30; }
 
 /* ---------------------------------------------------- photos, logos, viewer */
 /* Logos drawn in white on nothing (made for the dark ground) sit on an ink chip. */
