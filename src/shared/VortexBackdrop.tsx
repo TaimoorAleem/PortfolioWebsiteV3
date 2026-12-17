@@ -355,10 +355,10 @@ export function VortexBackdrop() {
       gold,                                   // and in dye from a drop: gold,
       '#fff0c8',                              // burnt out toward white
     ];
-    // Light theme (sand ground): the same wake in strong, mid-dark colours, red through purple on
+    // Light theme (grey-teal ground): the same wake in strong, mid-dark colours, red through purple on
     // one flank and orange through yellow on the other; the densest cores the deepest crimson,
-    // gold a saturated yellow and white-hot a hot orange. Grey lines a warm grey.
-    const LIGHT_INK = '#6a5d4f', LIGHT_INK_RGB = [106, 93, 79];
+    // gold a saturated yellow and white-hot a hot orange. The grey lines a deep slate-teal.
+    const LIGHT_INK = '#4f6863', LIGHT_INK_RGB = [79, 104, 99];   // a deep slate-teal, of the ground
     const LIGHT_PALETTE = [
       LIGHT_INK,
       ...ramp(4, -85, 100, 80, 42, 40),       // red -> crimson -> magenta -> purple (275)

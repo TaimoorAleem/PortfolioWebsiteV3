@@ -156,7 +156,7 @@ html[data-theme='paper'] { color-scheme: light; }
 [data-theme='paper'] [data-inner] .player-block--link:hover .vortex-sphere canvas { opacity: 0.6; }
 
 /* ------------------------------------------------- accents on darker ground */
-/* The hover / open surface (--a-bg-hover) is the darkest sand: the accent inks step down with
+/* The hover / open surface (--a-bg-hover) is the darkest of the ground: the accent inks step down with
    it so they keep 4.5:1 there. */
 [data-theme='paper'] :is(
   .hobby:hover, .hobby:focus-visible, .news-row:hover, .news-row:active, .news-row:focus-visible,
@@ -165,8 +165,8 @@ html[data-theme='paper'] { color-scheme: light; }
   .d-event--link:hover, .d-event--link:focus-visible, .d-tile:hover, .d-tile:focus-visible,
   [data-state='hover']
 ) {
-  --c-amber: #3e1002; --c-special: #3e1002; --c-special-focus: #3e1002; --c-focus: #3e1002; --c-highlight: #3e1002;
-  --c-gold: #2e1f00; --c-link: #3e1002; --c-new: #0a2614; --c-alert: #4a0c08;
+  --c-amber: #4e1404; --c-special: #4e1404; --c-special-focus: #4e1404; --c-focus: #4e1404; --c-highlight: #4e1404;
+  --c-gold: #3a2700; --c-link: #4e1404; --c-new: #0a2614; --c-alert: #4a0c08;
   --c-faint: var(--a-ink-dim); --c-inactive: var(--a-ink-dim);
 }
 
@@ -192,7 +192,7 @@ html[data-theme='paper'] { color-scheme: light; }
 /* The floating glyphs fly into the sphere on a canvas that takes its colours from them and from
    the sphere's own cells; in light mode those cells are already the sphere's light colours
    (SphereViz.tsx), so the glyphs only need a mid warm grey to start from. */
-[data-theme='paper'] .boot__glyph { color: #6f665c; }
+[data-theme='paper'] .boot__glyph { color: #4f6863; }
 
 /* ---------------------------------------------------- photos, logos, viewer */
 /* Logos drawn in white on nothing (made for the dark ground) sit on an ink chip. */

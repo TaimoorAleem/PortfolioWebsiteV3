@@ -79,30 +79,30 @@
 
 /* ------------------------------------------------------------------ paper */
 [data-theme='paper'] {
-  /* Light: a deeper sand ground (mid-tone, so the swirls' and the sphere's colours carry) with
-     the dark theme's ember accents, darkened for daylight. Never white.
-     Contrast on --a-bg / --a-bg-raised: ink 8.1 / 7.1, ink-dim 6.7 / 5.9, ink-faint 5.6 / 4.9,
-     amber-text 5.5 / 4.8, gold 5.1 / 4.5, green 5.4 / 4.8, red 5.2 / 4.6. */
-  --a-bg: #b5a790;
-  --a-bg-inset: #bfb29c;
-  --a-bg-raised: #aa9c85;
-  --a-bg-panel: #a1937c;
-  --a-bg-hover: #968770;
+  /* Light: a soft verdigris (grey-teal) ground, the cool complement of the ember palette, so
+     the warm swirls, the fiery sphere and the red-orange accents stand out against it. Never white.
+     Contrast on --a-bg / --a-bg-raised: ink 9.6 / 8.5, ink-dim 7.1 / 6.3, ink-faint 5.5 / 4.8,
+     amber-text 5.3 / 4.7, gold 5.2 / 4.6, green 6.1 / 5.4, red 5.6 / 5.0. */
+  --a-bg: #a9bfbb;
+  --a-bg-inset: #b5c8c5;
+  --a-bg-raised: #9eb4b0;
+  --a-bg-panel: #97aca8;
+  --a-bg-hover: #8da29f;
 
-  --a-ink: #140f0b;
-  --a-ink-dim: #2a2019;
-  --a-ink-faint: #3a2e25;
+  --a-ink: #0e1414;
+  --a-ink-dim: #22302e;
+  --a-ink-faint: #33423f;
 
-  --a-rule: #66594b;
-  --a-rule-dim: #8d7f6a;
+  --a-rule: #5c706c;
+  --a-rule-dim: #819692;
 
-  --a-amber: #9a2a08;      /* the accent: red-orange (fills, edges, focus) */
-  --a-amber-dim: #5e1a05;
-  --a-amber-text: #5e1a05;
-  --a-gold: #4a3200;       /* amber-gold: awards, trophies, stat numbers */
-  --a-cyan: #5e1a05;       /* links */
-  --a-green: #15391f;
-  --a-red: #6a120e;
+  --a-amber: #a12a08;      /* the accent: red-orange (fills, edges, focus) */
+  --a-amber-dim: #7a2207;
+  --a-amber-text: #7a2207;
+  --a-gold: #5a3c00;       /* amber-gold: awards, trophies, stat numbers */
+  --a-cyan: #7a2207;       /* links */
+  --a-green: #13401f;
+  --a-red: #7a1410;
 
   --a-scanline: 0;
   color-scheme: light;
