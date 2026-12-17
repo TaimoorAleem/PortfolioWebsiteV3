@@ -1,15 +1,11 @@
 import { useEffect, useState } from 'react';
 
 /*
- * Light / dark. Dark is the default; light sets <html data-theme="paper"> (tokens.css has the
- * paper palette). The visitor's choice is remembered in this browser.
+ * Light / dark. Every page load opens in dark; the switch changes the theme for the rest of the
+ * visit only (it is not remembered). Light sets <html data-theme="paper"> (tokens.css has the
+ * light palette).
  */
 export type Theme = 'dark' | 'light';
-const KEY = 'ta_theme';
-
-const read = (): Theme => {
-  try { return localStorage.getItem(KEY) === 'light' ? 'light' : 'dark'; } catch { return 'dark'; }
-};
 
 const apply = (t: Theme) => {
   const root = document.documentElement;
@@ -17,15 +13,18 @@ const apply = (t: Theme) => {
   else delete root.dataset.theme;
 };
 
-let current: Theme = typeof window === 'undefined' ? 'dark' : read();
-if (typeof window !== 'undefined') apply(current);
+let current: Theme = 'dark';
+if (typeof window !== 'undefined') {
+  apply(current);
+  // An older version remembered the choice; forget it so nothing reads it by mistake.
+  try { localStorage.removeItem('ta_theme'); } catch { /* storage blocked */ }
+}
 
 const listeners = new Set<(t: Theme) => void>();
 
 export function setTheme(t: Theme) {
   current = t;
   apply(t);
-  try { if (t === 'light') localStorage.setItem(KEY, 'light'); else localStorage.removeItem(KEY); } catch { /* storage blocked */ }
   listeners.forEach((f) => f(t));
 }
 
