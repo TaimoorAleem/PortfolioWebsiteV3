@@ -132,7 +132,7 @@ const str = (c: number[]) => `rgb(${Math.round(c[0])},${Math.round(c[1])},${Math
 // lit ball. Its coloured states keep their hue, made vivid; its laser rings are purple and its
 // glow orange, apart from the ball.
 const isLight = () => typeof document !== 'undefined' && document.documentElement.dataset.theme === 'paper';
-const FIRE = [[0, hsl(320, 0.5, 0.22)], [0.4, hsl(350, 0.75, 0.32)], [0.68, hsl(12, 0.9, 0.42)], [0.86, hsl(28, 1, 0.46)], [1, hsl(42, 1, 0.5)]] as const;
+const FIRE = [[0, hsl(320, 0.5, 0.2)], [0.4, hsl(350, 0.75, 0.3)], [0.68, hsl(12, 0.9, 0.42)], [0.86, hsl(28, 1, 0.48)], [1, hsl(44, 1, 0.54)]] as const;
 const lightOf = (c: number[]) => (Math.max(c[0], c[1], c[2]) + Math.min(c[0], c[1], c[2])) / 510;
 const fire = (c: number[]) => {
   // Stretched, so the shaded side reaches deep red even while the whole ball is lit.

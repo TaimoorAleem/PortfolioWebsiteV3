@@ -79,31 +79,31 @@
 
 /* ------------------------------------------------------------------ paper */
 [data-theme='paper'] {
-  /* Light: a warm butter-sand ground (a golden-hour / sunset palette: cream, terracotta, plum,
-     mustard), with the ember accents darkened for daylight. The swirls are drawn deep (wine,
-     plum, burnt orange, ochre) so they carry on it. Never white or pale.
-     Contrast on --a-bg / --a-bg-raised: ink 11.7 / 10.3, ink-dim 8.7 / 7.7, ink-faint 6.4 / 5.7,
-     amber-text 5.4 / 4.8, gold 5.3 / 4.7, green 6.4 / 5.7, red 5.9 / 5.2. */
-  --a-bg: #e8c99a;
-  --a-bg-inset: #ebd1a8;
-  --a-bg-raised: #dbbd90;
-  --a-bg-panel: #d3b68b;
-  --a-bg-hover: #c8ab83;
+  /* Light: a warm stone (taupe) ground, earthy and quiet, with the ember accents darkened for
+     daylight. The swirls are drawn deep (wine, plum, purple, burnt orange, ochre) so they
+     carry on it. Never white or pale.
+     Contrast on --a-bg / --a-bg-raised: ink 9.3 / 8.2, ink-dim 7.3 / 6.5, ink-faint 5.6 / 5.0,
+     amber-text 5.6 / 4.9, gold 5.7 / 5.0, green 5.7 / 5.0, red 5.4 / 4.8. */
+  --a-bg: #cbb49a;
+  --a-bg-inset: #d2bea8;
+  --a-bg-raised: #c0a990;
+  --a-bg-panel: #b9a38b;
+  --a-bg-hover: #b09a83;
 
   --a-ink: #1a1209;
-  --a-ink-dim: #3a2a1a;
-  --a-ink-faint: #523d28;
+  --a-ink-dim: #352619;
+  --a-ink-faint: #4a3727;
 
-  --a-rule: #897255;
-  --a-rule-dim: #b79c76;
+  --a-rule: #7a6755;
+  --a-rule-dim: #a18c76;
 
-  --a-amber: #b0320c;      /* the accent: red-orange (fills, edges, focus) */
-  --a-amber-dim: #8c2a08;
-  --a-amber-text: #8c2a08;
-  --a-gold: #6a4600;       /* amber-gold: awards, trophies, stat numbers */
-  --a-cyan: #8c2a08;       /* links */
-  --a-green: #1e4a2c;
-  --a-red: #8a1a14;
+  --a-amber: #a02c0a;      /* the accent: red-orange (fills, edges, focus) */
+  --a-amber-dim: #6e1f06;
+  --a-amber-text: #6e1f06;
+  --a-gold: #4e3400;       /* amber-gold: awards, trophies, stat numbers */
+  --a-cyan: #6e1f06;       /* links */
+  --a-green: #1a4226;
+  --a-red: #7a1612;
 
   --a-scanline: 0;
   color-scheme: light;

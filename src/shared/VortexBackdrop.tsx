@@ -355,18 +355,18 @@ export function VortexBackdrop() {
       gold,                                   // and in dye from a drop: gold,
       '#fff0c8',                              // burnt out toward white
     ];
-    // Light theme (butter-sand ground): the same wake drawn deep, so it carries on a warm ground:
+    // Light theme (warm stone ground): the same wake drawn deep, so it carries on a warm ground:
     // red through wine to plum and purple on one flank, burnt orange through to ochre on the
     // other; the densest cores a dark plum, gold an ochre and white-hot a deep red-orange. The
     // grey lines a warm umber.
-    const LIGHT_INK = '#6b4c30', LIGHT_INK_RGB = [107, 76, 48];   // a warm umber
+    const LIGHT_INK = '#5e4430', LIGHT_INK_RGB = [94, 68, 48];   // a warm umber
     const LIGHT_PALETTE = [
       LIGHT_INK,
-      ...ramp(355, -75, 85, 55, 32, 30),      // red -> wine -> plum -> purple (285)
-      ...ramp(14, 38, 92, 90, 38, 34),        // burnt orange -> amber -> ochre (38)
-      'hsl(330 55% 22%)',                     // the densest cores: dark plum
-      'hsl(42 100% 38%)',                     // gold: ochre
-      'hsl(10 90% 38%)',                      // white-hot: deep red-orange
+      ...ramp(355, -75, 85, 55, 30, 28),      // red -> wine -> plum -> purple (285)
+      ...ramp(14, 38, 92, 90, 34, 30),        // burnt orange -> amber -> ochre (38)
+      'hsl(330 55% 20%)',                     // the densest cores: dark plum
+      'hsl(42 100% 34%)',                     // gold: ochre
+      'hsl(10 90% 34%)',                      // white-hot: deep red-orange
     ];
     const lightNow = () => document.documentElement.dataset.theme === 'paper';
     let PALETTE = lightNow() ? LIGHT_PALETTE : DARK_PALETTE;
